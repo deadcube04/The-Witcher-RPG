@@ -2,3 +2,61 @@ backend/.env
 frontend/.env
 local/
 
+# Arquivos de ambiente e segredos locais
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Logs e anotacoes locais
+*.log
+*.log.*
+*.txt
+logs/
+
+# Imagens locais; assets usados pelo frontend continuam permitidos
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.bmp
+*.tif
+*.tiff
+*.avif
+*.ico
+*.svg
+!frontend/public/**
+!frontend/src/assets/**
+
+# Dependencias, builds e caches
+node_modules/
+dist/
+dist-ssr/
+build/
+coverage/
+.cache/
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+
+# Arquivos locais do sistema e editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Bancos de dados e backups locais
+*.db
+*.sqlite
+*.sqlite3
+*.sql.gz
+*.zip
+*.tar
+*.tar.gz
+

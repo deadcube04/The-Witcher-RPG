@@ -61,10 +61,12 @@ export function CharacterSkills({
 	skills,
 	attributes,
 	onChange,
+	paper = false,
 }: {
 	skills: CharacterSkill[];
 	attributes?: OrdemData["attributes"];
 	onChange: (skills: CharacterSkill[]) => void;
+	paper?: boolean;
 }) {
 	const options = useQuery(queries.characterOptions);
 	const feedback = useRpgRollFeedback();
@@ -85,6 +87,7 @@ export function CharacterSkills({
 			<div className="mb-4">
 				<div className="w-full sm:w-64">
 					<RpgInput
+						appearance={paper ? "paper" : undefined}
 						label="Buscar perícia"
 						value={search}
 						onChange={setSearch}
@@ -97,22 +100,26 @@ export function CharacterSkills({
 				</p>
 			)}
 			{visibleSkills.length === 0 ? (
-				<div className="rounded-2xl bg-(--panel) px-5 py-10 text-center text-sm text-(--muted)">
+				<div className={`bg-(--panel) px-5 py-10 text-center text-sm text-(--muted) ${paper ? "border border-(--edge)" : "rounded-2xl"}`}>
 					{skills.length === 0
 						? "Nenhuma perícia disponível nesta ficha."
 						: "Nenhuma perícia corresponde à busca."}
 				</div>
 			) : (
 				<div
-					className="min-w-0 overflow-x-auto rounded-2xl ring-1 ring-(--edge)/50"
+					className={paper
+						? "min-w-0 overflow-x-auto border border-(--edge) focus-visible:outline-2"
+						: "min-w-0 overflow-x-auto rounded-2xl ring-1 ring-(--edge)/50"}
 					role="region"
 					aria-label="Tabela de perícias"
 					tabIndex={0}
 				>
-					<table className="w-full min-w-[640px] text-center text-sm">
-						<thead className="bg-(--canvas) text-[11px] uppercase tracking-wider text-(--muted)">
+					<table className={paper ? "w-full min-w-[31rem] text-center text-sm" : "w-full min-w-[640px] text-center text-sm"}>
+						<thead className={paper
+							? "border-b border-(--ink) bg-(--canvas) font-serif text-xs tracking-wide text-(--ink) uppercase"
+							: "bg-(--canvas) text-[11px] uppercase tracking-wider text-(--muted)"}>
 							<tr>
-								<th scope="col" className="px-3 py-2.5 font-semibold">
+								<th scope="col" className={`px-3 py-2.5 font-semibold ${paper ? "text-left" : ""}`}>
 									Perícia
 								</th>
 								<th scope="col" className="px-3 py-2.5 font-semibold">
@@ -124,16 +131,16 @@ export function CharacterSkills({
 								<th scope="col" className="px-3 py-2.5 font-semibold">
 									Bônus
 								</th>
-								<th scope="col" className="px-3 py-2.5 font-semibold">
+								<th scope="col" className={`px-3 py-2.5 font-semibold ${paper ? "w-20" : ""}`}>
 									Outros
 								</th>
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-(--edge)/35">
 							{visibleSkills.map((skill) => (
-								<tr key={skill.id} className="bg-(--panel)">
+								<tr key={skill.id} className={paper ? "even:bg-(--panel)/70" : "bg-(--panel)"}>
 									<th scope="row" className="px-3 py-1.5 font-normal">
-										<span className="mx-auto grid w-full max-w-56 grid-cols-[1.25rem_1fr] items-center gap-2 text-left">
+										<span className={`grid w-full max-w-56 grid-cols-[1.25rem_1fr] items-center gap-2 text-left ${paper ? "" : "mx-auto"}`}>
 											<button
 												type="button"
 												aria-label={`Rolar ${skill.name}`}
@@ -152,6 +159,7 @@ export function CharacterSkills({
 									</th>
 									<td className="px-3 py-1.5">
 										<RpgInlineSelect
+											paper={paper}
 											label={`Atributo de ${skill.name}`}
 											value={skill.attributeId}
 											options={(options.data?.attributes ?? []).map(
@@ -174,6 +182,7 @@ export function CharacterSkills({
 									</td>
 									<td className="px-3 py-1.5">
 										<RpgInlineSelect
+											paper={paper}
 											label={`Treinamento de ${skill.name}`}
 											value={skill.trainingLevelId ?? ""}
 											options={[
@@ -210,6 +219,7 @@ export function CharacterSkills({
 									</td>
 									<td className="px-3 py-1.5">
 										<RpgInlineNumber
+											paper={paper}
 											label={`Outros de ${skill.name}`}
 											value={skill.otherBonus}
 											min={-99}

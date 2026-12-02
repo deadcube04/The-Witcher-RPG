@@ -34,10 +34,11 @@ export function CharacterPanels({
 	return (
 		<section
 			aria-label="Conteúdo da ficha"
-			className="min-w-0 rounded-[2rem] bg-(--edge)/30 p-1"
+			className={ordem ? "min-w-0 border border-(--ink)" : "min-w-0 rounded-[2rem] bg-(--edge)/30 p-1"}
 		>
-			<div className="min-w-0 rounded-[calc(2rem-0.25rem)] bg-(--surface)">
+			<div className={ordem ? "min-w-0" : "min-w-0 rounded-[calc(2rem-0.25rem)] bg-(--surface)"}>
 				<RpgSheetTabs
+					paper={ordem}
 					items={[
 						{
 							key: "skills",
@@ -56,6 +57,7 @@ export function CharacterPanels({
 									</div>
 								) : (
 									<CharacterSkills
+										paper={ordem}
 										skills={skills}
 										attributes={
 											character.systemData.kind === "ordem-paranormal"

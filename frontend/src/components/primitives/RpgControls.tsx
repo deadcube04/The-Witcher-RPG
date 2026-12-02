@@ -89,6 +89,7 @@ type InputProps = {
 	error?: string;
 	multiline?: boolean;
 	hint?: string;
+	appearance?: "paper" | "paper-title";
 };
 export function RpgInput({
 	label,
@@ -100,7 +101,14 @@ export function RpgInput({
 	error,
 	multiline,
 	hint,
+	appearance,
 }: InputProps) {
+	const inputClasses = appearance === "paper-title"
+		? "rounded-none! border-x-0! border-t-0! border-b-(--ink)! bg-transparent! px-0! font-serif! text-xl! font-bold! focus-visible:outline-2!"
+		: appearance === "paper"
+			? "rounded-none!"
+			: "rounded-xl!";
+
 	return (
 	<RpgField label={label} labelAccessory={labelAccessory} error={error} hint={hint}>
 			{(id) =>
@@ -125,7 +133,7 @@ export function RpgInput({
 						disabled={disabled}
 						aria-invalid={!!error}
 						aria-describedby={error ? `${id}-error` : undefined}
-						className="min-h-11! rounded-xl! [&_input]:text-base!"
+						className={`min-h-11! [&_input]:text-base! ${inputClasses}`}
 					/>
 				)
 			}
@@ -233,12 +241,14 @@ export function RpgInlineNumber({
 	onChange,
 	min,
 	max,
+	paper = false,
 }: {
 	label: string;
 	value: number;
 	onChange: (value: number) => void;
 	min?: number;
 	max?: number;
+	paper?: boolean;
 }) {
 	return (
 		<InputNumber
@@ -250,7 +260,7 @@ export function RpgInlineNumber({
 			min={min}
 			max={max}
 			precision={0}
-			className="min-h-10! w-20! rounded-sm! [&_input]:text-center!"
+			className={`min-h-10! rounded-sm! [&_input]:text-center! ${paper ? "w-full! max-w-16" : "w-20!"}`}
 		/>
 	);
 }
@@ -259,11 +269,13 @@ export function RpgInlineSelect({
 	value,
 	onChange,
 	options,
+	paper = false,
 }: {
 	label: string;
 	value: string;
 	onChange: (value: string) => void;
 	options: SelectOption[];
+	paper?: boolean;
 }) {
 	const [open, setOpen] = useState(false);
 	const [closing, setClosing] = useState(false);
@@ -324,7 +336,7 @@ export function RpgInlineSelect({
 					)}
 				</AnimatePresence>
 			)}
-			className="min-h-10! w-32! [&_.ant-select-selection-item]:text-center!"
+			className={`min-h-10! [&_.ant-select-selection-item]:text-center! ${paper ? "w-full! rounded-none!" : "w-32!"}`}
 		/>
 	);
 }
@@ -349,7 +361,7 @@ export function RpgAttributeNumber({
 			precision={0}
 			controls={false}
 			variant="borderless"
-			className="w-16! bg-transparent! shadow-none! hover:bg-(--panel)! focus-within:bg-(--panel)! [&_input]:cursor-text! [&_input]:text-center! [&_input]:font-mono! [&_input]:text-2xl! [&_input]:font-semibold! [&_input]:text-(--accent)!"
+			className="w-16! bg-transparent! shadow-none! hover:bg-(--panel)! focus-within:bg-(--panel)! focus-within:outline-2! focus-within:outline-(--accent)! [&_input]:cursor-text! [&_input]:text-center! [&_input]:font-mono! [&_input]:text-2xl! [&_input]:font-semibold! [&_input]:text-(--accent)!"
 		/>
 	);
 }

@@ -200,12 +200,11 @@ export function InventoryPanel({ characterId }: { characterId: string }) {
 					</p>
 				</RpgEmptyState>
 			) : (
-				<motion.div layout={!reduced} className="space-y-3">
+				<div className="space-y-3">
 					<AnimatePresence initial={false}>
 						{visible.map((item) => (
 							<motion.div
 								key={item.entry.id}
-								layout={!reduced}
 								initial={reduced ? false : { opacity: 0, x: 16 }}
 								animate={{ opacity: 1, x: 0 }}
 								exit={reduced ? undefined : { opacity: 0, x: 16 }}
@@ -246,7 +245,7 @@ export function InventoryPanel({ characterId }: { characterId: string }) {
 							</motion.div>
 						))}
 					</AnimatePresence>
-				</motion.div>
+				</div>
 			)}
 			<CatalogPickerModal
 				open={catalogOpen}

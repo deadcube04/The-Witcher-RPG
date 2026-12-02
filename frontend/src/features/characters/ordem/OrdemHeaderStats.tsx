@@ -45,18 +45,19 @@ export function OrdemHeaderStats({
 
 	return (
 		<section aria-label="Resumo da ficha" className="min-w-0">
-			<dl className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 xl:grid-cols-5">
+			<dl className="grid grid-cols-2 gap-2 @min-[38rem]:@max-[56rem]:grid-cols-5 @min-[70rem]:grid-cols-3">
 				{stats.map(([label, text]) => (
 					<div
 						key={label}
-						className="min-w-0 rounded-xl bg-(--panel) px-3 py-2"
+						className="min-w-0 border border-(--edge) bg-(--surface)"
 					>
-						<dt className="truncate font-mono text-[10px] uppercase tracking-[0.12em] text-(--muted)">
+						<dt className="bg-(--ink) px-2 py-1 font-serif text-xs font-bold text-(--surface) uppercase">
 							{label}
 						</dt>
-						<dd className="mt-0.5 truncate text-sm font-semibold">
+						<dd className="flex min-h-10 min-w-0 items-center px-2 py-1 text-sm font-semibold wrap-anywhere">
 							{label === "NEX" && onChange ? (
 								<RpgInlineSelect
+									paper
 									label="NEX"
 									value={String(value.nex)}
 									onChange={(next) => {
@@ -68,6 +69,7 @@ export function OrdemHeaderStats({
 								/>
 							) : label === "Crédito" && onChange ? (
 								<RpgInlineSelect
+									paper
 									label="Crédito"
 									value={value.creditLimit ?? ""}
 									onChange={(creditLimit) => {

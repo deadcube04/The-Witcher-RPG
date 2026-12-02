@@ -15,6 +15,7 @@ import type { CharacterSkill } from "@/shared/contracts/character-skill";
 import { characterApi } from "@/shared/api/domains";
 import { keys, queries } from "@/shared/api/queries";
 import { OrdemHeaderStats } from "@/features/characters/ordem/OrdemHeaderStats";
+import { OrdemSheetPaper } from "@/features/characters/ordem/OrdemSheetPaper";
 import type { AutoSaveStatus } from "@/features/characters/useAutoSaveIndicator";
 
 type Props = {
@@ -127,11 +128,38 @@ export function EditableCharacterSheet({
 		saveSkills.maybeExecute();
 	};
 	const View = characterSheetRegistry.get(draft.systemData.kind)?.View;
+	const identity = (
+		<CharacterIdentity
+			character={draft}
+			campaignReference={campaignReference}
+			onChange={updateDraft}
+		/>
+	);
+	const systemView = View && (
+		<View
+			value={draft.systemData}
+			onChange={(systemData) => updateDraft({ ...draft, systemData })}
+		/>
+	);
+	const panels = (
+		<CharacterPanels
+			character={draft}
+			characterId={character.id}
+			skills={skills.length > 0 ? skills : (skillsQuery.data ?? [])}
+			skillsStatus={
+				skillsQuery.isPending
+					? "loading"
+					: skillsQuery.isError
+						? "error"
+						: "ready"
+			}
+			onSkillsRetry={() => void skillsQuery.refetch()}
+			onCharacterChange={updateDraft}
+			onSkillsChange={updateSkills}
+		/>
+	);
 	return (
 		<div className="mx-auto max-w-[1480px] space-y-4 font-sans">
-			<h1 className="sr-only">
-				Ficha de {draft.name || "personagem sem nome"}
-			</h1>
 			<header className="flex min-w-0 items-center justify-between gap-3">
 				<nav
 					aria-label="Caminho da ficha"
@@ -163,44 +191,34 @@ export function EditableCharacterSheet({
 					<CharacterDeleteAction character={character} />
 				</div>
 			</header>
-			<div className="min-w-0 rounded-[2rem] bg-(--edge)/30 p-1">
-				<div className="grid min-w-0 gap-5 rounded-[calc(2rem-0.25rem)] bg-(--surface) p-4 sm:p-5 xl:grid-cols-[28rem_minmax(0,1fr)] xl:items-center">
-					<CharacterIdentity
-						character={draft}
-						campaignReference={campaignReference}
-						onChange={updateDraft}
-					/>
-					{draft.systemData.kind === "ordem-paranormal" && (
-						<OrdemHeaderStats
-							value={draft.systemData}
-							onChange={(systemData) => updateDraft({ ...draft, systemData })}
-						/>
-					)}
-				</div>
-			</div>
-			{View && (
-				<View
-					value={draft.systemData}
-					onChange={(systemData) => updateDraft({ ...draft, systemData })}
-				/>
+			{draft.systemData.kind === "ordem-paranormal" ? (
+				<OrdemSheetPaper>
+					<div className="mt-4 grid min-w-0 items-start gap-5 @min-[56rem]:grid-cols-[minmax(22rem,2fr)_minmax(0,3fr)] @min-[56rem]:gap-6">
+						<div className="grid min-w-0 gap-4">
+							{identity}
+							<OrdemHeaderStats
+								value={draft.systemData}
+								onChange={(systemData) => updateDraft({ ...draft, systemData })}
+							/>
+							{systemView}
+						</div>
+						{panels}
+					</div>
+				</OrdemSheetPaper>
+			) : (
+				<>
+					<h1 className="sr-only">
+						Ficha de {draft.name || "personagem sem nome"}
+					</h1>
+					<div className="min-w-0 rounded-[2rem] bg-(--edge)/30 p-1">
+						<div className="grid min-w-0 gap-5 rounded-[calc(2rem-0.25rem)] bg-(--surface) p-4 sm:p-5 xl:grid-cols-[28rem_minmax(0,1fr)] xl:items-center">
+							{identity}
+						</div>
+					</div>
+					{systemView}
+					{panels}
+				</>
 			)}
-			<div className="min-w-0">
-				<CharacterPanels
-					character={draft}
-					characterId={character.id}
-					skills={skills.length > 0 ? skills : (skillsQuery.data ?? [])}
-					skillsStatus={
-						skillsQuery.isPending
-							? "loading"
-							: skillsQuery.isError
-								? "error"
-								: "ready"
-					}
-					onSkillsRetry={() => void skillsQuery.refetch()}
-					onCharacterChange={updateDraft}
-					onSkillsChange={updateSkills}
-				/>
-			</div>
 		</div>
 	);
 }

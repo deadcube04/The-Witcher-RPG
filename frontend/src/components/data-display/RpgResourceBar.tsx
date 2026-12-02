@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 type ResourceValue = { current: number; maximum: number; temporary: number };
 type Props = ResourceValue & {
 	label: string;
+	abbreviation: string;
 	tone: ResourceTone;
 	onChange?: (value: ResourceValue) => void;
 	editable?: boolean;
@@ -12,9 +13,9 @@ type Props = ResourceValue & {
 type ResourceTone = "health" | "sanity" | "effort";
 
 const colors = {
-	health: "bg-[#b52226]",
-	sanity: "bg-[#8824df]",
-	effort: "bg-[#ff8708]",
+	health: "bg-[#8e2c31]",
+	sanity: "bg-[#59426d]",
+	effort: "bg-[#805020]",
 } satisfies Record<ResourceTone, string>;
 const temporaryColors = {
 	health: "bg-[#7f1d1d]",
@@ -29,6 +30,7 @@ function toNonNegativeInteger(value: number) {
 
 export function RpgResourceBar({
 	label,
+	abbreviation,
 	tone,
 	current,
 	maximum,
@@ -119,11 +121,14 @@ export function RpgResourceBar({
 	);
 
 	return (
-		<div className="min-w-0 space-y-1.5">
-			<p className="text-center text-xs font-semibold uppercase text-(--ink)">
-				{label}
+		<div className="min-w-0 border border-(--ink) bg-(--canvas)">
+			<p className="flex min-w-0 items-center bg-(--ink) font-serif text-xs font-bold uppercase text-(--surface)">
+				<span aria-hidden="true" className="min-w-11 border-r border-(--surface)/30 px-2 py-1 text-center">
+					{abbreviation}
+				</span>
+				<span className="min-w-0 px-2">{label}</span>
 			</p>
-			<div className="overflow-hidden rounded-xl border border-white/45 bg-[#121212]">
+			<div className="m-1 overflow-hidden bg-[#121212]">
 				<AnimatePresence initial={false}>
 					{temporaryAmount > 0 && (
 						<motion.div

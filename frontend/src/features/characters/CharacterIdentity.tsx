@@ -12,10 +12,13 @@ export function CharacterIdentity({
 	campaignReference: ReactNode;
 	onChange: (character: CharacterInput) => void;
 }) {
+	const paper = character.systemData.kind === "ordem-paranormal";
 	return (
 		<section
 			aria-label="Identidade do personagem"
-			className="grid min-w-0 gap-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center"
+			className={paper
+				? "grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-3 sm:gap-4"
+				: "grid min-w-0 gap-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center"}
 		>
 			<PhotoField
 				compact
@@ -24,8 +27,9 @@ export function CharacterIdentity({
 				onChange={(imageUrl) => onChange({ ...character, imageUrl })}
 			/>
 			<div className="min-w-0 space-y-2">
-				<div className="max-w-xs">
+				<div className={paper ? undefined : "max-w-xs"}>
 					<RpgInput
+						appearance={paper ? "paper-title" : undefined}
 						label="Nome do personagem"
 						labelAccessory={campaignReference && (
 							<span className="truncate font-mono text-[11px] uppercase tracking-[0.12em] text-(--accent)">

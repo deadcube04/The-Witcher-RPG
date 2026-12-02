@@ -10,12 +10,32 @@ import {
 import { RpgExpandableCard } from "@/components/data-display/RpgExpandableCard";
 import { RpgStatChip } from "@/components/data-display/RpgStatChip";
 import { RpgButton, RpgInput } from "@/components/primitives/RpgControls";
+import { RpgVisualProvider } from "@/components/primitives/RpgVisualProvider";
+import { nexusDark } from "@/features/themes/definitions";
 import type {
 	CharacterRitual,
 	RitualElement,
 	RitualTier,
 } from "@/shared/contracts/ordem-ritual";
 import { parseDiceExpression } from "@/features/dice/roll";
+
+const ritualCardTheme = {
+	...nexusDark,
+	name: "Rituais",
+	classes:
+		"text-(--ink) [--ink:#f6eee2] [--muted:#cbbdaf] [--surface:#262228] [--surface-raised:#302a31] [--panel:#302a31] [--edge:#8d7e80] [--danger:#ff9ca2] [--on-accent:#241e23] [color-scheme:dark]",
+	palette: {
+		...nexusDark.palette,
+		accent: "#e8c898",
+		canvas: "#201d22",
+		surface: "#262228",
+		surfaceRaised: "#302a31",
+		ink: "#f6eee2",
+		muted: "#cbbdaf",
+		edge: "#8d7e80",
+		danger: "#b0384c",
+	},
+};
 
 const elementDetails: Record<
 	RitualElement,
@@ -24,32 +44,27 @@ const elementDetails: Record<
 	blood: {
 		label: "Sangue",
 		icon: PiDropThin,
-		classes:
-			"border-red-500/60 bg-[radial-gradient(circle_at_left,#7f1d1d_0%,#231013_55%,#0b0b0d_100%)] [--accent:#ff7167]",
+		classes: "[--canvas:#2e1c20] [--accent:#f09b92]",
 	},
 	death: {
 		label: "Morte",
 		icon: PiSpiralThin,
-		classes:
-			"border-zinc-400/60 bg-[linear-gradient(135deg,#34363a_0%,#1a1c20_48%,#070809_100%)] [--accent:#d1d5db]",
+		classes: "[--canvas:#24241f] [--accent:#d8cdb5]",
 	},
 	knowledge: {
 		label: "Conhecimento",
 		icon: PiEyeThin,
-		classes:
-			"border-amber-400/60 bg-[linear-gradient(120deg,#713f12_0%,#29200e_45%,#0b0b0d_100%)] [--accent:#f7cc63]",
+		classes: "[--canvas:#2d241a] [--accent:#edc67e]",
 	},
 	energy: {
 		label: "Energia",
 		icon: PiLightningThin,
-		classes:
-			"border-fuchsia-500/60 bg-[linear-gradient(135deg,#581c87_0%,#25103a_48%,#08070a_100%)] [--accent:#d88cff]",
+		classes: "[--canvas:#292031] [--accent:#d8adec]",
 	},
 	fear: {
 		label: "Medo",
 		icon: PiGhostThin,
-		classes:
-			"border-slate-200/50 bg-[radial-gradient(ellipse_at_top,#475569_0%,#17181d_45%,#050506_100%)] [--accent:#f1f0ed]",
+		classes: "[--canvas:#1f252b] [--accent:#b9d1df]",
 	},
 };
 
@@ -101,7 +116,7 @@ export function RitualCard({
 	const definition = ritual.definition;
 	const details = elementDetails[definition.element];
 	const Icon = details.icon;
-	return (
+	const card = (
 		<RpgExpandableCard
 			id={`ritual-${ritual.entry.id}`}
 			expanded={expanded}
@@ -109,7 +124,7 @@ export function RitualCard({
 			leading={<Icon aria-hidden="true" className="size-9" />}
 			title={definition.name}
 			subtitle={`${definition.circle}º círculo · ${details.label} · ${definition.source.kind === "official" ? "Oficial" : "Homebrew"}`}
-			className={details.classes}
+			className={`${ritualCardTheme.classes} ${details.classes}`}
 			animateLayout={false}
 			summary={
 				definition.tiers ? (
@@ -193,7 +208,7 @@ export function RitualCard({
 													roll.expression,
 												)
 											}
-											className="rounded-sm border border-white/20 px-3 py-2 font-mono text-xs hover:border-(--accent) focus-visible:outline-2 focus-visible:outline-(--accent) disabled:cursor-not-allowed disabled:opacity-50"
+											className="rounded-sm border border-(--edge) px-3 py-2 font-mono text-xs hover:border-(--accent) focus-visible:outline-2 focus-visible:outline-(--accent) disabled:cursor-not-allowed disabled:opacity-50"
 										>
 											{roll.label}: {roll.expression}
 										</button>
@@ -202,7 +217,7 @@ export function RitualCard({
 							</section>
 						);
 					})
-				) : definition.versions.length > 0 ? definition.versions.map((version) => <section key={version.version} className="space-y-2 rounded-xl border border-white/20 bg-(--surface-raised) p-4"><h4 className="font-semibold capitalize">{version.version} · p. {version.sourcePage}</h4><p className="text-xs opacity-70">{version.additionalPeCost === null ? "Custo adicional não informado" : `+${version.additionalPeCost} PE`}{version.requiredCircle !== null ? ` · exige ${version.requiredCircle}º círculo` : ""}{version.affinityRequired ? " · requer afinidade" : ""}</p><p className="whitespace-pre-wrap text-sm leading-6">{version.effectText}</p></section>) : (
+				) : definition.versions.length > 0 ? definition.versions.map((version) => <section key={version.version} className="space-y-2 rounded-xl border border-(--edge) bg-(--surface-raised) p-4"><h4 className="font-semibold capitalize">{version.version} · p. {version.sourcePage}</h4><p className="text-xs opacity-70">{version.additionalPeCost === null ? "Custo adicional não informado" : `+${version.additionalPeCost} PE`}{version.requiredCircle !== null ? ` · exige ${version.requiredCircle}º círculo` : ""}{version.affinityRequired ? " · requer afinidade" : ""}</p><p className="whitespace-pre-wrap text-sm leading-6">{version.effectText}</p></section>) : (
 					<p className="text-sm opacity-70">Os efeitos deste ritual ainda não estão cadastrados.</p>
 				)}
 			</div>
@@ -216,7 +231,7 @@ export function RitualCard({
 				multiline
 				disabled={pending}
 			/>
-			<div className="flex flex-wrap gap-3 border-t border-white/15 pt-4">
+			<div className="flex flex-wrap gap-3 border-t border-(--edge) pt-4">
 				<RpgButton secondary disabled={pending} onClick={onEditDefinition}>
 					{definition.source.kind === "official"
 						? "Duplicar como homebrew"
@@ -228,4 +243,5 @@ export function RitualCard({
 			</div>
 		</RpgExpandableCard>
 	);
+	return <RpgVisualProvider theme={ritualCardTheme}>{card}</RpgVisualProvider>;
 }

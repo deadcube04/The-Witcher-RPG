@@ -68,6 +68,7 @@ export function InventoryCard({
 			leading={<Icon aria-hidden="true" />}
 			title={definition.name}
 			subtitle={`${details.label} · ${definition.source.kind === "official" ? "Oficial" : "Homebrew"}`}
+			animateLayout={false}
 			summary={
 				<div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
 					<RpgStatChip label="Categoria" value={category} />
