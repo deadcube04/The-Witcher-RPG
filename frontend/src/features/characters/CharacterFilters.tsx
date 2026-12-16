@@ -1,7 +1,8 @@
-import { RpgInput, RpgSelect } from "../../components/primitives/RpgControls";
-import type { Campaign } from "../../shared/contracts/campaign";
-import type { RpgSystem } from "../../shared/contracts/rpg-system";
-import type { ListFilters } from "../../shared/hooks/useListFilters";
+import { RpgSelect } from "@/components/primitives/RpgControls";
+import { RpgSearchInput } from "@/components/primitives/RpgSearchInput";
+import type { Campaign } from "@/shared/contracts/campaign";
+import type { RpgSystem } from "@/shared/contracts/rpg-system";
+import type { ListFilters } from "@/shared/hooks/useListFilters";
 
 export function CharacterFilters({
 	filters,
@@ -16,7 +17,7 @@ export function CharacterFilters({
 }) {
 	return (
 		<div className="mb-8 grid gap-4 rounded-2xl border border-(--edge)/60 bg-(--surface) p-4 md:grid-cols-3 md:p-5">
-			<RpgInput
+			<RpgSearchInput
 				label="Buscar ficha"
 				value={filters.q}
 				onChange={(q) => onChange({ q })}

@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useDebouncedValue } from "@tanstack/react-pacer";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useBestiaryTheme } from "@/app/layout/BestiaryThemeContext";
 import { RpgButton } from "@/components/primitives/RpgControls";
@@ -28,11 +27,7 @@ function BestiaryGalleryContent() {
 	);
 	const activeKey = elementKeyFromName(activeElement?.name);
 	useBestiaryTheme(activeKey);
-	const [debouncedQuery] = useDebouncedValue(filters.q ?? "", { wait: 300 });
-	const requestFilters = useMemo(
-		() => ({ ...filters, q: debouncedQuery }),
-		[filters, debouncedQuery],
-	);
+	const requestFilters = filters;
 	const filterSignature = JSON.stringify(requestFilters);
 	const rangeValid = !(
 		filters.vdMin &&

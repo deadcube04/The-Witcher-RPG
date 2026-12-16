@@ -4,8 +4,8 @@ import { PiDiceFiveThin } from "react-icons/pi";
 import {
 	RpgInlineNumber,
 	RpgInlineSelect,
-	RpgInput,
 } from "@/components/primitives/RpgControls";
+import { RpgSearchInput } from "@/components/primitives/RpgSearchInput";
 import { useRpgRollFeedback } from "@/components/feedback/RpgRollFeedback";
 import { rollOrdemTest } from "@/features/dice/roll";
 import { queries } from "@/shared/api/queries";
@@ -86,7 +86,7 @@ export function CharacterSkills({
 			{feedback.holder}
 			<div className="mb-4">
 				<div className="w-full sm:w-64">
-					<RpgInput
+					<RpgSearchInput
 						appearance={paper ? "paper" : undefined}
 						label="Buscar perícia"
 						value={search}

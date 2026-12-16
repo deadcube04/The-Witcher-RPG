@@ -1,0 +1,85 @@
+import { Button } from "antd";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import {
+	categories,
+	categoryLabels,
+	type EncyclopediaCategory,
+} from "@/shared/contracts/encyclopedia";
+export function EncyclopediaTabs({
+	active,
+	onChange,
+}: {
+	active: EncyclopediaCategory;
+	onChange: (category: EncyclopediaCategory) => void;
+}) {
+	const [focused, setFocused] = useState({ category: active, context: active });
+	const tabs = useRef(new Map<EncyclopediaCategory, HTMLElement>());
+	useEffect(() => {
+		tabs.current
+			.get(active)
+			?.scrollIntoView({ block: "nearest", inline: "nearest" });
+	}, [active]);
+	const onKey = (
+		event: KeyboardEvent<HTMLElement>,
+		category: EncyclopediaCategory,
+	) => {
+		const index = categories.indexOf(category);
+		const next =
+			event.key === "ArrowRight"
+				? (index + 1) % categories.length
+				: event.key === "ArrowLeft"
+					? (index + categories.length - 1) % categories.length
+					: event.key === "Home"
+						? 0
+						: event.key === "End"
+							? categories.length - 1
+							: null;
+		if (next === null) return;
+		event.preventDefault();
+		const target = categories[next];
+		if (target) {
+			setFocused({ category: target, context: active });
+			tabs.current.get(target)?.focus();
+			tabs.current
+				.get(target)
+				?.scrollIntoView({ block: "nearest", inline: "nearest" });
+		}
+	};
+	return (
+		<div className="min-w-0">
+			<div
+				role="tablist"
+				aria-label="Categorias da enciclopédia"
+				className="flex flex-wrap gap-2"
+			>
+				{categories.map((category) => (
+					<Button
+						key={category}
+						ref={(node) => {
+							if (node) tabs.current.set(category, node);
+							else tabs.current.delete(category);
+						}}
+						id={`encyclopedia-tab-${category}`}
+						htmlType="button"
+						type="text"
+						role="tab"
+						aria-selected={active === category}
+						aria-controls="encyclopedia-results"
+						tabIndex={
+							(focused.context === active ? focused.category : active) ===
+							category
+								? 0
+								: -1
+						}
+						onFocus={() => setFocused({ category, context: active })}
+						onKeyDown={(event) => onKey(event, category)}
+						onClick={() => onChange(category)}
+						className={`min-h-11! h-auto! max-w-full! rounded-xl! border! px-4! py-2! whitespace-normal! text-sm! font-semibold! focus-visible:outline-2! focus-visible:outline-offset-2! focus-visible:outline-(--accent)! ${active === category ? "border-(--accent)! bg-(--accent)! text-(--on-accent)!" : "border-(--edge)! bg-(--surface)! text-(--muted)! hover:border-(--accent)! hover:text-(--ink)!"}`}
+					>
+						{categoryLabels[category]}
+					</Button>
+				))}
+			</div>
+		</div>
+	);
+}

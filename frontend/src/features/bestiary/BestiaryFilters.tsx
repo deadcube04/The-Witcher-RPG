@@ -1,10 +1,12 @@
 import { RpgDisclosure } from "@/components/primitives/RpgDisclosure";
 import {
-	RpgInput,
 	RpgSelect,
-	RpgTextNumber,
 	type SelectOption,
 } from "@/components/primitives/RpgControls";
+import {
+	RpgSearchInput,
+	RpgSearchRangeInput,
+} from "@/components/primitives/RpgSearchInput";
 import type {
 	BestiaryOptions,
 	BestiaryFilters as FilterValues,
@@ -44,37 +46,17 @@ export function BestiaryFilters({ filters, options, onChange }: Props) {
 			filters.sort !== "name" &&
 			`Ordem: ${filters.sort === "relevance" ? "relevância" : filters.sort === "vd-asc" ? "VD crescente" : "VD decrescente"}`,
 	].filter((label): label is string => Boolean(label));
-	const hasFilters = Boolean(filters.q) || labels.length > 0;
 	return (
 		<section
 			aria-label="Pesquisar e filtrar ameaças"
 			className="mb-9 rounded-[1.5rem] bg-(--surface)/55 p-5 ring-1 ring-(--edge)/30 md:p-6"
 		>
-			<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-				<RpgInput
+			<div className="min-w-0">
+				<RpgSearchInput
 					label="Buscar ameaça pelo nome"
 					value={filters.q ?? ""}
 					onChange={(q) => onChange({ q })}
 				/>
-				{hasFilters && (
-					<button
-						type="button"
-						onClick={() =>
-							onChange({
-								q: "",
-								elementId: "",
-								beingTypeId: "",
-								sizeId: "",
-								vdMin: "",
-								vdMax: "",
-								sort: "name",
-							})
-						}
-						className="min-h-11 self-end border border-(--edge) px-4 text-sm font-semibold text-(--ink) hover:border-(--accent) focus-visible:outline-2 focus-visible:outline-(--accent)"
-					>
-						Limpar filtros
-					</button>
-				)}
 			</div>
 			<p className="mt-2 text-xs text-(--muted)">
 				Digite um nome completo ou apenas parte dele.
@@ -133,14 +115,14 @@ export function BestiaryFilters({ filters, options, onChange }: Props) {
 							{ value: "vd-desc", label: "VD decrescente" },
 						]}
 					/>
-					<RpgTextNumber
+					<RpgSearchRangeInput
 						label="VD mínima"
 						value={filters.vdMin ?? ""}
 						onChange={(vdMin) => onChange({ vdMin })}
 						min={options.minVD}
 						max={options.maxVD}
 					/>
-					<RpgTextNumber
+					<RpgSearchRangeInput
 						label="VD máxima"
 						value={filters.vdMax ?? ""}
 						onChange={(vdMax) => onChange({ vdMax })}

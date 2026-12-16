@@ -2,7 +2,8 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { RpgErrorState, RpgSkeleton } from "@/components/feedback/RemoteState";
 import { RpgModal } from "@/components/overlay/RpgModal";
-import { RpgButton, RpgInput } from "@/components/primitives/RpgControls";
+import { RpgButton } from "@/components/primitives/RpgControls";
+import { RpgSearchInput } from "@/components/primitives/RpgSearchInput";
 import type { ContentSource } from "@/shared/contracts/content-source";
 
 type CatalogChoice = {
@@ -68,7 +69,7 @@ export function CatalogPickerModal<TChoice extends CatalogChoice>({
 			) : (
 				<div className="space-y-5">
 					<div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-						<RpgInput
+						<RpgSearchInput
 							label="Buscar no catálogo"
 							value={query}
 							onChange={onQueryChange}

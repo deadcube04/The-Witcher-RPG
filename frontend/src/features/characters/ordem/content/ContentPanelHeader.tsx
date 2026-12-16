@@ -1,9 +1,9 @@
 import {
 	RpgButton,
-	RpgInput,
 	RpgSelect,
 	type SelectOption,
 } from "@/components/primitives/RpgControls";
+import { RpgSearchInput } from "@/components/primitives/RpgSearchInput";
 
 export function ContentPanelHeader({
 	count,
@@ -33,7 +33,7 @@ export function ContentPanelHeader({
 				<RpgButton onClick={onAdd}>+ Adicionar</RpgButton>
 			</div>
 			<div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
-				<RpgInput
+				<RpgSearchInput
 					label="Buscar nos seus registros"
 					value={query}
 					onChange={onQueryChange}

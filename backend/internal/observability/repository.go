@@ -225,7 +225,7 @@ func (r *GORMRepository) Occurrence(ctx context.Context, id string) (Occurrence,
 }
 
 func toOccurrence(row occurrenceRow) Occurrence {
-	return Occurrence{ID: row.ID, GroupID: row.GroupID, RequestID: row.RequestID, UserID: row.UserID, OccurredAt: row.OccurredAt, Method: row.Method, Route: row.Route, Status: row.Status, ErrorCode: row.ErrorCode, FailureKind: row.FailureKind, ErrorMessage: row.ErrorMessage, PanicStack: row.PanicStack, RequestHeaders: row.RequestHeaders, ResponseHeaders: row.ResponseHeaders, RequestBody: row.RequestBody, ResponseBody: row.ResponseBody, ExpiresAt: row.ExpiresAt}
+	return Occurrence(row)
 }
 
 func (r *GORMRepository) SetGroupState(ctx context.Context, id, state string) error {
@@ -273,7 +273,7 @@ func (r *GORMRepository) RetentionRules(ctx context.Context) ([]RetentionRule, e
 	}
 	items := make([]RetentionRule, 0, len(rows))
 	for _, row := range rows {
-		items = append(items, RetentionRule{Category: row.Category, Days: row.Days})
+		items = append(items, RetentionRule(row))
 	}
 	return items, nil
 }

@@ -25,6 +25,8 @@ func (a *API) register(r *gin.RouterGroup) {
 	r.PATCH("/me/preferences", a.patchPreferences)
 	r.GET("/rpg-systems", a.getSystems)
 	r.GET("/ordem/supplements", a.listSupplements)
+	r.GET("/ordem/encyclopedia/:category", a.listEncyclopedia)
+	r.GET("/ordem/encyclopedia/:category/:id", a.getEncyclopediaDetail)
 	r.GET("/campaigns", a.listCampaigns)
 	r.POST("/campaigns", a.createCampaign)
 	r.GET("/campaigns/:id", a.getCampaign)

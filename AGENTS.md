@@ -1,6 +1,5 @@
 # Instrucoes do projeto para o Codex
 
-Antes de qualquer tarefa neste repositorio, leia e siga integralmente `.AGENTS/skills/no-tests/SKILL.md`. Esta skill e obrigatoria em todas as interacoes, sem excecao, inclusive antes de analisar, revisar, explicar, planejar, gerar ou alterar qualquer arquivo.
 
 Antes de analisar, revisar, explicar, gerar ou alterar codigo, carregue as rules aplicaveis abaixo. O gatilho vale tanto para arquivos do repositorio quanto para codigo enviado no chat.
 

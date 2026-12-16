@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from "motion/react";
 import type { FocusEventHandler, MouseEventHandler } from "react";
 import {
 	PiBooksThin,
+	PiBookOpenThin,
 	PiGearThin,
 	PiHouseLineThin,
 	PiPawPrintThin,
@@ -17,8 +18,10 @@ const navigation = [
 	{ to: "/", label: "Início", Icon: PiHouseLineThin },
 	{ to: "/campaigns", label: "Campanhas", Icon: PiSwordThin },
 	{ to: "/characters", label: "Fichas", Icon: PiScrollThin },
-	{ to: "/bestiary", label: "Bestiário", Icon: PiPawPrintThin },
+
 	{ to: "/systems", label: "Sistemas", Icon: PiBooksThin },
+	{ to: "/encyclopedia", label: "Enciclopédia", Icon: PiBookOpenThin },
+	{ to: "/bestiary", label: "Bestiário", Icon: PiPawPrintThin },
 	{ to: "/settings", label: "Configurações", Icon: PiGearThin },
 ] as const;
 
@@ -144,7 +147,7 @@ export function AppSidebar({
 
 			<nav
 				aria-label="Navegação principal"
-				className="fixed inset-x-3 bottom-3 z-40 grid grid-cols-6 rounded-2xl border border-(--edge)/60 bg-(--surface)/96 p-1.5 shadow-[0_20px_60px_var(--shadow)] md:hidden"
+				className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 grid grid-cols-12 rounded-2xl border border-(--edge)/60 bg-(--surface)/96 p-1.5 shadow-[0_20px_60px_var(--shadow)] md:hidden"
 			>
 				{navigation.map(({ to, label, Icon }) => (
 					<Link
@@ -154,9 +157,10 @@ export function AppSidebar({
 						aria-current={
 							isNavigationItemActive(to, currentPath) ? "page" : undefined
 						}
-						className={`grid min-h-12 place-items-center rounded-xl focus-visible:outline-2 ${isNavigationItemActive(to, currentPath) ? "bg-(--accent) text-(--on-accent)" : "text-(--muted)"}`}
+						className={`grid min-h-14 place-items-center gap-1 rounded-xl px-1 py-2 text-[11px] focus-visible:outline-2 ${to === "/encyclopedia" || to === "/bestiary" || to === "/settings" ? "col-span-4" : "col-span-3"} ${isNavigationItemActive(to, currentPath) ? "bg-(--accent) text-(--on-accent)" : "text-(--muted)"}`}
 					>
 						<Icon aria-hidden="true" className="size-5" />
+						<span>{label}</span>
 					</Link>
 				))}
 			</nav>

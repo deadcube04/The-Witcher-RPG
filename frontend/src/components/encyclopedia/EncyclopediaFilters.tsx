@@ -1,0 +1,27 @@
+import { RpgSearchInput } from "@/components/primitives/RpgSearchInput";
+import {
+	categoryLabels,
+	type EncyclopediaSearch,
+} from "@/shared/contracts/encyclopedia";
+export function EncyclopediaFilters({
+	filters,
+	onApply,
+}: {
+	filters: EncyclopediaSearch;
+	onApply: (filters: EncyclopediaSearch) => void;
+}) {
+	return (
+		<div className="mb-7 flex flex-wrap items-end gap-3 border-b border-(--edge) py-5 [&>div]:min-w-0 [&>div]:flex-1 [&>div]:basis-48">
+			<RpgSearchInput
+				label={`Buscar em ${categoryLabels[filters.category]}`}
+				value={filters.q}
+				onChange={(q) =>
+					onApply({
+						...filters,
+						q: Array.from(q.trim()).slice(0, 160).join(""),
+					})
+				}
+			/>
+		</div>
+	);
+}

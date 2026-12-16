@@ -12,8 +12,13 @@ import { AppShell } from "@/app/layout/AppShell";
 import { RpgSkeleton } from "@/components/feedback/RemoteState";
 import { HomePage } from "@/features/home/HomePage";
 import { idSchema } from "@/shared/contracts/common";
+import { encyclopediaSearchSchema } from "@/shared/contracts/encyclopedia";
 import { bestiaryIdSchema } from "@/shared/contracts/bestiary";
 
+const EncyclopediaPage = lazyRouteComponent(
+	() => import("@/features/encyclopedia/EncyclopediaPage"),
+	"EncyclopediaPage",
+);
 const CampaignsPage = lazyRouteComponent(
 	() => import("@/features/campaigns/CampaignsPage"),
 	"CampaignsPage",
@@ -120,6 +125,7 @@ const rootRoute = createRootRoute({
 	),
 });
 const paths = [
+	"/encyclopedia",
 	"/",
 	"/systems",
 	"/settings",
@@ -139,6 +145,7 @@ const paths = [
 	"/bestiary/$threatId",
 ] as const;
 const pages: Record<(typeof paths)[number], RouteComponent> = {
+	"/encyclopedia": EncyclopediaPage,
 	"/": HomePage,
 	"/systems": SystemsPage,
 	"/settings": SettingsPage,
@@ -168,23 +175,37 @@ const routes = paths.map((path) =>
 				("campaignId" in params &&
 					!idSchema.safeParse(params.campaignId).success) ||
 				("characterId" in params &&
-					!idSchema.safeParse(params.characterId).success)
-				|| ("threatId" in params &&
+					!idSchema.safeParse(params.characterId).success) ||
+				("threatId" in params &&
 					!bestiaryIdSchema.safeParse(params.threatId).success)
 			)
 				throw notFound();
 		},
 		validateSearch: (search: Record<string, unknown>) => ({
-			q: typeof search.q === "string" ? search.q : "",
+			...(path === "/encyclopedia"
+				? encyclopediaSearchSchema.parse(search)
+				: {}),
+			q:
+				path === "/encyclopedia"
+					? encyclopediaSearchSchema.parse(search).q
+					: typeof search.q === "string"
+						? search.q
+						: "",
 			systemId: typeof search.systemId === "string" ? search.systemId : "",
 			campaignId:
 				typeof search.campaignId === "string" ? search.campaignId : "",
 			elementId: typeof search.elementId === "string" ? search.elementId : "",
-			beingTypeId: typeof search.beingTypeId === "string" ? search.beingTypeId : "",
+			beingTypeId:
+				typeof search.beingTypeId === "string" ? search.beingTypeId : "",
 			sizeId: typeof search.sizeId === "string" ? search.sizeId : "",
 			vdMin: typeof search.vdMin === "string" ? search.vdMin : "",
 			vdMax: typeof search.vdMax === "string" ? search.vdMax : "",
-			sort: search.sort === "vd-asc" || search.sort === "vd-desc" || search.sort === "relevance" ? search.sort : "name",
+			sort:
+				search.sort === "vd-asc" ||
+				search.sort === "vd-desc" ||
+				search.sort === "relevance"
+					? search.sort
+					: "name",
 		}),
 	}),
 );

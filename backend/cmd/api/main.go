@@ -23,6 +23,7 @@ import (
 	"RPG-manager/backend/internal/characters"
 	"RPG-manager/backend/internal/content"
 	"RPG-manager/backend/internal/dbscope"
+	"RPG-manager/backend/internal/encyclopedia"
 	"RPG-manager/backend/internal/httpserver"
 	"RPG-manager/backend/internal/localimport"
 	"RPG-manager/backend/internal/media"
@@ -84,6 +85,7 @@ func run(logger *slog.Logger) error {
 	bestiaryService := bestiary.NewService(bestiary.NewRepository(db))
 	catalogService := content.NewCatalog(store)
 	supplementService := supplements.NewService(db, userID)
+	encyclopediaService := encyclopedia.NewService(encyclopedia.NewRepository(store))
 	homebrewService := content.NewHomebrew(store)
 	importService := localimport.NewImporter(store)
 	errorRepository := observability.NewGORMRepository(db)
@@ -115,6 +117,7 @@ func run(logger *slog.Logger) error {
 		Characters: characterService, Skills: skillService, InventoryEntries: inventoryEntries,
 		RitualEntries: ritualEntries, AttackEntries: attackEntries, Catalog: catalogService,
 		Bestiary: bestiaryService, Homebrew: homebrewService, Importer: importService, Supplements: supplementService,
+		Encyclopedia: encyclopediaService,
 	}, origins)
 	if err != nil {
 		return err

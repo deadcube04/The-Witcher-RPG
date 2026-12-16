@@ -12,6 +12,7 @@ import { elementVisuals, type BestiaryElementKey } from "@/features/bestiary/ele
 import { useColorMode } from "@/features/themes/useColorMode";
 
 const pageContext = [
+	[/^\/encyclopedia/, ["NEXUS", "Enciclopédia"]],
 	[/^\/$/, ["NEXUS", "Início"]],
 	[/^\/campaigns\/new/, ["Campanhas", "Nova campanha"]],
 	[/^\/campaigns\/[^/]+/, ["Campanhas", "Detalhes"]],
@@ -133,7 +134,7 @@ export function AppShell() {
 						id="main-content"
 						tabIndex={-1}
 						className={
-							"relative z-10 min-w-0 pb-24 outline-none md:ml-24 md:pb-10 " +
+							"relative z-10 min-w-0 pb-[calc(10rem+env(safe-area-inset-bottom))] outline-none md:ml-24 md:pb-10 " +
 							(isCharacterSheet
 								? "px-4 pt-4 md:px-6 "
 								: "px-4 py-8 md:px-8 lg:py-12 xl:px-12 ") +
