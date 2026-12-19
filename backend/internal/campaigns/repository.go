@@ -381,7 +381,17 @@ func (r *Repository) loadSelections(ctx context.Context, campaigns []domain.Camp
 
 func (r *Repository) DeleteCampaign(ctx context.Context, id string) error {
 	return r.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtextextended(?,0))", r.UserID).Error; err != nil {
+			return err
+		}
 		var count int64
+		if err := tx.Table("core.combat_scene").Where("owner_id=? AND campaign_id=? AND status='active'", r.UserID, id).Count(&count).Error; err != nil {
+			return err
+		}
+		if count > 0 {
+			return apperr.ErrInUse
+		}
+
 		if err := tx.Table("core.campaign").Where("id = ? AND owner_user_id = ?", id, r.UserID).Count(&count).Error; err != nil {
 			return err
 		}

@@ -2,7 +2,9 @@ package httpserver
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"regexp"
 
@@ -77,7 +79,14 @@ func (a *API) register(r *gin.RouterGroup) {
 	r.POST("/local-import/apply", a.applyImport)
 }
 
+// 499 is for the access log only. The client has already disconnected.
+const statusClientClosedRequest = 499
+
 func (a *API) failure(c *gin.Context, err error, missing string) {
+	if errors.Is(err, context.Canceled) && errors.Is(c.Request.Context().Err(), context.Canceled) {
+		c.AbortWithStatus(statusClientClosedRequest)
+		return
+	}
 	c.Set("failure_error", err)
 	httpcommon.Failure(c, a.logger, err, missing)
 }

@@ -8,6 +8,7 @@ import (
 	"regexp"
 
 	"RPG-manager/backend/internal/apperr"
+
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
@@ -44,12 +45,16 @@ func Failure(c *gin.Context, logger *slog.Logger, err error, missing string) {
 
 func ErrorMessage(code string) string {
 	switch code {
+	case "CONFLICT":
+		return "Os dados foram alterados. Confira a versão atual."
 	case "INVALID_REQUEST":
 		return "Confira os campos informados."
 	case "USER_NOT_FOUND":
 		return "Perfil não encontrado."
 	case "CAMPAIGN_NOT_FOUND":
 		return "Campanha não encontrada."
+	case "COMBAT_NOT_FOUND":
+		return "Combate não encontrado."
 	case "CHARACTER_NOT_FOUND":
 		return "Ficha não encontrada."
 	case "RPG_SYSTEM_NOT_FOUND":

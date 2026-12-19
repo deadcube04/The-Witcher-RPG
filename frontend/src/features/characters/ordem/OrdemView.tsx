@@ -6,7 +6,12 @@ const resourceFields = [
 	{ key: "health", label: "Vida", abbreviation: "PV", tone: "health" },
 	{ key: "sanity", label: "Sanidade", abbreviation: "SAN", tone: "sanity" },
 	{ key: "effort", label: "Esforço", abbreviation: "PE", tone: "effort" },
-	{ key: "determination", label: "Determinação", abbreviation: "PD", tone: "effort" },
+	{
+		key: "determination",
+		label: "Determinação",
+		abbreviation: "PD",
+		tone: "effort",
+	},
 ] as const;
 
 export function OrdemView({ value, onChange }: SheetViewProps) {
@@ -21,7 +26,11 @@ export function OrdemView({ value, onChange }: SheetViewProps) {
 		<div className="grid min-w-0 gap-4 border-t border-(--edge) pt-4">
 			<OrdemAttributeDiagram
 				value={value.attributes}
-				onChange={onChange ? (attributes) => onChange({ ...value, attributes }) : undefined}
+				onChange={
+					onChange
+						? (attributes) => onChange({ ...value, attributes })
+						: undefined
+				}
 			/>
 			<section
 				aria-label="Recursos"
@@ -47,7 +56,11 @@ export function OrdemView({ value, onChange }: SheetViewProps) {
 												...value,
 												resources: {
 													...value.resources,
-													[key]: { ...resource, ...next },
+													[key]: {
+														...resource,
+														...next,
+														maxAdjustment: next.maximum - resource.baseMaximum,
+													},
 												},
 											})
 									: undefined

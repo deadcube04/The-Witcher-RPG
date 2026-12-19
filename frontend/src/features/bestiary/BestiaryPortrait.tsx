@@ -1,3 +1,4 @@
+import { displayImage } from "@/shared/lib/display-image";
 import { useState } from "react";
 import {
 	elementVisuals,
@@ -22,7 +23,7 @@ export function BestiaryPortrait({
 	return (
 		<PortraitContent
 			key={src ?? "missing"}
-			src={src}
+			src={displayImage(src) ?? null}
 			name={name}
 			element={element}
 			className={className}

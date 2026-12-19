@@ -128,7 +128,7 @@ export const characterApi = {
 			method: "POST",
 			body: JSON.stringify(input),
 		}),
-	update: (id: string, input: Partial<CharacterInput>) =>
+	update: (id: string, input: Partial<CharacterInput> & { expectedRevision: number }) =>
 		request(`/character-sheets/${encodeURIComponent(id)}`, characterSchema, {
 			method: "PATCH",
 			body: JSON.stringify(input),

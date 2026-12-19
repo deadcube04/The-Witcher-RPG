@@ -23,6 +23,7 @@ const narrativeFields = [
 ] as const;
 export function CharacterForm({
 	initial,
+	revision,
 	systems,
 	campaigns,
 	pending,
@@ -31,39 +32,76 @@ export function CharacterForm({
 	systemLocked = false,
 }: {
 	initial: CharacterInput;
+	revision?: number;
 	systems: RpgSystem[];
 	campaigns: Campaign[];
 	pending: boolean;
 	error: Error | null;
-	onSave: (input: CharacterInput) => Promise<void>;
+	onSave: (input: CharacterInput, revision?: number) => Promise<void>;
 	systemLocked?: boolean;
 }) {
+	const [base, setBase] = useState({ initial, revision });
 	const [photoBusy, setPhotoBusy] = useState(false);
-	const schema = characterInputSchema.refine(
-		(input) =>
-			input.campaignId === null ||
-			campaigns.some(
-				(campaign) =>
-					campaign.id === input.campaignId &&
-					campaign.systemId === input.systemId,
-			),
-		{ message: "Escolha uma campanha do mesmo sistema.", path: ["campaignId"] },
-	).refine(
-		(input) => input.systemData.kind !== "ordem-paranormal" || input.systemData.progressionMode === "survivor" || Boolean(input.systemData.classId),
-		{ message: "Escolha uma classe.", path: ["systemData", "classId"] },
-	);
+	const schema = characterInputSchema
+		.refine(
+			(input) =>
+				input.campaignId === null ||
+				campaigns.some(
+					(campaign) =>
+						campaign.id === input.campaignId &&
+						campaign.systemId === input.systemId,
+				),
+			{
+				message: "Escolha uma campanha do mesmo sistema.",
+				path: ["campaignId"],
+			},
+		)
+		.refine(
+			(input) =>
+				input.systemData.kind !== "ordem-paranormal" ||
+				input.systemData.progressionMode === "survivor" ||
+				Boolean(input.systemData.classId),
+			{ message: "Escolha uma classe.", path: ["systemData", "classId"] },
+		);
 	const form = useForm({
-		defaultValues: initial,
+		defaultValues: base.initial,
 		validators: { onSubmit: schema },
-		onSubmit: async ({ value }) => onSave(value),
+		onSubmit: async ({ value }) => onSave(value, base.revision),
 	});
 	return (
 		<RpgForm onSubmit={() => form.handleSubmit()}>
+			{revision !== base.revision && (
+				<p role="alert">
+					Ficha alterada em outro lugar. Seu rascunho foi preservado.{" "}
+					<RpgButton
+						onClick={() => {
+							const value = {
+								...form.state.values,
+								systemData: initial.systemData,
+							};
+							setBase({ initial: value, revision });
+							form.reset(value);
+						}}
+					>
+						Recarregar dados do sistema e manter narrativa
+					</RpgButton>
+				</p>
+			)}
 			<section className="space-y-6 rounded-2xl border border-(--edge)/60 bg-(--canvas)/35 p-5 md:p-6">
 				<h3 className="border-b border-(--edge) pb-3 text-xl">
 					01 / Identidade
 				</h3>
-				<form.Field name="imageUrl">{(field) => <PhotoField purpose="character" value={field.state.value} onChange={field.handleChange} disabled={pending} onBusyChange={setPhotoBusy} />}</form.Field>
+				<form.Field name="imageUrl">
+					{(field) => (
+						<PhotoField
+							purpose="character"
+							value={field.state.value}
+							onChange={field.handleChange}
+							disabled={pending}
+							onBusyChange={setPhotoBusy}
+						/>
+					)}
+				</form.Field>
 				<form.Field name="name">
 					{(field) => (
 						<RpgInput
@@ -92,9 +130,41 @@ export function CharacterForm({
 								const campaign = campaigns.find((entry) => entry.id === id);
 								const data = form.state.values.systemData;
 								if (!campaign || data.kind !== "ordem-paranormal") return;
-								const classAllowed = campaign.settings.classes.mode === "all" || (data.classId !== null && campaign.settings.classes.allowedIds.includes(data.classId));
-								const originAllowed = campaign.settings.origins.mode === "all" || data.originId === null || campaign.settings.origins.allowedIds.includes(data.originId);
-								if (!classAllowed || !originAllowed || (!campaign.settings.supplement && data.progressionMode !== "nex")) form.setFieldValue("systemData", { ...data, classId: classAllowed ? data.classId : null, originId: originAllowed ? data.originId : null, progressionMode: campaign.settings.supplement ? data.progressionMode : "nex", level: campaign.settings.supplement ? data.level : null, patent: campaign.settings.supplement ? data.patent : null, survivorClassId: campaign.settings.supplement ? data.survivorClassId : null, survivorStage: campaign.settings.supplement ? data.survivorStage : null, survivorTrailId: campaign.settings.supplement ? data.survivorTrailId : null });
+								const classAllowed =
+									campaign.settings.classes.mode === "all" ||
+									(data.classId !== null &&
+										campaign.settings.classes.allowedIds.includes(
+											data.classId,
+										));
+								const originAllowed =
+									campaign.settings.origins.mode === "all" ||
+									data.originId === null ||
+									campaign.settings.origins.allowedIds.includes(data.originId);
+								if (
+									!classAllowed ||
+									!originAllowed ||
+									(!campaign.settings.supplement &&
+										data.progressionMode !== "nex")
+								)
+									form.setFieldValue("systemData", {
+										...data,
+										classId: classAllowed ? data.classId : null,
+										originId: originAllowed ? data.originId : null,
+										progressionMode: campaign.settings.supplement
+											? data.progressionMode
+											: "nex",
+										level: campaign.settings.supplement ? data.level : null,
+										patent: campaign.settings.supplement ? data.patent : null,
+										survivorClassId: campaign.settings.supplement
+											? data.survivorClassId
+											: null,
+										survivorStage: campaign.settings.supplement
+											? data.survivorStage
+											: null,
+										survivorTrailId: campaign.settings.supplement
+											? data.survivorTrailId
+											: null,
+									});
 							}}
 							onSystemChange={(id) => {
 								const system = systems.find((entry) => entry.id === id);
@@ -125,20 +195,47 @@ export function CharacterForm({
 							<section>
 								{Editor ? (
 									<form.Subscribe selector={(state) => state.values.campaignId}>
-										{(campaignId) => <Editor
-											value={field.state.value}
-											onChange={field.handleChange}
-											disabled={pending}
-											campaign={campaigns.find((entry) => entry.id === campaignId)}
-											supplementId={form.state.values.supplementId}
-											onSupplementChange={(supplementId) => {
-												form.setFieldValue("supplementId", supplementId);
-												form.setFieldValue("supplementRuleIds", []);
-								if (!supplementId && form.state.values.systemData.kind === "ordem-paranormal") form.setFieldValue("systemData", { ...form.state.values.systemData, progressionMode: "nex", level: null, patent: null, survivorClassId: null, survivorStage: null, survivorTrailId: null, nex: 5, resources: { ...form.state.values.systemData.resources, determination: null } });
-											}}
-											supplementRuleIds={form.state.values.supplementRuleIds}
-											onSupplementRulesChange={(supplementRuleIds) => form.setFieldValue("supplementRuleIds", supplementRuleIds)}
-										/>}
+										{(campaignId) => (
+											<Editor
+												value={field.state.value}
+												onChange={field.handleChange}
+												disabled={pending}
+												campaign={campaigns.find(
+													(entry) => entry.id === campaignId,
+												)}
+												supplementId={form.state.values.supplementId}
+												onSupplementChange={(supplementId) => {
+													form.setFieldValue("supplementId", supplementId);
+													form.setFieldValue("supplementRuleIds", []);
+													if (
+														!supplementId &&
+														form.state.values.systemData.kind ===
+															"ordem-paranormal"
+													)
+														form.setFieldValue("systemData", {
+															...form.state.values.systemData,
+															progressionMode: "nex",
+															level: null,
+															patent: null,
+															survivorClassId: null,
+															survivorStage: null,
+															survivorTrailId: null,
+															nex: 5,
+															resources: {
+																...form.state.values.systemData.resources,
+																determination: null,
+															},
+														});
+												}}
+												supplementRuleIds={form.state.values.supplementRuleIds}
+												onSupplementRulesChange={(supplementRuleIds) =>
+													form.setFieldValue(
+														"supplementRuleIds",
+														supplementRuleIds,
+													)
+												}
+											/>
+										)}
 									</form.Subscribe>
 								) : (
 									<p className="border border-(--edge) p-5 text-sm">

@@ -13,6 +13,7 @@ import (
 )
 
 type characterRow struct {
+	Revision    int64
 	ID          string
 	Name        string
 	RpgSystemID string
@@ -35,14 +36,14 @@ func (s *Repository) CharacterIDs(ctx context.Context) ([]string, error) {
 
 func (s *Repository) Character(ctx context.Context, id string) (domain.Character, error) {
 	var row characterRow
-	err := s.DB.WithContext(ctx).Table("core.rpg_character AS c").Select("c.id, c.name, c.rpg_system_id, c.campaign_id, c.image_url, c.description, c.appearance, c.personality, c.background, c.objective, c.created_at, c.updated_at").Joins("JOIN core.character_sheet AS sh ON sh.character_id = c.id").Where("c.id = ? AND sh.owner_user_id = ? AND c.character_type = 'PLAYER'", id, s.UserID).Take(&row).Error
+	err := s.DB.WithContext(ctx).Table("core.rpg_character AS c").Select("sh.revision, c.id, c.name, c.rpg_system_id, c.campaign_id, c.image_url, c.description, c.appearance, c.personality, c.background, c.objective, c.created_at, c.updated_at").Joins("JOIN core.character_sheet AS sh ON sh.character_id = c.id").Where("c.id = ? AND sh.owner_user_id = ? AND c.character_type = 'PLAYER'", id, s.UserID).Take(&row).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return domain.Character{}, apperr.ErrNotFound
 	}
 	if err != nil {
 		return domain.Character{}, fmt.Errorf("read character: %w", err)
 	}
-	c := domain.Character{ID: row.ID, OwnerID: s.UserID, Name: row.Name, SystemID: row.RpgSystemID, CampaignID: row.CampaignID, ImageURL: deref(row.ImageURL), Description: deref(row.Description), Appearance: deref(row.Appearance), Personality: deref(row.Personality), Background: deref(row.Background), Objective: deref(row.Objective), CreatedAt: utcTime(row.CreatedAt), UpdatedAt: utcTime(row.UpdatedAt)}
+	c := domain.Character{Revision: row.Revision, ID: row.ID, OwnerID: s.UserID, Name: row.Name, SystemID: row.RpgSystemID, CampaignID: row.CampaignID, ImageURL: deref(row.ImageURL), Description: deref(row.Description), Appearance: deref(row.Appearance), Personality: deref(row.Personality), Background: deref(row.Background), Objective: deref(row.Objective), CreatedAt: utcTime(row.CreatedAt), UpdatedAt: utcTime(row.UpdatedAt)}
 	c.SystemData.Kind = "ordem-paranormal"
 	c.SystemData.ProgressionMode = "nex"
 	c.SupplementRuleIDs = []string{}
@@ -299,7 +300,23 @@ func (s *Repository) CreateCharacter(ctx context.Context, in domain.CharacterInp
 }
 
 func (s *Repository) UpdateCharacter(ctx context.Context, id string, in domain.CharacterInput) (domain.Character, error) {
+	var saved domain.Character
 	err := s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtextextended(?,0))", s.UserID).Error; err != nil {
+			return err
+		}
+		if s.journal != nil {
+			if err := s.journal.SheetChange(ctx, tx, id, in); err != nil {
+				return err
+			}
+		}
+		bump := tx.Table("core.character_sheet").Where("character_id=? AND owner_user_id=? AND revision=?", id, s.UserID, in.ExpectedRevision).Update("revision", gorm.Expr("revision+1"))
+		if bump.Error != nil {
+			return bump.Error
+		}
+		if bump.RowsAffected != 1 {
+			return apperr.ErrConflict
+		}
 		result := tx.Table("core.rpg_character AS c").Where("c.id = ? AND c.rpg_system_id = ? AND EXISTS (SELECT 1 FROM core.character_sheet sh WHERE sh.character_id=c.id AND sh.owner_user_id=?)", id, in.SystemID, s.UserID).Updates(map[string]any{"image_url": in.ImageURL, "name": in.Name, "campaign_id": in.CampaignID, "description": in.Description, "appearance": in.Appearance, "personality": in.Personality, "background": in.Background, "objective": in.Objective, "updated_at": time.Now()})
 		if result.Error != nil {
 			return result.Error
@@ -310,12 +327,17 @@ func (s *Repository) UpdateCharacter(ctx context.Context, id string, in domain.C
 		if err := writeStandaloneSupplement(tx, id, in.CampaignID, in.SupplementID, in.SupplementRuleIDs); err != nil {
 			return err
 		}
-		return s.writeCharacterData(tx, id, in.SystemID, in.SystemData)
+		if err := s.writeCharacterData(tx, id, in.SystemID, in.SystemData); err != nil {
+			return err
+		}
+		var readErr error
+		saved, readErr = NewRepository(tx, s.UserID).Character(ctx, id)
+		return readErr
 	})
 	if err != nil {
 		return domain.Character{}, fmt.Errorf("update character: %w", err)
 	}
-	return s.Character(ctx, id)
+	return saved, nil
 }
 
 func (s *Repository) writeCharacterData(tx *gorm.DB, id, systemID string, d domain.OrdemData) error {
@@ -427,7 +449,16 @@ func writeStandaloneSupplement(tx *gorm.DB, id string, campaignID, supplementID 
 
 func (s *Repository) DeleteCharacter(ctx context.Context, id string) error {
 	return s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtextextended(?,0))", s.UserID).Error; err != nil {
+			return err
+		}
 		var count int64
+		if err := tx.Raw("SELECT count(*) FROM core.combat_participant p JOIN core.combat_scene s ON s.id=p.scene_id WHERE s.status='active' AND p.kind='agent' AND p.reference_id=? AND s.owner_id=?", id, s.UserID).Scan(&count).Error; err != nil {
+			return err
+		}
+		if count > 0 {
+			return apperr.ErrInUse
+		}
 		if err := tx.Table("core.character_sheet").Where("character_id = ? AND owner_user_id = ?", id, s.UserID).Count(&count).Error; err != nil {
 			return err
 		}

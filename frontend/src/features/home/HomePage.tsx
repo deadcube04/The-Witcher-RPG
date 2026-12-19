@@ -12,11 +12,13 @@ import {
 	RecentCampaigns,
 	RecentCharacters,
 } from "@/features/home/HomeRecentSections";
+import { activeQuery } from "@/features/combat/queries";
 import { queries } from "@/shared/api/queries";
 import { systemArt } from "@/shared/lib/system-art";
 import { readRecentAccess } from "@/shared/lib/recent-access";
 
 export function HomePage() {
+	const combat = useQuery(activeQuery).data?.scene;
 	const campaigns = useQuery(queries.campaigns);
 	const characters = useQuery(queries.characters);
 	const preferences = useQuery(queries.preferences);
@@ -69,6 +71,19 @@ export function HomePage() {
 
 	return (
 		<div className="mx-auto max-w-[1480px] space-y-7">
+			{combat && (
+				<Link
+					className="flex flex-wrap justify-between gap-3 border-y border-(--edge) py-4 font-semibold text-(--accent)"
+					to="/campaigns/$campaignId/master"
+					params={{ campaignId: combat.campaignId }}
+					search={{ sceneId: combat.id }}
+				>
+					<span>
+						Combate em andamento · {combat.campaignName} / {combat.name}
+					</span>
+					<span>Voltar à rodada {combat.round} →</span>
+				</Link>
+			)}
 			<div className="grid gap-5 @min-[48rem]:grid-cols-[minmax(0,1fr)_17rem]">
 				<MediaFrame
 					src={campaign?.coverImageUrl || systemArt(system?.slug)}

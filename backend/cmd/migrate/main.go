@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -25,8 +26,8 @@ func main() {
 }
 
 func run(args []string, logger *slog.Logger) error {
-	if len(args) != 1 || args[0] != "up" {
-		return errors.New("usage: go run ./cmd/migrate up")
+	if len(args) != 1 || (args[0] != "up" && args[0] != "check") {
+		return errors.New("usage: go run ./cmd/migrate <check|up>")
 	}
 	if err := godotenv.Load(); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("load environment: %w", err)
@@ -39,6 +40,9 @@ func run(args []string, logger *slog.Logger) error {
 	config, err := pgx.ParseConfig(databaseURL)
 	if err != nil {
 		return fmt.Errorf("parse DATABASE_URL: %w", err)
+	}
+	if args[0] == "check" {
+		config.RuntimeParams["default_transaction_read_only"] = "on"
 	}
 	db := stdlib.OpenDB(*config)
 	defer func() {
@@ -53,6 +57,9 @@ func run(args []string, logger *slog.Logger) error {
 		return fmt.Errorf("connect to database: %w", err)
 	}
 
+	if args[0] == "check" {
+		return checkMigrations(ctx, db)
+	}
 	goose.SetBaseFS(migrations.Files)
 	if err := goose.SetDialect("postgres"); err != nil {
 		return fmt.Errorf("configure migration dialect: %w", err)
@@ -62,4 +69,26 @@ func run(args []string, logger *slog.Logger) error {
 	}
 	logger.Info("database migrations applied")
 	return nil
+}
+
+func checkMigrations(ctx context.Context, db *sql.DB) error {
+	// HasPending initializes the Goose table on a new database. Keep check read-only.
+	var initialized bool
+	if err := db.QueryRowContext(ctx, "SELECT to_regclass('goose_db_version') IS NOT NULL").Scan(&initialized); err != nil {
+		return fmt.Errorf("check migration history: %w", err)
+	}
+	if initialized {
+		provider, err := goose.NewProvider(goose.DialectPostgres, db, migrations.Files)
+		if err != nil {
+			return fmt.Errorf("load migrations: %w", err)
+		}
+		pending, err := provider.HasPending(ctx)
+		if err != nil {
+			return fmt.Errorf("check pending migrations: %w", err)
+		}
+		if !pending {
+			return nil
+		}
+	}
+	return errors.New("migracoes pendentes. Faca backup do banco e execute just migrate antes de just up")
 }

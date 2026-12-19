@@ -1,6 +1,11 @@
 import { imageUrlSchema } from "@/shared/contracts/media";
 import { z } from "zod";
-import { entityMetadata, idSchema, nameSchema, textSchema } from "@/shared/contracts/common";
+import {
+	entityMetadata,
+	idSchema,
+	nameSchema,
+	textSchema,
+} from "@/shared/contracts/common";
 
 const attribute = z.number().int().min(0).max(5);
 const resource = z.strictObject({
@@ -15,7 +20,15 @@ export const ordemDataSchema = z.strictObject({
 	nex: z.number().int().min(0).max(99),
 	progressionMode: z.enum(["nex", "level-nex", "patent", "survivor"]),
 	level: z.number().int().min(1).max(20).nullable(),
-	patent: z.enum(["recruta", "operador", "agente-especial", "oficial-de-operacoes", "agente-de-elite"]).nullable(),
+	patent: z
+		.enum([
+			"recruta",
+			"operador",
+			"agente-especial",
+			"oficial-de-operacoes",
+			"agente-de-elite",
+		])
+		.nullable(),
 	survivorClassId: idSchema.nullable(),
 	survivorStage: z.number().int().min(1).max(5).nullable(),
 	survivorTrailId: idSchema.nullable(),
@@ -57,7 +70,11 @@ export const characterInputSchema = z.strictObject({
 	objective: textSchema,
 	systemData: systemDataSchema,
 });
-export const characterSchema = characterInputSchema.extend({ ...entityMetadata, imageUrl: imageUrlSchema.default("") });
+export const characterSchema = characterInputSchema.extend({
+	...entityMetadata,
+	revision: z.number().int().positive(),
+	imageUrl: imageUrlSchema.default(""),
+});
 export type OrdemData = z.infer<typeof ordemDataSchema>;
 export type CharacterSheet = z.infer<typeof characterSchema>;
 export type CharacterInput = z.infer<typeof characterInputSchema>;

@@ -72,6 +72,8 @@ func (a *API) patchCharacter(c *gin.Context) {
 	for key, raw := range fields {
 		var target any
 		switch key {
+		case "expectedRevision":
+			target = &in.ExpectedRevision
 		case "imageUrl":
 			target = &in.ImageURL
 		case "name":
@@ -107,7 +109,7 @@ func (a *API) patchCharacter(c *gin.Context) {
 			return
 		}
 	}
-	if !validCharacterInputIDs(in) {
+	if in.ExpectedRevision < 1 || !validCharacterInputIDs(in) {
 		writeError(c, 400, "INVALID_REQUEST")
 		return
 	}

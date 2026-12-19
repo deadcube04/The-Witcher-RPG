@@ -75,6 +75,15 @@ export function CampaignDetailPage() {
 							{item.name}
 						</h1>
 						<div className="mt-7 flex flex-wrap gap-3">
+							{system?.slug === "ordem-paranormal" && (
+								<Link
+									to="/campaigns/$campaignId/master"
+									params={{ campaignId: item.id }}
+									className="inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-(--accent) px-5 font-bold text-(--on-accent) hover:brightness-110 focus-visible:outline-2"
+								>
+									Abrir painel do mestre
+								</Link>
+							)}
 							<CampaignDeleteAction campaign={item} />
 						</div>
 					</div>

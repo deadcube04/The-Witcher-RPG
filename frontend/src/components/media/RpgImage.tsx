@@ -1,3 +1,4 @@
+import { displayImage } from "@/shared/lib/display-image";
 import { useState } from "react";
 
 export function RpgImage({
@@ -12,7 +13,7 @@ export function RpgImage({
 	return (
 		<ImageContent
 			key={src || "empty"}
-			src={src}
+			src={displayImage(src)}
 			alt={alt}
 			className={className}
 		/>
@@ -50,7 +51,7 @@ function ImageContent({
 }
 
 export function Portrait({
-	src,
+	src: source,
 	name,
 	className,
 }: {
@@ -59,6 +60,7 @@ export function Portrait({
 	className: string;
 }) {
 	const [failed, setFailed] = useState<string>();
+	const src = displayImage(source);
 	return (
 		<span
 			aria-hidden="true"

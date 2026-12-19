@@ -4,8 +4,10 @@ import { apiErrorSchema, type ErrorCode } from "@/shared/contracts/api-error";
 const messages: Record<ErrorCode, string> = {
 	INVALID_REQUEST: "Confira os campos informados.",
 	USER_NOT_FOUND: "Perfil não encontrado.",
+	COMBAT_NOT_FOUND: "Combate não encontrado.",
 	CAMPAIGN_NOT_FOUND: "Campanha não encontrada.",
-	CAMPAIGN_OPTION_UNAVAILABLE: "A classe ou origem não está disponível nesta campanha.",
+	CAMPAIGN_OPTION_UNAVAILABLE:
+		"A classe ou origem não está disponível nesta campanha.",
 	CHARACTER_NOT_FOUND: "Ficha não encontrada.",
 	RPG_SYSTEM_NOT_FOUND: "Sistema não encontrado.",
 	SYSTEM_MISMATCH: "A ficha e a campanha precisam usar o mesmo sistema.",
@@ -25,22 +27,30 @@ export class ApiError extends Error {
 		this.code = code;
 	}
 }
+export function apiURL(path: string) {
+	const origin = window.location.origin;
+	return new URL(
+		"/api/v1" + path,
+		window.location.protocol === "https:"
+			? origin
+			: import.meta.env.VITE_API_BASE_URL || origin,
+	);
+}
 export async function request<T>(
 	path: string,
 	schema: ZodType<T>,
 	init: RequestInit = {},
 ): Promise<T> {
-	const response = await fetch(
-		new URL(`/api/v1${path}`, import.meta.env.VITE_API_BASE_URL || window.location.origin),
-		{
-			...init,
-			headers: {
-				Accept: "application/json",
-				...(init.body && !(init.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
-				...init.headers,
-			},
+	const response = await fetch(apiURL(path), {
+		...init,
+		headers: {
+			Accept: "application/json",
+			...(init.body && !(init.body instanceof FormData)
+				? { "Content-Type": "application/json" }
+				: {}),
+			...init.headers,
 		},
-	);
+	});
 	const payload: unknown =
 		response.status === 204
 			? undefined

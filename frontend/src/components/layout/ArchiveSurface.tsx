@@ -1,3 +1,4 @@
+import { displayImage } from "@/shared/lib/display-image";
 import { motion, useReducedMotion } from "motion/react";
 import { archiveArt } from "@/shared/lib/system-art";
 import type { ReactNode } from "react";
@@ -104,7 +105,7 @@ export function MediaFrame({
 					if (image.getAttribute("src") !== archiveArt.home)
 						image.src = archiveArt.home;
 				}}
-				src={src}
+				src={displayImage(src) ?? archiveArt.home}
 				alt={alt}
 				loading={priority ? "eager" : "lazy"}
 				fetchPriority={priority ? "high" : "auto"}

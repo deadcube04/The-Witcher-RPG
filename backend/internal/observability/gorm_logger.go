@@ -31,7 +31,7 @@ func (logger GORMLogger) Error(_ context.Context, _ string, _ ...any) {
 }
 
 func (logger GORMLogger) Trace(ctx context.Context, begin time.Time, _ func() (string, int64), err error) {
-	if logger.level == gormlogger.Silent {
+	if logger.level == gormlogger.Silent || (errors.Is(err, context.Canceled) && errors.Is(ctx.Err(), context.Canceled)) {
 		return
 	}
 	duration := time.Since(begin)

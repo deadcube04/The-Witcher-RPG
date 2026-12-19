@@ -4,6 +4,11 @@ set windows-shell := ["powershell.exe", "-NoProfile", "-Command"]
 up:
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/dev.ps1 up
 
+# Aplica as migracoes pendentes no banco configurado. Faca backup antes.
+[working-directory: 'backend']
+migrate:
+    go run ./cmd/migrate up
+
 # Encerra os recursos registrados pelo ultimo up, preservando os volumes.
 down:
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/dev.ps1 down

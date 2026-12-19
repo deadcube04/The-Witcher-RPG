@@ -17,6 +17,7 @@ import { useColorMode } from "@/features/themes/useColorMode";
 const pageContext = [
 	[/^\/encyclopedia/, ["NEXUS", "Enciclopédia"]],
 	[/^\/$/, ["NEXUS", "Início"]],
+	[/^\/campaigns\/[^/]+\/master/, ["Campanhas", "Painel do mestre"]],
 	[/^\/campaigns\/new/, ["Campanhas", "Nova campanha"]],
 	[/^\/campaigns\/[^/]+/, ["Campanhas", "Detalhes"]],
 	[/^\/campaigns/, ["NEXUS", "Campanhas"]],

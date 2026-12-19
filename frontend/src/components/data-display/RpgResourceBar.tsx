@@ -40,23 +40,26 @@ export function RpgResourceBar({
 }: Props) {
 	const reduced = useReducedMotion();
 	const limit = toNonNegativeInteger(maximum);
-	const amount = Math.min(toNonNegativeInteger(current), limit);
-	const temporaryAmount = toNonNegativeInteger(temporary);
+	const health = tone === "health";
+	const amount = health
+		? toNonNegativeInteger(current)
+		: Math.min(toNonNegativeInteger(current), limit);
+	const temporaryAmount = health ? 0 : toNonNegativeInteger(temporary);
 	const updateCurrent = (next: number) => {
 		if (!Number.isFinite(next)) return;
 		const normalized = toNonNegativeInteger(next);
 		const overflow = Math.max(0, normalized - limit);
 		onChange?.({
-			current: Math.min(normalized, limit),
+			current: health ? normalized : Math.min(normalized, limit),
 			maximum: limit,
-			temporary: Math.max(temporaryAmount, overflow),
+			temporary: health ? 0 : Math.max(temporaryAmount, overflow),
 		});
 	};
 	const updateMaximum = (next: number) => {
 		if (!Number.isFinite(next)) return;
 		const nextMaximum = toNonNegativeInteger(next);
 		onChange?.({
-			current: Math.min(amount, nextMaximum),
+			current: health ? amount : Math.min(amount, nextMaximum),
 			maximum: nextMaximum,
 			temporary: temporaryAmount,
 		});
@@ -73,6 +76,10 @@ export function RpgResourceBar({
 			return;
 		}
 
+		if (health) {
+			updateCurrent(Math.max(amount, Math.min(limit, amount + step)));
+			return;
+		}
 		const nextCurrent = Math.min(amount + step, limit);
 		const overflow = Math.max(0, amount + step - limit);
 		onChange?.({
@@ -83,6 +90,7 @@ export function RpgResourceBar({
 	};
 	const isControlDisabled = (step: (typeof steps)[number]) => {
 		if (!onChange) return true;
+		if (health && step > 0) return amount >= limit;
 		if (step < 0) return amount === 0 && temporaryAmount === 0;
 		const nextCurrent = Math.min(amount + step, limit);
 		const nextTemporary = Math.max(
@@ -96,7 +104,7 @@ export function RpgResourceBar({
 			key={step}
 			type="text"
 			htmlType="button"
-			aria-label={`${label}: ${step < 0 ? "diminuir" : "aumentar"} ${Math.abs(step)}`}
+			aria-label={`${label}: ${step < 0 ? "diminuir" : health ? "curar" : "aumentar"} ${Math.abs(step)}`}
 			disabled={isControlDisabled(step)}
 			onClick={() => applyStep(step)}
 			className="h-11! w-7! min-w-0! shrink-0! rounded-none! border-0! p-0! text-white! shadow-none! transition-none! hover:bg-white/15! disabled:opacity-35! focus-visible:outline-2! focus-visible:-outline-offset-2! focus-visible:outline-white!"
@@ -123,7 +131,10 @@ export function RpgResourceBar({
 	return (
 		<div className="min-w-0 border border-(--ink) bg-(--canvas)">
 			<p className="flex min-w-0 items-center bg-(--ink) font-serif text-xs font-bold uppercase text-(--surface)">
-				<span aria-hidden="true" className="min-w-11 border-r border-(--surface)/30 px-2 py-1 text-center">
+				<span
+					aria-hidden="true"
+					className="min-w-11 border-r border-(--surface)/30 px-2 py-1 text-center"
+				>
 					{abbreviation}
 				</span>
 				<span className="min-w-0 px-2">{label}</span>
@@ -154,11 +165,11 @@ export function RpgResourceBar({
 						aria-label={label}
 						aria-valuemin={0}
 						aria-valuemax={limit}
-						aria-valuenow={amount}
+						aria-valuenow={Math.min(amount, limit)}
 						aria-valuetext={`${amount} de ${limit}`}
 						className={`absolute inset-0 -z-10 origin-left ${colors[tone]}`}
 						initial={false}
-						animate={{ scaleX: limit === 0 ? 0 : amount / limit }}
+						animate={{ scaleX: limit === 0 ? 0 : Math.min(1, amount / limit) }}
 						transition={
 							reduced
 								? { duration: 0 }
@@ -166,7 +177,7 @@ export function RpgResourceBar({
 						}
 					/>
 					<div className="flex min-h-11 items-center px-0.5">
-						{steps.slice(0, 2).map(control)}
+						{onChange && steps.slice(0, 2).map(control)}
 						<div className="flex min-w-0 flex-1 items-center justify-center text-base font-semibold text-white">
 							{editable && onChange ? (
 								<>
@@ -202,7 +213,7 @@ export function RpgResourceBar({
 								</span>
 							)}
 						</div>
-						{steps.slice(2).map(control)}
+						{onChange && steps.slice(2).map(control)}
 					</div>
 				</div>
 			</div>

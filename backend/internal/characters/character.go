@@ -20,6 +20,12 @@ type Character struct {
 	images ImageValidator
 }
 
+func NewCharacterWithJournal(store *dbscope.Scope, images ImageValidator, journal SheetJournal) *Character {
+	service := NewCharacter(store, images)
+	service.repo.journal = journal
+	return service
+}
+
 func NewCharacter(store *dbscope.Scope, images ...ImageValidator) *Character {
 	var validator ImageValidator
 	if len(images) > 0 {
@@ -79,6 +85,9 @@ func (s *Character) Update(ctx context.Context, id string, in domain.CharacterIn
 	old, err := s.repo.Character(ctx, id)
 	if err != nil {
 		return domain.Character{}, err
+	}
+	if in.ExpectedRevision != old.Revision {
+		return domain.Character{}, apperr.ErrConflict
 	}
 	if in.SystemID != old.SystemID {
 		return domain.Character{}, ErrSystemMismatch
@@ -344,7 +353,7 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 	if old != nil {
 		oldResources = &old.SystemData.Resources
 	}
-	if err := calculateResource(&d.Resources.Health, pv, oldResources, func(r *domain.Resources) *domain.Resource { return &r.Health }); err != nil {
+	if err := calculateHealth(&d.Resources.Health, pv, oldResources); err != nil {
 		return err
 	}
 	if err := calculateResource(&d.Resources.Effort, pe, oldResources, func(r *domain.Resources) *domain.Resource { return &r.Effort }); err != nil {
@@ -374,6 +383,23 @@ func attribute(code *string, a domain.Attributes) int {
 	default:
 		return 0
 	}
+}
+
+func calculateHealth(r *domain.Resource, base int, old *domain.Resources) error {
+	if r.Temporary != 0 || r.MaxAdjustment < -base || r.MaxAdjustment > 99999999-base || r.Current < 0 || r.Current > 99999999 {
+		return ErrInvalid
+	}
+	r.BaseMaximum = base
+	r.Maximum = base + r.MaxAdjustment
+	if old == nil {
+		r.Current = r.Maximum
+	} else if r.Current == old.Health.Current && r.Maximum > old.Health.Maximum {
+		r.Current += r.Maximum - old.Health.Maximum
+	}
+	if r.Current > 99999999 {
+		return ErrInvalid
+	}
+	return nil
 }
 
 func calculateResource(r *domain.Resource, base int, old *domain.Resources, pick func(*domain.Resources) *domain.Resource) error {

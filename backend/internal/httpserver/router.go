@@ -15,6 +15,7 @@ import (
 	"RPG-manager/backend/internal/bestiary"
 	"RPG-manager/backend/internal/campaigns"
 	"RPG-manager/backend/internal/characters"
+	"RPG-manager/backend/internal/combat"
 	"RPG-manager/backend/internal/content"
 	"RPG-manager/backend/internal/dbscope"
 	"RPG-manager/backend/internal/encyclopedia"
@@ -29,6 +30,7 @@ import (
 )
 
 type API struct {
+	combat           *combat.Service
 	media            *media.Storage
 	store            *dbscope.Scope
 	logger           *slog.Logger
@@ -51,6 +53,7 @@ type API struct {
 }
 
 type Dependencies struct {
+	Combat           *combat.Service
 	Media            *media.Storage
 	Store            *dbscope.Scope
 	Logger           *slog.Logger
@@ -100,11 +103,13 @@ func New(deps Dependencies, origins []string) (http.Handler, error) {
 	r.Use(bodyLimit(1<<20), requestLog(logger, deps.Errors, deps.UserID), gin.CustomRecovery(recoverRequest(logger)), localRequest(allow))
 	r.Use(cors.New(cors.Config{AllowOrigins: keys(allow), AllowMethods: []string{"GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"}, AllowHeaders: []string{"Accept", "Content-Type", "X-Request-ID"}, ExposeHeaders: []string{"X-Request-ID"}, MaxAge: 12 * time.Hour}))
 	a := &API{media: deps.Media, store: store, logger: logger, account: deps.Account, systems: deps.Systems, campaigns: deps.Campaigns, characters: deps.Characters, skills: deps.Skills, inventoryEntries: deps.InventoryEntries, ritualEntries: deps.RitualEntries, attackEntries: deps.AttackEntries, bestiary: deps.Bestiary, catalog: deps.Catalog, homebrew: deps.Homebrew, importer: deps.Importer, errors: deps.Errors, supplements: deps.Supplements, userID: deps.UserID}
+	a.combat = deps.Combat
 	a.encyclopedia = deps.Encyclopedia
 	r.GET("/api/health", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"status": "ok"}) })
 	r.GET("/api/ready", a.ready)
 	v1 := r.Group("/api/v1")
 	a.register(v1)
+	a.registerCombat(v1)
 	a.registerErrorAdmin(v1.Group("/admin/errors", a.adminRequired))
 	a.registerSupplementAdmin(v1.Group("/admin/supplements", a.adminRequired))
 	return r, nil
@@ -135,7 +140,9 @@ func requestLog(logger *slog.Logger, service *observability.Service, userID stri
 			c.Request.Body = bodyCapture
 		}
 		writer := &captureWriter{ResponseWriter: c.Writer}
-		c.Writer = writer
+		if !strings.HasSuffix(c.Request.URL.Path, "/changes") {
+			c.Writer = writer
+		}
 		c.Next()
 		status := c.Writer.Status()
 		route := c.FullPath()
@@ -143,14 +150,14 @@ func requestLog(logger *slog.Logger, service *observability.Service, userID stri
 			route = "[unmatched]"
 		}
 		level := slog.LevelInfo
-		if status >= 400 && status < 500 {
+		if status >= 400 && status < 500 && status != statusClientClosedRequest {
 			level = slog.LevelWarn
 		} else if status >= 500 {
 			level = slog.LevelError
 		}
 		attrs := []any{"request_id", id, "method", c.Request.Method, "route", route, "status", status, "duration_ms", time.Since(start).Milliseconds()}
 		logger.Log(c.Request.Context(), level, "http request", attrs...)
-		if status < 400 {
+		if status < 400 || status == statusClientClosedRequest {
 			return
 		}
 		requestBody, requestBodyErr := captureJSONBytes(bodyCapture.body.Bytes(), bodyCapture.truncated)
@@ -228,6 +235,8 @@ func errorMessage(code string) string {
 		return "Perfil não encontrado."
 	case "CAMPAIGN_NOT_FOUND":
 		return "Campanha não encontrada."
+	case "COMBAT_NOT_FOUND":
+		return "Combate não encontrado."
 	case "CHARACTER_NOT_FOUND":
 		return "Ficha não encontrada."
 	case "RPG_SYSTEM_NOT_FOUND":

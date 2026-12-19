@@ -40,6 +40,7 @@ type OrdemData struct {
 	PELimit         int        `json:"peLimit"`
 }
 type Character struct {
+	Revision          int64     `json:"revision"`
 	ID                string    `json:"id"`
 	OwnerID           string    `json:"ownerId"`
 	Name              string    `json:"name"`
@@ -58,6 +59,7 @@ type Character struct {
 	UpdatedAt         time.Time `json:"updatedAt"`
 }
 type CharacterInput struct {
+	ExpectedRevision  int64     `json:"-"`
 	Name              string    `json:"name" binding:"required,min=1,max=160"`
 	SystemID          string    `json:"systemId" binding:"required,uuid"`
 	CampaignID        *string   `json:"campaignId"`

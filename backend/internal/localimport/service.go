@@ -102,11 +102,17 @@ func (s *Importer) applyOne(ctx context.Context, local *Repository, operations *
 			}
 			in.CampaignID = &id
 		}
+		health := &in.SystemData.Resources.Health
+		if health.Temporary < 0 || health.Current < 0 || health.Current > 99999999-health.Temporary {
+			return "", apperr.ErrInvalid
+		}
+		health.Current += health.Temporary
+		health.Temporary = 0
 		v, err := operations.characters.Create(ctx, in)
 		if err != nil {
 			return "", err
 		}
-		updated := domain.CharacterInput{Name: v.Name, SystemID: v.SystemID, CampaignID: v.CampaignID, Description: v.Description, Appearance: v.Appearance, Personality: v.Personality, Background: v.Background, Objective: v.Objective, SystemData: v.SystemData}
+		updated := domain.CharacterInput{ExpectedRevision: v.Revision, Name: v.Name, SystemID: v.SystemID, CampaignID: v.CampaignID, Description: v.Description, Appearance: v.Appearance, Personality: v.Personality, Background: v.Background, Objective: v.Objective, SystemData: v.SystemData}
 		updated.SystemData.Resources.Health.Current = in.SystemData.Resources.Health.Current
 		updated.SystemData.Resources.Effort.Current = in.SystemData.Resources.Effort.Current
 		updated.SystemData.Resources.Sanity.Current = in.SystemData.Resources.Sanity.Current

@@ -1,13 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { useEffect } from "react";
-import {
-	RpgErrorState,
-	RpgSkeleton,
-} from "../../components/feedback/RemoteState";
-import { queries } from "../../shared/api/queries";
-import { rememberAccess } from "../../shared/lib/recent-access";
-import { EditableCharacterSheet } from "./EditableCharacterSheet";
+import { RpgErrorState, RpgSkeleton } from "@/components/feedback/RemoteState";
+import { queries } from "@/shared/api/queries";
+import { rememberAccess } from "@/shared/lib/recent-access";
+import { EditableCharacterSheet } from "@/features/characters/EditableCharacterSheet";
 
 export function CharacterDetailPage() {
 	const { characterId = "" } = useParams({ strict: false });
@@ -22,14 +19,14 @@ export function CharacterDetailPage() {
 			});
 	}, [character.data]);
 	if (character.isPending || campaigns.isPending) return <RpgSkeleton />;
-	if (character.isError)
+	if (character.isError && !character.data)
 		return (
 			<RpgErrorState
 				error={character.error}
 				retry={() => void character.refetch()}
 			/>
 		);
-	if (campaigns.isError)
+	if (campaigns.isError && !campaigns.data)
 		return (
 			<RpgErrorState
 				error={campaigns.error}

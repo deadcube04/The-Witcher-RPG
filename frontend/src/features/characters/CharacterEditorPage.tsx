@@ -1,9 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import {
-	RpgErrorState,
-	RpgSkeleton,
-} from "@/components/feedback/RemoteState";
+import { RpgErrorState, RpgSkeleton } from "@/components/feedback/RemoteState";
 import { PageHeader } from "@/components/navigation/PageHeader";
 import { ApiError } from "@/shared/api/client";
 import { characterApi } from "@/shared/api/domains";
@@ -13,7 +10,10 @@ import { createCharacterInput } from "@/shared/contracts/defaults";
 import { useListFilters } from "@/shared/hooks/useListFilters";
 import { CharacterForm } from "@/features/characters/CharacterForm";
 import { characterSheetRegistry } from "@/features/characters/registry";
-import { ArchiveEyebrow, ArchivePanel } from "@/components/layout/ArchiveSurface";
+import {
+	ArchiveEyebrow,
+	ArchivePanel,
+} from "@/components/layout/ArchiveSurface";
 import { RpgImage } from "@/components/media/RpgImage";
 
 export function CharacterEditorPage() {
@@ -28,10 +28,14 @@ export function CharacterEditorPage() {
 		enabled: !!characterId,
 	});
 	const mutation = useDomainMutation(
-		(input: CharacterInput) =>
-			characterId
-				? characterApi.update(characterId, input)
-				: characterApi.create(input),
+		({ input, revision }: { input: CharacterInput; revision?: number }) => {
+			if (!characterId) return characterApi.create(input);
+			if (!revision) throw new ApiError("CONFLICT");
+			return characterApi.update(characterId, {
+				...input,
+				expectedRevision: revision,
+			});
+		},
 		[keys.characters, keys.campaigns],
 	);
 	if (
@@ -45,7 +49,7 @@ export function CharacterEditorPage() {
 		systems.error ??
 		campaigns.error ??
 		preferences.error ??
-		(characterId ? character.error : null);
+		(characterId && !character.data ? character.error : null);
 	if (error)
 		return (
 			<RpgErrorState
@@ -76,7 +80,16 @@ export function CharacterEditorPage() {
 		campaign?.systemId ??
 		(filters.systemId || preferences.data.activeSystemId);
 	const system = systems.data.find((entry) => entry.id === systemId);
-	if (!characterId && system?.status === "preview") return <div className="space-y-4 p-6"><h1 className="text-2xl">Sistema em prévia</h1><p>A criação de fichas está disponível em Ordem Paranormal 1.1.</p><Link to="/characters" className="underline">Voltar para fichas</Link></div>;
+	if (!characterId && system?.status === "preview")
+		return (
+			<div className="space-y-4 p-6">
+				<h1 className="text-2xl">Sistema em prévia</h1>
+				<p>A criação de fichas está disponível em Ordem Paranormal 1.1.</p>
+				<Link to="/characters" className="underline">
+					Voltar para fichas
+				</Link>
+			</div>
+		);
 	const definition = system && characterSheetRegistry.get(system.slug);
 	if (!definition)
 		return <RpgErrorState error={new ApiError("RPG_SYSTEM_NOT_FOUND")} />;
@@ -106,21 +119,48 @@ export function CharacterEditorPage() {
 				title={characterId ? "Editar personagem" : "Dê vida a um personagem"}
 			/>
 			<div className="grid gap-6 @min-[48rem]:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
-			<ArchivePanel className="p-5 md:p-8" label="Dados do personagem"><CharacterForm
-				initial={initial}
-				campaigns={campaigns.data}
-				systems={systems.data.filter((entry) => entry.status === "available")}
-				pending={mutation.isPending}
-				error={mutation.error}
-				systemLocked={!!characterId || !!campaign}
-				onSave={async (input) => {
-					const saved = await mutation
-						.mutateAsync(input)
-						.catch(() => undefined);
-					if (saved) await navigate({ to: `/characters/${saved.id}` });
-				}}
-			/></ArchivePanel>
-			<aside className="rounded-3xl border border-(--edge)/60 bg-(--surface) p-6 xl:sticky xl:top-24"><ArchiveEyebrow>Resumo da ficha</ArchiveEyebrow><div className="my-8 grid place-items-center"><RpgImage src={initial.imageUrl} alt="Retrato do personagem" className="size-36 rounded-full" /></div><p className="font-serif text-3xl leading-none">{initial.name || "Personagem sem nome"}</p><p className="mt-3 text-sm text-(--muted)">{system.name}</p><p className="mt-6 border-t border-(--edge)/60 pt-5 text-xs leading-6 text-(--muted)">Identidade, regras e narrativa permanecem em uma única página contínua.</p></aside>
+				<ArchivePanel className="p-5 md:p-8" label="Dados do personagem">
+					<CharacterForm
+						key={characterId}
+						revision={character.data?.revision}
+						initial={initial}
+						campaigns={campaigns.data}
+						systems={systems.data.filter(
+							(entry) => entry.status === "available",
+						)}
+						pending={mutation.isPending}
+						error={mutation.error}
+						systemLocked={!!characterId || !!campaign}
+						onSave={async (input, revision) => {
+							const saved = await mutation
+								.mutateAsync({ input, revision })
+								.catch((error: unknown) => {
+									if (error instanceof ApiError && error.code === "CONFLICT")
+										void character.refetch();
+									return undefined;
+								});
+							if (saved) await navigate({ to: `/characters/${saved.id}` });
+						}}
+					/>
+				</ArchivePanel>
+				<aside className="rounded-3xl border border-(--edge)/60 bg-(--surface) p-6 xl:sticky xl:top-24">
+					<ArchiveEyebrow>Resumo da ficha</ArchiveEyebrow>
+					<div className="my-8 grid place-items-center">
+						<RpgImage
+							src={initial.imageUrl}
+							alt="Retrato do personagem"
+							className="size-36 rounded-full"
+						/>
+					</div>
+					<p className="font-serif text-3xl leading-none">
+						{initial.name || "Personagem sem nome"}
+					</p>
+					<p className="mt-3 text-sm text-(--muted)">{system.name}</p>
+					<p className="mt-6 border-t border-(--edge)/60 pt-5 text-xs leading-6 text-(--muted)">
+						Identidade, regras e narrativa permanecem em uma única página
+						contínua.
+					</p>
+				</aside>
 			</div>
 		</>
 	);

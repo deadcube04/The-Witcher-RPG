@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { AppShell } from "@/app/layout/AppShell";
 import { RpgSkeleton } from "@/components/feedback/RemoteState";
+import { combatSearch } from "@/shared/contracts/combat";
 import { HomePage } from "@/features/home/HomePage";
 import { idSchema } from "@/shared/contracts/common";
 import { encyclopediaSearchSchema } from "@/shared/contracts/encyclopedia";
@@ -18,6 +19,10 @@ import { bestiaryIdSchema } from "@/shared/contracts/bestiary";
 const EncyclopediaPage = lazyRouteComponent(
 	() => import("@/features/encyclopedia/EncyclopediaPage"),
 	"EncyclopediaPage",
+);
+const CombatPage = lazyRouteComponent(
+	() => import("@/features/combat/CombatPage"),
+	"CombatPage",
 );
 const CampaignsPage = lazyRouteComponent(
 	() => import("@/features/campaigns/CampaignsPage"),
@@ -137,6 +142,7 @@ const paths = [
 	"/campaigns",
 	"/campaigns/new",
 	"/campaigns/$campaignId",
+	"/campaigns/$campaignId/master",
 	"/characters",
 	"/characters/new",
 	"/characters/$characterId",
@@ -157,6 +163,7 @@ const pages: Record<(typeof paths)[number], RouteComponent> = {
 	"/campaigns": CampaignsPage,
 	"/campaigns/new": CampaignEditorPage,
 	"/campaigns/$campaignId": CampaignDetailPage,
+	"/campaigns/$campaignId/master": CombatPage,
 	"/characters": CharactersPage,
 	"/characters/new": CharacterEditorPage,
 	"/characters/$characterId": CharacterDetailPage,
@@ -182,6 +189,9 @@ const routes = paths.map((path) =>
 				throw notFound();
 		},
 		validateSearch: (search: Record<string, unknown>) => ({
+			...(path === "/campaigns/$campaignId/master"
+				? combatSearch.parse(search)
+				: {}),
 			...(path === "/encyclopedia"
 				? encyclopediaSearchSchema.parse(search)
 				: {}),

@@ -77,6 +77,8 @@ try {
     # Build a direct executable so the recorded PID owns the backend itself.
     Push-Location "$root/backend"
     try {
+        & go run ./cmd/migrate check
+        if ($LASTEXITCODE -ne 0) { throw 'Falha ao verificar as migracoes do banco. Confira a mensagem acima.' }
         & go build -o "$runtime/backend.exe" ./cmd/api
         if ($LASTEXITCODE -ne 0) { throw 'Falha ao compilar o backend.' }
     } finally { Pop-Location }

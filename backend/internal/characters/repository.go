@@ -7,12 +7,17 @@ import (
 	"RPG-manager/backend/internal/content"
 	"RPG-manager/backend/internal/domain"
 	"RPG-manager/backend/internal/systems"
+
 	"gorm.io/gorm"
 )
 
+type SheetJournal interface {
+	SheetChange(context.Context, *gorm.DB, string, domain.CharacterInput) error
+}
 type Repository struct {
-	DB     *gorm.DB
-	UserID string
+	journal SheetJournal
+	DB      *gorm.DB
+	UserID  string
 }
 
 func NewRepository(db *gorm.DB, userID string) *Repository {

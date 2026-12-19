@@ -21,6 +21,7 @@ import (
 	"RPG-manager/backend/internal/bestiary"
 	"RPG-manager/backend/internal/campaigns"
 	"RPG-manager/backend/internal/characters"
+	"RPG-manager/backend/internal/combat"
 	"RPG-manager/backend/internal/content"
 	"RPG-manager/backend/internal/dbscope"
 	"RPG-manager/backend/internal/encyclopedia"
@@ -61,7 +62,11 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = sqlDB.Close() }()
+	defer func() {
+		if closeErr := sqlDB.Close(); closeErr != nil {
+			logger.Error("close database", "error_type", fmt.Sprintf("%T", closeErr))
+		}
+	}()
 	configurePool(sqlDB)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -77,7 +82,8 @@ func run(logger *slog.Logger) error {
 	systemService := systems.NewService(systems.NewRepository(db))
 	accountService := account.NewService(accountRepository, systemService, imageStorage, userID)
 	campaignService := campaigns.NewService(campaigns.NewRepository(db, userID), systemService, imageStorage)
-	characterService := characters.NewCharacter(store, imageStorage)
+	combatRepo := combat.NewRepository(db, userID)
+	characterService := characters.NewCharacterWithJournal(store, imageStorage, combatRepo)
 	skillService := characters.NewSkills(store)
 	inventoryEntries := characters.NewInventoryEntries(store)
 	ritualEntries := characters.NewRitualEntries(store)
@@ -114,7 +120,7 @@ func run(logger *slog.Logger) error {
 	origins := strings.Split(os.Getenv("CORS_ALLOWED_ORIGINS"), ",")
 	handler, err := httpserver.New(httpserver.Dependencies{
 		Media: imageStorage, Store: store, Logger: logger, Account: accountService, Errors: errorService, UserID: userID, Systems: systemService, Campaigns: campaignService,
-		Characters: characterService, Skills: skillService, InventoryEntries: inventoryEntries,
+		Combat: combat.NewService(combatRepo), Characters: characterService, Skills: skillService, InventoryEntries: inventoryEntries,
 		RitualEntries: ritualEntries, AttackEntries: attackEntries, Catalog: catalogService,
 		Bestiary: bestiaryService, Homebrew: homebrewService, Importer: importService, Supplements: supplementService,
 		Encyclopedia: encyclopediaService,
@@ -130,20 +136,7 @@ func run(logger *slog.Logger) error {
 		IdleTimeout:       60 * time.Second,
 		MaxHeaderBytes:    1 << 20,
 	}
-	serverErr := make(chan error, 1)
-	go func() { serverErr <- server.ListenAndServe() }()
-	logger.Info("api listening", "address", addr)
-	select {
-	case err := <-serverErr:
-		if errors.Is(err, http.ErrServerClosed) {
-			return nil
-		}
-		return err
-	case <-ctx.Done():
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		return server.Shutdown(shutdownCtx)
-	}
+	return serve(ctx, server, logger)
 }
 
 func configurePool(db *sql.DB) {

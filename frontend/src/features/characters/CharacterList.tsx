@@ -137,7 +137,7 @@ function ResourceSummary({ sheet }: { sheet: CharacterSheet }) {
 					<dt className="text-xs text-white/85">{label}</dt>
 					<dd className="text-lg font-semibold tabular-nums">
 						{value.current}/{value.maximum}
-						{value.temporary > 0 && (
+						{label !== "Vida" && value.temporary > 0 && (
 							<span className="ml-1 text-sm">(+{value.temporary})</span>
 						)}
 					</dd>
