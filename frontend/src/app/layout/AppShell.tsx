@@ -7,7 +7,10 @@ import { resolveTheme } from "@/features/themes/definitions";
 import { queries } from "@/shared/api/queries";
 import { AppSidebar } from "@/app/layout/AppSidebar";
 import { BestiaryThemeContext } from "@/app/layout/BestiaryThemeContext";
-import { elementVisuals, type BestiaryElementKey } from "@/features/bestiary/element-visuals";
+import {
+	elementVisuals,
+	type BestiaryElementKey,
+} from "@/features/bestiary/element-visuals";
 
 import { useColorMode } from "@/features/themes/useColorMode";
 
@@ -33,7 +36,8 @@ const pageContext = [
 export function AppShell() {
 	const [sidebarHovered, setSidebarHovered] = useState(false);
 	const [sidebarFocused, setSidebarFocused] = useState(false);
-	const [bestiaryElement, setBestiaryElement] = useState<BestiaryElementKey | null>(null);
+	const [bestiaryElement, setBestiaryElement] =
+		useState<BestiaryElementKey | null>(null);
 	const preferences = useQuery(queries.preferences);
 	const systems = useQuery(queries.systems);
 	const user = useQuery(queries.user);
@@ -43,6 +47,7 @@ export function AppShell() {
 	const isCharacterSheet =
 		/^\/characters\/[^/]+\/?$/.test(pathname) && pathname !== "/characters/new";
 	const sidebarMode = preferences.data?.sidebarMode ?? "collapsed";
+	const pinned = sidebarMode === "expanded";
 	const collapsed =
 		sidebarMode === "always-collapsed" ||
 		(sidebarMode === "collapsed" && !sidebarHovered && !sidebarFocused);
@@ -51,9 +56,10 @@ export function AppShell() {
 		preferences.data?.activeThemeId ?? null,
 		colorMode,
 	);
-	const theme = pathname.startsWith("/bestiary") && bestiaryElement
-		? resolveTheme(elementVisuals[bestiaryElement].themeId, colorMode)
-		: preferredTheme;
+	const theme =
+		pathname.startsWith("/bestiary") && bestiaryElement
+			? resolveTheme(elementVisuals[bestiaryElement].themeId, colorMode)
+			: preferredTheme;
 	const activeSystem = systems.data?.find(
 		(system) => system.id === preferences.data?.activeSystemId,
 	);
@@ -85,88 +91,95 @@ export function AppShell() {
 			data-color-mode={theme.mode ?? "dark"}
 			className={
 				theme.classes +
-				" min-h-[100dvh] max-h-[100dvh] overflow-y-auto bg-(--canvas) font-sans text-(--ink) selection:bg-(--accent) selection:text-(--on-accent)"
+				" min-h-[100dvh] max-h-[100dvh] overflow-y-auto scroll-pt-16 scroll-pb-28 md:scroll-pb-6 bg-(--canvas) font-sans text-(--ink) selection:bg-(--accent) selection:text-(--on-accent)"
 			}
 		>
 			<BestiaryThemeContext.Provider value={setBestiaryElement}>
-			<RpgVisualProvider theme={theme}>
-				<a
-					href="#main-content"
-					className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-(--accent) focus:p-3 focus:text-(--on-accent)"
-				>
-					Pular para conteúdo
-				</a>
-				<div className="min-h-[100dvh] before:pointer-events-none before:fixed before:inset-0 before:z-30 before:bg-[radial-gradient(circle_at_20%_0%,color-mix(in_srgb,var(--accent)_6%,transparent),transparent_30%)]">
-					<AppSidebar
-						collapsed={collapsed}
-						onMouseEnter={() => setSidebarHovered(true)}
-						onMouseLeave={() => setSidebarHovered(false)}
-						onFocus={() => setSidebarFocused(true)}
-						onBlur={(event) => {
-							if (
-								!event.currentTarget.contains(
-									event.relatedTarget instanceof Node
-										? event.relatedTarget
-										: null,
-								)
-							)
-								setSidebarFocused(false);
-						}}
-						systemName={activeSystem?.name}
-						userName={user.data?.name}
-						avatarUrl={user.data?.avatarUrl}
-					/>
-					<header className="sticky top-0 z-20 border-b border-(--edge)/50 bg-(--canvas)/92 px-4 py-3 md:ml-24 md:px-8 lg:px-12">
-						<div className="mx-auto flex max-w-[1480px] items-center justify-between gap-4">
-							<div className="flex min-w-0 items-center gap-3 font-mono text-[10px] uppercase tracking-[0.2em]">
-								<span className="text-(--muted)">{section}</span>
-								<span aria-hidden="true" className="text-(--edge)">
-									/
-								</span>
-								<span className="truncate text-(--accent)">{page}</span>
-							</div>
-							<span className="truncate text-xs text-(--muted)">
-								{activeSystem?.name ?? "Universo não selecionado"}
-							</span>
-						</div>
-					</header>
-					<main
-						id="main-content"
-						tabIndex={-1}
-						className={
-							"relative z-10 min-w-0 pb-[calc(10rem+env(safe-area-inset-bottom))] outline-none md:ml-24 md:pb-10 " +
-							(isCharacterSheet
-								? "px-4 pt-4 md:px-6 "
-								: "px-4 py-8 md:px-8 lg:py-12 xl:px-12 ") +
-							(collapsed ? "" : "md:ml-64")
-						}
+				<RpgVisualProvider theme={theme}>
+					<a
+						href="#main-content"
+						className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-(--accent) focus:p-3 focus:text-(--on-accent)"
 					>
-						{(preferences.isError || systems.isError || user.isError) && (
-							<p role="alert" className="mb-6 border border-(--edge) p-4">
-								Não foi possível carregar seu contexto.{" "}
-								<button
-									type="button"
-									className="underline"
-									onClick={() => {
-										void preferences.refetch();
-										void systems.refetch();
-										void user.refetch();
-									}}
-								>
-									Tentar novamente
-								</button>
-							</p>
-						)}
-						<AnimatedPage
-							key={pathname}
-							duration={theme.duration}
-							offset={theme.offset}
+						Pular para conteúdo
+					</a>
+					<div className="min-h-[100dvh] before:pointer-events-none before:fixed before:inset-0 before:z-30 before:bg-[radial-gradient(circle_at_20%_0%,color-mix(in_srgb,var(--accent)_6%,transparent),transparent_30%)]">
+						<AppSidebar
+							collapsed={collapsed}
+							onMouseEnter={() => setSidebarHovered(true)}
+							onMouseLeave={() => setSidebarHovered(false)}
+							onFocus={() => setSidebarFocused(true)}
+							onBlur={(event) => {
+								if (
+									!event.currentTarget.contains(
+										event.relatedTarget instanceof Node
+											? event.relatedTarget
+											: null,
+									)
+								)
+									setSidebarFocused(false);
+							}}
+							systemName={activeSystem?.name}
+							userName={user.data?.name}
+							avatarUrl={user.data?.avatarUrl}
+						/>
+						<header
+							className={`sticky top-0 z-20 border-b border-(--edge)/50 bg-(--canvas) px-4 py-3 md:px-7 ${pinned ? "md:ml-62" : "md:ml-19"}`}
 						>
-							<Outlet />
-						</AnimatedPage>
-					</main>
-				</div>
-			</RpgVisualProvider>
+							<div className="mx-auto flex max-w-[1480px] items-center justify-between gap-4">
+								<div className="flex min-w-0 items-center gap-3 text-sm font-semibold">
+									<span className="hidden text-(--muted) sm:inline">
+										{section}
+									</span>
+									<span
+										aria-hidden="true"
+										className="hidden text-(--edge) sm:inline"
+									>
+										/
+									</span>
+									<span className="truncate text-(--accent)">{page}</span>
+								</div>
+								<span className="max-w-[48%] truncate text-xs text-(--muted)">
+									{activeSystem?.name ?? "Universo não selecionado"}
+								</span>
+							</div>
+						</header>
+						<main
+							id="main-content"
+							tabIndex={-1}
+							className={
+								"@container relative z-10 min-w-0 caret-(--accent) [&_:focus-visible]:outline-(--accent) [&_h1]:wrap-anywhere [&_h2]:wrap-anywhere pb-[calc(7rem+env(safe-area-inset-bottom))] outline-none md:pb-10 " +
+								(isCharacterSheet
+									? "px-4 pt-4 md:px-6 "
+									: "px-4 pt-6 md:px-7 ") +
+								(pinned ? "md:ml-62" : "md:ml-19")
+							}
+						>
+							{(preferences.isError || systems.isError || user.isError) && (
+								<p role="alert" className="mb-6 border border-(--edge) p-4">
+									Não foi possível carregar seu contexto.{" "}
+									<button
+										type="button"
+										className="underline"
+										onClick={() => {
+											void preferences.refetch();
+											void systems.refetch();
+											void user.refetch();
+										}}
+									>
+										Tentar novamente
+									</button>
+								</p>
+							)}
+							<AnimatedPage
+								key={pathname}
+								duration={theme.duration}
+								offset={theme.offset}
+							>
+								<Outlet />
+							</AnimatedPage>
+						</main>
+					</div>
+				</RpgVisualProvider>
 			</BestiaryThemeContext.Provider>
 		</div>
 	);

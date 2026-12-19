@@ -45,16 +45,16 @@ export function AppearancePage() {
 				title="A atmosfera da sua história"
 				description="Escolha a aparência do NEXUS e mantenha suas histórias por perto."
 			/>
-			<ArchivePanel className="mb-8 max-w-2xl space-y-4 p-5 md:p-7">
+			<ArchivePanel className="mb-6 grid items-center gap-4 p-5 @min-[44rem]:grid-cols-2">
 				<div>
-					<h2 className="text-xl font-semibold">Sidebar</h2>
+					<h2 className="text-xl font-semibold">Menu lateral</h2>
 					<p className="mt-2 text-sm opacity-75">
 						Escolha se o menu lateral permanece aberto ou expande apenas durante
 						a interação.
 					</p>
 				</div>
 				<RpgSelect
-					label="Modo da sidebar"
+					label="Exibição do menu"
 					value={preferences.data.sidebarMode}
 					onChange={(value) => {
 						if (

@@ -54,7 +54,7 @@ export function EncyclopediaResults({
 				<div
 					role="status"
 					aria-label="Carregando conteúdos"
-					className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+					className="grid gap-4 @min-[35rem]:grid-cols-2 @min-[55rem]:grid-cols-3 @min-[76rem]:grid-cols-4"
 				>
 					{[1, 2, 3, 4, 5, 6].map((item) => (
 						<div key={item} className="min-h-64 space-y-5 rounded-2xl border border-(--edge) bg-(--surface) p-6">
@@ -95,7 +95,7 @@ export function EncyclopediaResults({
 					</p>
 				</div>
 			) : (
-				<div className="grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3">
+				<div className="grid items-stretch gap-4 @min-[35rem]:grid-cols-2 @min-[55rem]:grid-cols-3 @min-[76rem]:grid-cols-4">
 					{list.data.items.map((entry) => (
 						<EncyclopediaEntry
 							key={entry.id}

@@ -1,3 +1,4 @@
+import { Portrait } from "@/components/media/RpgImage";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
 import type { FocusEventHandler, MouseEventHandler } from "react";
@@ -52,6 +53,7 @@ function NavigationLink({
 	collapsed,
 	currentPath,
 }: (typeof navigation)[number] & { collapsed: boolean; currentPath: string }) {
+	const reduced = useReducedMotion();
 	const isActive = isNavigationItemActive(to, currentPath);
 	return (
 		<Link
@@ -59,9 +61,17 @@ function NavigationLink({
 			aria-label={label}
 			aria-current={isActive ? "page" : undefined}
 			title={collapsed ? label : undefined}
-			className={`group flex min-h-12 items-center gap-3 rounded-2xl text-sm focus-visible:outline-2 focus-visible:outline-(--accent) ${collapsed ? "justify-center" : "px-3"} ${isActive ? "bg-(--accent) text-(--on-accent) shadow-[0_10px_30px_color-mix(in_srgb,var(--accent)_22%,transparent)]" : "text-(--muted) hover:bg-(--surface-raised) hover:text-(--ink)"}`}
+			className={`relative isolate flex min-h-11 items-center gap-3 rounded-lg text-sm focus-visible:outline-2 focus-visible:outline-(--accent) ${collapsed ? "justify-center" : "px-3"} ${isActive ? "text-(--accent) font-semibold" : "text-(--muted) hover:bg-(--surface-raised) hover:text-(--ink)"}`}
 		>
-			<Icon aria-hidden="true" className="size-5 shrink-0" />
+			{isActive && (
+				<motion.span
+					aria-hidden="true"
+					layoutId={reduced ? undefined : "current-section"}
+					transition={{ type: "spring", stiffness: 450, damping: 38 }}
+					className="absolute inset-0 -z-10 rounded-lg bg-(--accent)/12"
+				/>
+			)}
+			<Icon aria-hidden="true" className="size-6 shrink-0" />
 			{!collapsed && <span className="truncate">{label}</span>}
 		</Link>
 	);
@@ -95,7 +105,7 @@ export function AppSidebar({
 				onMouseLeave={onMouseLeave}
 				onFocus={onFocus}
 				onBlur={onBlur}
-				className="fixed inset-y-4 left-4 z-40 hidden flex-col overflow-hidden rounded-3xl border border-(--edge)/60 bg-(--surface)/96 p-2 shadow-[0_24px_80px_var(--shadow)] md:flex"
+				className="fixed inset-y-0 left-0 z-40 hidden flex-col overflow-hidden border-r border-(--edge)/60 bg-(--surface) p-3 md:flex"
 			>
 				<Link
 					to="/"
@@ -104,7 +114,7 @@ export function AppSidebar({
 				>
 					<NexusBrand compact={collapsed} />
 				</Link>
-				<nav className="mt-6 min-h-0 flex-1 space-y-2 overflow-y-auto">
+				<nav className="mt-3 min-h-0 flex-1 space-y-1 overflow-y-auto">
 					{navigation.map((item) => (
 						<NavigationLink
 							key={item.to}
@@ -126,11 +136,10 @@ export function AppSidebar({
 						className={`flex min-h-12 items-center gap-3 rounded-2xl text-sm hover:bg-(--surface-raised) focus-visible:outline-2 ${collapsed ? "justify-center" : "px-2"}`}
 					>
 						{avatarUrl ? (
-							<img
+							<Portrait
+								name={userName ?? "Perfil"}
 								src={avatarUrl}
-								alt=""
-								referrerPolicy="no-referrer"
-								className="size-9 rounded-xl object-cover ring-1 ring-(--edge)"
+								className="size-9 rounded-full text-xl"
 							/>
 						) : (
 							<PiUserCircleThin
@@ -147,7 +156,7 @@ export function AppSidebar({
 
 			<nav
 				aria-label="Navegação principal"
-				className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 grid grid-cols-12 rounded-2xl border border-(--edge)/60 bg-(--surface)/96 p-1.5 shadow-[0_20px_60px_var(--shadow)] md:hidden"
+				className="fixed inset-x-0 bottom-0 pb-[env(safe-area-inset-bottom)] z-40 grid grid-cols-12 border-t border-(--edge) bg-(--surface) px-1 pt-1 md:hidden"
 			>
 				{navigation.map(({ to, label, Icon }) => (
 					<Link
@@ -157,7 +166,7 @@ export function AppSidebar({
 						aria-current={
 							isNavigationItemActive(to, currentPath) ? "page" : undefined
 						}
-						className={`grid min-h-14 place-items-center gap-1 rounded-xl px-1 py-2 text-[11px] focus-visible:outline-2 ${to === "/encyclopedia" || to === "/bestiary" || to === "/settings" ? "col-span-4" : "col-span-3"} ${isNavigationItemActive(to, currentPath) ? "bg-(--accent) text-(--on-accent)" : "text-(--muted)"}`}
+						className={`grid min-h-11 place-items-center rounded-lg py-1 text-[11px] focus-visible:outline-2 ${to === "/encyclopedia" || to === "/bestiary" || to === "/settings" ? "col-span-4" : "col-span-3"} ${isNavigationItemActive(to, currentPath) ? "bg-(--accent) text-(--on-accent)" : "text-(--muted)"}`}
 					>
 						<Icon aria-hidden="true" className="size-5" />
 						<span>{label}</span>

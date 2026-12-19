@@ -47,29 +47,29 @@ export function BestiaryCard({
 						String(scrollContainer.scrollTop),
 					);
 			}}
-			className="group block h-full rounded-[1.7rem] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--accent)"
+			className="group block h-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--accent)"
 		>
 			<motion.article
 				whileHover={reduced ? undefined : { y: -4 }}
 				whileTap={reduced ? undefined : { scale: 0.99 }}
 				transition={{ duration: reduced ? 0 : 0.32, ease: [0.32, 0.72, 0, 1] }}
-				className="flex h-full flex-col rounded-[1.7rem] bg-(--surface)/60 p-1.5 ring-1 ring-(--edge)/30"
+				className="flex h-full flex-col rounded-xl bg-(--surface)/60 p-1.5 ring-1 ring-(--edge)/30"
 			>
-				<div className="overflow-hidden rounded-[1.35rem] bg-[#151413]">
+				<div className="overflow-hidden rounded-lg bg-[#151413]">
 					<BestiaryPortrait
 						src={threat.imageUrl}
 						name={threat.name}
 						element={element}
-						className="h-48 w-full sm:h-52"
+						className="h-40 w-full"
 					/>
 				</div>
-				<div className="flex flex-1 flex-col px-4 pb-4 pt-5 sm:px-5">
+				<div className="flex flex-1 flex-col p-3">
 					<div className="flex items-start justify-between gap-4">
 						<div className="min-w-0">
 							<p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-(--accent)">
 								{visual?.name ?? "Sem elemento"}
 							</p>
-							<h3 className="mt-2 font-serif text-3xl leading-[1.05] tracking-tight text-(--ink)">
+							<h3 className="mt-1 font-serif text-2xl leading-[1.05] tracking-tight text-(--ink)">
 								{threat.name}
 							</h3>
 						</div>
@@ -81,11 +81,11 @@ export function BestiaryCard({
 						</div>
 					</div>
 					{threat.description && (
-						<p className="mt-4 line-clamp-2 text-sm leading-6 text-(--muted)">
+						<p className="mt-2 line-clamp-2 text-sm leading-6 text-(--muted)">
 							{threat.description}
 						</p>
 					)}
-					<div className="mt-auto flex items-end justify-between gap-3 pt-5">
+					<div className="mt-auto flex items-end justify-between gap-3 pt-3">
 						<p className="text-xs text-(--muted)">
 							{threat.beingType ?? "Tipo não identificado"}
 							{threat.size ? ` · ${threat.size}` : ""}

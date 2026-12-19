@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from "motion/react";
+import { archiveArt } from "@/shared/lib/system-art";
 import type { ReactNode } from "react";
 import { PiArrowUpRightThin } from "react-icons/pi";
 
@@ -6,7 +7,7 @@ export function ArchiveEyebrow({ children }: { children: ReactNode }) {
 	return (
 		<p
 			data-eyebrow
-			className="font-mono text-[0.65rem] font-medium uppercase tracking-[0.24em] text-(--accent)"
+			className="text-xs font-semibold tracking-wide text-(--accent)"
 		>
 			{children}
 		</p>
@@ -29,20 +30,20 @@ export function PageMasthead({
 	const reduced = useReducedMotion();
 	return (
 		<header
-			className={`grid items-end gap-6 border-b border-(--edge)/70 ${compact ? "mb-7 pb-6" : "mb-10 pb-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:pb-10"}`}
+			className={`flex flex-wrap items-center justify-between gap-4 ${compact ? "mb-4" : "mb-6"}`}
 		>
 			<motion.div
-				initial={reduced ? false : { opacity: 0, y: 22 }}
+				initial={reduced ? false : { opacity: 0.8, y: 6 }}
 				animate={{ opacity: 1, y: 0 }}
-				transition={{ duration: reduced ? 0 : 0.52, ease: [0.32, 0.72, 0, 1] }}
-				className="max-w-3xl"
+				transition={{ duration: reduced ? 0 : 0.24, ease: [0.32, 0.72, 0, 1] }}
+				className="min-w-0 max-w-3xl flex-1 basis-80"
 			>
-				<ArchiveEyebrow>{eyebrow}</ArchiveEyebrow>
-				<h1 className="mt-4 font-serif text-[clamp(2.5rem,6vw,5.75rem)] font-medium leading-[0.94] tracking-[-0.045em] text-balance">
+				<span className="sr-only">{eyebrow}</span>
+				<h1 className="font-serif text-[clamp(2rem,3.5vw,3rem)] font-semibold leading-tight tracking-tight wrap-anywhere text-balance">
 					{title}
 				</h1>
 				{description && (
-					<p className="mt-5 max-w-2xl text-sm leading-7 text-(--muted) md:text-base">
+					<p className="mt-1 max-w-2xl text-sm leading-5 text-(--muted)">
 						{description}
 					</p>
 				)}
@@ -66,7 +67,7 @@ export function ArchivePanel({
 	return (
 		<section
 			aria-label={label}
-			className={`rounded-2xl border border-(--edge)/70 bg-(--surface) shadow-[0_22px_70px_var(--shadow)] ${className}`}
+			className={`min-w-0 rounded-xl border border-(--edge)/60 bg-(--surface) ${className}`}
 		>
 			{children}
 		</section>
@@ -88,11 +89,21 @@ export function MediaFrame({
 	priority?: boolean;
 	tone?: "photo" | "brand";
 }) {
+	const reduced = useReducedMotion();
 	return (
 		<div
-			className={`relative isolate overflow-hidden rounded-3xl bg-(--surface-raised) ring-1 ring-(--edge)/50 ${tone === "photo" ? "[&_[data-eyebrow]]:text-(--media-accent)" : ""} ${className}`}
+			className={`relative isolate overflow-hidden rounded-xl bg-(--surface-raised) ring-1 ring-(--edge)/50 ${tone === "photo" ? "[&_[data-eyebrow]]:text-(--media-accent)" : ""} ${className}`}
 		>
-			<img
+			<motion.img
+				initial={reduced ? false : { scale: 1.075 }}
+				animate={{ scale: 1 }}
+				transition={{ duration: reduced ? 0 : 1.2, ease: [0.2, 0.8, 0.2, 1] }}
+				key={src}
+				onError={(event) => {
+					const image = event.currentTarget;
+					if (image.getAttribute("src") !== archiveArt.home)
+						image.src = archiveArt.home;
+				}}
 				src={src}
 				alt={alt}
 				loading={priority ? "eager" : "lazy"}
@@ -117,7 +128,7 @@ export function MediaFrame({
 
 export function ArrowMark() {
 	return (
-		<span className="grid size-9 shrink-0 place-items-center rounded-full bg-current/10 transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-1 group-hover:-translate-y-0.5">
+		<span className="grid size-9 shrink-0 place-items-center rounded-full bg-current/10">
 			<PiArrowUpRightThin aria-hidden="true" className="size-4" />
 		</span>
 	);

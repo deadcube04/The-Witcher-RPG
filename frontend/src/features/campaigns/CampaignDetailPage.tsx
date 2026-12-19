@@ -52,7 +52,7 @@ export function CampaignDetailPage() {
 		(sheet) => sheet.campaignId === item.id,
 	);
 	return (
-		<div className="space-y-10">
+		<div className="space-y-5">
 			<Link
 				to="/campaigns"
 				className="inline-flex min-h-11 items-center text-sm text-(--muted) underline decoration-(--edge) underline-offset-4 hover:text-(--accent)"
@@ -63,15 +63,15 @@ export function CampaignDetailPage() {
 				src={item.coverImageUrl || systemArt(system?.slug)}
 				alt="Ilustração da campanha"
 				priority
-				className="min-h-[30rem]"
+				className="min-h-64"
 			>
-				<div className="flex min-h-[30rem] flex-col justify-between p-6 md:p-10 lg:p-14">
+				<div className="flex min-h-64 flex-col justify-between gap-5 p-6 md:p-8">
 					<ArchiveEyebrow>
 						{system?.name ?? "Sistema indisponível"} /{" "}
 						{item.status === "active" ? "Em andamento" : "Arquivada"}
 					</ArchiveEyebrow>
 					<div className="max-w-4xl">
-						<h1 className="font-serif text-5xl leading-[0.94] tracking-[-0.045em] text-white md:text-7xl">
+						<h1 className="font-serif text-4xl leading-[0.94] tracking-[-0.045em] text-white md:text-5xl">
 							{item.name}
 						</h1>
 						<div className="mt-7 flex flex-wrap gap-3">
@@ -81,10 +81,10 @@ export function CampaignDetailPage() {
 				</div>
 			</MediaFrame>
 			<CampaignRulesEditor campaign={item} />
-			<div className="grid gap-10 lg:grid-cols-[minmax(0,0.75fr)_minmax(20rem,1.25fr)]">
+			<div className="grid gap-6 @min-[44rem]:grid-cols-[minmax(0,0.75fr)_minmax(20rem,1.25fr)]">
 				<div>
 					<ArchiveEyebrow>Sinopse do registro</ArchiveEyebrow>
-					<p className="mt-5 max-w-3xl whitespace-pre-wrap font-serif text-2xl leading-9 text-(--muted)">
+					<p className="mt-5 max-w-3xl whitespace-pre-wrap font-serif text-xl leading-7 text-(--muted)">
 						{item.description || "Esta campanha ainda não tem uma descrição."}
 					</p>
 				</div>

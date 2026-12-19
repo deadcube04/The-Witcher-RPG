@@ -42,12 +42,12 @@ export function CharactersPage() {
 		<>
 			<PageHeader
 				eyebrow="03 / fichas"
-				title="Quem vive a história"
-				description="Identidades, vínculos e documentos ativos de cada universo."
+				title="Personagens"
+				description="Busque por nome ou filtre por sistema e campanha."
 				actions={
 					<Link
 						to="/characters/new"
-						className="inline-flex min-h-12 items-center rounded-full bg-(--accent) px-6 text-sm font-bold text-(--on-accent) active:scale-[0.98]"
+						className="inline-flex min-h-11 items-center rounded-lg bg-(--accent) px-6 text-sm font-bold text-(--on-accent) hover:brightness-110"
 					>
 						Nova ficha
 					</Link>

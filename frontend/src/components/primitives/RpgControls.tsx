@@ -24,6 +24,8 @@ type ButtonProps = {
 	secondary?: boolean;
 	danger?: boolean;
 };
+const ActionButton = motion.create(Button);
+
 export function RpgButton({
 	children,
 	onClick,
@@ -33,8 +35,11 @@ export function RpgButton({
 	secondary,
 	danger,
 }: ButtonProps) {
+	const reduced = useReducedMotion();
 	return (
-		<Button
+		<ActionButton
+			whileTap={reduced || disabled || loading ? undefined : { scale: 0.96 }}
+			whileHover={reduced || disabled || loading ? undefined : { y: -2 }}
 			htmlType={submit ? "submit" : "button"}
 			onClick={onClick}
 			disabled={disabled}
@@ -42,14 +47,14 @@ export function RpgButton({
 			danger={danger}
 			type={secondary ? "default" : "primary"}
 			className={
-				"min-h-11! rounded-full! px-6! font-semibold! shadow-none! transition-transform! duration-500! ease-[cubic-bezier(0.32,0.72,0,1)]! active:scale-[0.98]! focus-visible:outline-2! focus-visible:outline-offset-4! " +
+				"min-h-11! rounded-lg! px-5! font-semibold! shadow-none! focus-visible:outline-2! focus-visible:outline-offset-4! " +
 				(!secondary && !danger && !disabled
 					? "bg-(--accent)! text-(--on-accent)!"
 					: "")
 			}
 		>
 			{children}
-		</Button>
+		</ActionButton>
 	);
 }
 type FieldProps = {
@@ -107,7 +112,7 @@ export function RpgInput({
 		? "rounded-none! border-x-0! border-t-0! border-b-(--ink)! bg-transparent! px-0! font-serif! text-xl! font-bold! focus-visible:outline-2!"
 		: appearance === "paper"
 			? "rounded-none!"
-			: "rounded-xl!";
+			: "rounded-lg!";
 
 	return (
 	<RpgField label={label} labelAccessory={labelAccessory} error={error} hint={hint}>
@@ -122,7 +127,7 @@ export function RpgInput({
 						rows={4}
 						aria-invalid={!!error}
 						aria-describedby={error ? `${id}-error` : undefined}
-						className="rounded-xl! [&_textarea]:text-base!"
+						className="rounded-lg! [&_textarea]:text-base!"
 					/>
 				) : (
 					<Input
@@ -166,7 +171,7 @@ export function RpgSelect({
 					getPopupContainer={getRpgSelectPopupContainer}
 					classNames={{ popup: { root: rpgSelectScrollbarClasses } }}
 					popupAlign={rpgSelectPopupAlign}
-					className="min-h-11! w-full! [&_.ant-select-selector]:rounded-xl!"
+					className="min-h-11! w-full! [&_.ant-select-selector]:rounded-lg!"
 					virtual={false}
 				/>
 			)}
@@ -199,7 +204,7 @@ export function RpgNumber({
 					max={max}
 					precision={0}
 					disabled={disabled}
-					className="min-h-11! w-full! rounded-xl!"
+					className="min-h-11! w-full! rounded-lg!"
 				/>
 			)}
 		</RpgField>
@@ -229,7 +234,7 @@ export function RpgTextNumber({
 					max={max}
 					value={value}
 					onChange={(event) => onChange(event.target.value)}
-					className="min-h-11! rounded-xl!"
+					className="min-h-11! rounded-lg!"
 				/>
 			)}
 		</RpgField>

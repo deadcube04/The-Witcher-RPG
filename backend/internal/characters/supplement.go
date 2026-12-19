@@ -126,9 +126,11 @@ func (r *Repository) SupplementAccess(ctx context.Context, systemID string, camp
 }
 
 func (r *Repository) OriginSupplement(ctx context.Context, originID string) (string, error) {
-	var id string
-	err := r.DB.WithContext(ctx).Table("core.origin_definition").Select("supplement_id").Where("id=?", originID).Scan(&id).Error
-	return id, err
+	var row struct{ SupplementID *string }
+	if err := r.DB.WithContext(ctx).Table("core.origin_definition").Select("supplement_id").Where("id=?", originID).Scan(&row).Error; err != nil {
+		return "", fmt.Errorf("read origin supplement: %w", err)
+	}
+	return deref(row.SupplementID), nil
 }
 
 type survivorRule struct{ InitialPV, InitialPE, InitialSAN, PVPerStage, PEPerStage, SANPerStage int }

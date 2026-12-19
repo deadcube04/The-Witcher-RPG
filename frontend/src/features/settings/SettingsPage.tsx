@@ -29,21 +29,21 @@ export function SettingsPage() {
 		<>
 			<PageHeader
 				eyebrow="05 / Preferências"
-				title="NEXUS, do seu jeito"
+				title="Preferências"
 				description="Ajuste sua identidade e a atmosfera sem alterar o conteúdo das histórias."
 			/>
 			<section className="overflow-hidden rounded-2xl border border-(--edge)/60 bg-(--surface)">
 				<div className="border-b border-(--edge)/60 px-6 py-4">
 					<ArchiveEyebrow>Índice de preferências</ArchiveEyebrow>
 				</div>
-				<ul className="divide-y divide-(--edge)/60">
+				<ul className="grid gap-px bg-(--edge)/60 @min-[46rem]:grid-cols-2">
 					{preferences.map(({ to, title, description, Icon, index }) => (
 						<li key={to}>
 							<Link
 								to={to}
-								className="group grid min-h-32 gap-4 p-6 hover:bg-(--surface-raised) focus-visible:outline-2 md:grid-cols-[3rem_3rem_minmax(0,1fr)_auto] md:items-center"
+								className="group grid h-full min-h-32 grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-4 bg-(--surface) p-5 hover:bg-(--surface-raised) focus-visible:outline-2"
 							>
-								<span className="font-mono text-xs text-(--muted)">
+								<span className="sr-only">
 									{index}
 								</span>
 								<Icon aria-hidden="true" className="size-8 text-(--accent)" />
@@ -55,7 +55,7 @@ export function SettingsPage() {
 								</span>
 								<PiArrowRightThin
 									aria-hidden="true"
-									className="size-5 transition-transform duration-500 group-hover:translate-x-1"
+									className="size-5"
 								/>
 							</Link>
 						</li>

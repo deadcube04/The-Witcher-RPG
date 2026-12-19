@@ -16,7 +16,7 @@ export function CharacterFilters({
 	onChange: (patch: Partial<ListFilters>) => void;
 }) {
 	return (
-		<div className="mb-8 grid gap-4 rounded-2xl border border-(--edge)/60 bg-(--surface) p-4 md:grid-cols-3 md:p-5">
+		<div className="mb-5 grid grid-cols-2 gap-3 rounded-xl bg-(--surface) p-3 @min-[36rem]:grid-cols-3 [&>div:first-child]:col-span-2 @min-[36rem]:[&>div:first-child]:col-span-1">
 			<RpgSearchInput
 				label="Buscar ficha"
 				value={filters.q}
@@ -27,7 +27,7 @@ export function CharacterFilters({
 				value={filters.systemId}
 				onChange={(systemId) => onChange({ systemId })}
 				options={[
-					{ value: "", label: "Todos os sistemas" },
+					{ value: "", label: "Todos" },
 					...systems.map((item) => ({ value: item.id, label: item.name })),
 				]}
 			/>
@@ -36,8 +36,8 @@ export function CharacterFilters({
 				value={filters.campaignId}
 				onChange={(campaignId) => onChange({ campaignId })}
 				options={[
-					{ value: "", label: "Todas as fichas" },
-					{ value: "standalone", label: "Standalone" },
+					{ value: "", label: "Todos" },
+					{ value: "standalone", label: "Sem campanha" },
 					{ value: "linked", label: "Vinculadas a campanhas" },
 					...campaigns.map((item) => ({ value: item.id, label: item.name })),
 				]}

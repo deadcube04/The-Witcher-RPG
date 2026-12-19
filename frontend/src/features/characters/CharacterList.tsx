@@ -1,13 +1,11 @@
+import { systemArt } from "@/shared/lib/system-art";
+import { Portrait } from "@/components/media/RpgImage";
 import { Link } from "@tanstack/react-router";
-import {
-	PiArrowRightThin,
-	PiPencilSimpleThin,
-	PiUserCircleThin,
-} from "react-icons/pi";
+import { PiArrowRightThin, PiPencilSimpleThin } from "react-icons/pi";
 import {
 	ArchiveEyebrow,
 	ArrowMark,
-	ArchivePanel,
+	MediaFrame,
 } from "@/components/layout/ArchiveSurface";
 import { RpgEmptyState } from "@/components/feedback/RemoteState";
 import type { CharacterSheet } from "@/shared/contracts/character-sheet";
@@ -35,55 +33,53 @@ export function CharacterList({
 	);
 	const featuredSystem = systems.find((item) => item.id === featured.systemId);
 	return (
-		<div className="grid gap-6 xl:grid-cols-[minmax(18rem,0.7fr)_minmax(0,1.3fr)]">
-			<ArchivePanel className="relative flex min-h-[34rem] flex-col overflow-hidden p-7 md:p-9">
-				<div
-					aria-hidden="true"
-					className="absolute -right-20 -top-20 size-72 rounded-full bg-(--accent)/10 blur-3xl"
-				/>
-				<ArchiveEyebrow>Última ficha / {featuredSystem?.name}</ArchiveEyebrow>
-				<div className="relative my-auto grid place-items-center">
-					<div className="grid size-48 place-items-center rounded-full border border-(--accent)/40 bg-(--canvas)/70 shadow-[0_0_80px_color-mix(in_srgb,var(--accent)_14%,transparent)]">
-						<PiUserCircleThin
-							aria-hidden="true"
-							className="size-28 text-(--accent)"
-						/>
+		<div
+			className={
+				remaining.length
+					? "grid items-start gap-5 @min-[48rem]:grid-cols-2"
+					: ""
+			}
+		>
+			<MediaFrame src={systemArt(featuredSystem?.slug)} alt="">
+				<div className="flex flex-wrap items-center gap-5 p-5 text-white lg:p-8">
+					<Portrait
+						name={featured.name}
+						src={featured.imageUrl}
+						className="size-20 rounded-full text-4xl"
+					/>
+					<div className="min-w-0 basis-60 grow">
+						<ArchiveEyebrow>{featuredSystem?.name}</ArchiveEyebrow>
+						<h2 className="mt-2 font-serif text-4xl leading-tight tracking-tight">
+							{featured.name}
+						</h2>
+						<p className="line-clamp-2 max-w-lg text-sm text-white/85">
+							{featured.description ||
+								featured.background ||
+								(featured.campaignId ? "Em campanha" : "Sem campanha")}
+						</p>
+						<ResourceSummary sheet={featured} />
+						<Link
+							to={`/characters/${featured.id}`}
+							className="mt-5 inline-flex min-h-11 items-center gap-4 rounded-lg bg-(--accent) px-5 font-semibold text-(--on-accent)"
+						>
+							Abrir ficha
+							<ArrowMark />
+						</Link>
 					</div>
 				</div>
-				<div className="relative">
-					<h2 className="font-serif text-4xl leading-none tracking-[-0.04em]">
-						{featured.name}
-					</h2>
-					<p className="mt-4 line-clamp-2 text-sm leading-6 text-(--muted)">
-						{featured.description ||
-							featured.background ||
-							"Toda história precisa de alguém para vivê-la."}
-					</p>
-					<Link
-						to={`/characters/${featured.id}`}
-						className="group mt-7 inline-flex min-h-12 items-center gap-4 rounded-full bg-(--accent) px-6 font-semibold text-(--on-accent)"
-					>
-						Abrir ficha
-						<ArrowMark />
-					</Link>
-				</div>
-			</ArchivePanel>
-			<section className="overflow-hidden rounded-2xl border border-(--edge)/60 bg-(--surface)">
-				<div className="border-b border-(--edge)/60 px-5 py-4">
-					<ArchiveEyebrow>Índice de personagens</ArchiveEyebrow>
-				</div>
-				{remaining.length === 0 ? (
-					<p className="p-8 text-sm text-(--muted)">
-						Nenhuma outra ficha registrada.
-					</p>
-				) : (
+			</MediaFrame>
+			{remaining.length > 0 && (
+				<section className="overflow-hidden rounded-xl border border-(--edge)/60 bg-(--surface)">
+					<div className="border-b border-(--edge)/60 px-5 py-4">
+						<ArchiveEyebrow>Índice de personagens</ArchiveEyebrow>
+					</div>
 					<ul className="divide-y divide-(--edge)/60">
 						{remaining.map((sheet, index) => (
 							<li
 								key={sheet.id}
-								className="group grid gap-4 px-5 py-5 hover:bg-(--surface-raised) sm:grid-cols-[3rem_minmax(0,1fr)_auto] sm:items-center"
+								className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 py-3 hover:bg-(--surface-raised) sm:grid-cols-[3rem_minmax(0,1fr)_auto] sm:items-center"
 							>
-								<span className="font-mono text-xs text-(--muted)">
+								<span className="hidden font-mono text-xs text-(--muted) sm:block">
 									{String(index + 2).padStart(2, "0")}
 								</span>
 								<Link
@@ -115,8 +111,38 @@ export function CharacterList({
 							</li>
 						))}
 					</ul>
-				)}
-			</section>
+				</section>
+			)}
 		</div>
+	);
+}
+
+function ResourceSummary({ sheet }: { sheet: CharacterSheet }) {
+	if (sheet.systemData.kind !== "ordem-paranormal") return null;
+	const { health, determination, effort, sanity } = sheet.systemData.resources;
+	const fields = determination
+		? ([
+				["Vida", health],
+				["Determinação", determination],
+			] as const)
+		: ([
+				["Vida", health],
+				["Esforço", effort],
+				["Sanidade", sanity],
+			] as const);
+	return (
+		<dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+			{fields.map(([label, value]) => (
+				<div key={label}>
+					<dt className="text-xs text-white/85">{label}</dt>
+					<dd className="text-lg font-semibold tabular-nums">
+						{value.current}/{value.maximum}
+						{value.temporary > 0 && (
+							<span className="ml-1 text-sm">(+{value.temporary})</span>
+						)}
+					</dd>
+				</div>
+			))}
+		</dl>
 	);
 }

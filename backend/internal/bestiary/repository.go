@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 
+	"RPG-manager/backend/internal/apperr"
+
 	"gorm.io/gorm"
 )
 
@@ -163,7 +165,7 @@ func (r *GORMRepository) Get(ctx context.Context, id string, filter Filters) (Th
 		Where("c.id = ? AND c.character_type = ? AND c.rpg_system_id = (SELECT id FROM core.rpg_system WHERE slug = ?)", id, "THREAT", "ordem-paranormal").Take(&row).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return Threat{}, Navigation{}, gorm.ErrRecordNotFound
+			return Threat{}, Navigation{}, apperr.ErrNotFound
 		}
 		return Threat{}, Navigation{}, fmt.Errorf("get bestiary entry: %w", err)
 	}

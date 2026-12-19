@@ -163,7 +163,7 @@ export function EditableCharacterSheet({
 			<header className="flex min-w-0 items-center justify-between gap-3">
 				<nav
 					aria-label="Caminho da ficha"
-					className="min-w-0 font-mono text-[11px] uppercase tracking-[0.18em] text-(--accent)"
+					className="min-w-0 text-sm font-semibold text-(--accent)"
 				>
 					<ol className="flex min-w-0 items-center gap-2">
 						<li className="shrink-0">
@@ -210,8 +210,8 @@ export function EditableCharacterSheet({
 					<h1 className="sr-only">
 						Ficha de {draft.name || "personagem sem nome"}
 					</h1>
-					<div className="min-w-0 rounded-[2rem] bg-(--edge)/30 p-1">
-						<div className="grid min-w-0 gap-5 rounded-[calc(2rem-0.25rem)] bg-(--surface) p-4 sm:p-5 xl:grid-cols-[28rem_minmax(0,1fr)] xl:items-center">
+					<div className="min-w-0 rounded-xl border border-(--edge)/60">
+						<div className="grid min-w-0 gap-5 rounded-xl bg-(--surface) p-4 sm:p-5 @min-[53rem]:grid-cols-[24rem_minmax(0,1fr)] @min-[53rem]:items-center">
 							{identity}
 						</div>
 					</div>

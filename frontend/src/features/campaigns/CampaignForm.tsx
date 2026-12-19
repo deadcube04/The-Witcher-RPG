@@ -30,7 +30,7 @@ export function CampaignForm({
 		validators: { onSubmit: coreSchema },
 		onSubmit: () => onNext(),
 	});
-	return <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
+	return <div className="grid gap-6 @min-[48rem]:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
 		<RpgForm onSubmit={() => form.handleSubmit()}>
 			<div className="space-y-5 rounded-2xl border border-(--edge)/70 bg-(--surface) p-5 md:p-8">
 				<p className="font-mono text-[10px] uppercase tracking-[0.22em] text-(--accent)">01 / Identificação da campanha</p>

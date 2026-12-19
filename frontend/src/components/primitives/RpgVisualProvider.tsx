@@ -31,7 +31,7 @@ export function RpgVisualProvider({
 					colorBorder: theme.palette.edge,
 					colorError: theme.palette.danger,
 					colorSuccess: theme.palette.success,
-					borderRadius: 12,
+					borderRadius: 8,
 					controlHeight: 44,
 					motion: false,
 				},

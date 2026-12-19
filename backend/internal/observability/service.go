@@ -16,6 +16,18 @@ type Service struct {
 func NewService(repo Repository) *Service { return &Service{repo: repo} }
 
 func (s *Service) Record(ctx context.Context, input OccurrenceInput) error {
+	if input.RequestHeaders == nil {
+		input.RequestHeaders = map[string]string{}
+	}
+	if input.ResponseHeaders == nil {
+		input.ResponseHeaders = map[string]string{}
+	}
+	if input.RequestBody == nil {
+		input.RequestBody = map[string]any{}
+	}
+	if input.ResponseBody == nil {
+		input.ResponseBody = map[string]any{}
+	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 500*time.Millisecond)
 	defer cancel()
 	if err := ctx.Err(); err != nil {

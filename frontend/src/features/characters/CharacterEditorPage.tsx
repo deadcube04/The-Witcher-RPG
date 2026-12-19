@@ -105,7 +105,7 @@ export function CharacterEditorPage() {
 				eyebrow="Fichas / Registro"
 				title={characterId ? "Editar personagem" : "Dê vida a um personagem"}
 			/>
-			<div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
+			<div className="grid gap-6 @min-[48rem]:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
 			<ArchivePanel className="p-5 md:p-8" label="Dados do personagem"><CharacterForm
 				initial={initial}
 				campaigns={campaigns.data}

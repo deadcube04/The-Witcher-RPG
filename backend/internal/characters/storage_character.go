@@ -434,7 +434,7 @@ func (s *Repository) DeleteCharacter(ctx context.Context, id string) error {
 		if count == 0 {
 			return apperr.ErrNotFound
 		}
-		for _, table := range []string{"core.character_attack", "core.character_item", "core.character_ability", "core.character_skill", "ordem.character_item_modification", "ordem.character_supplement_trail", "ordem.character_determination", "ordem.character_progression_runtime", "ordem.character_supplement_rule", "ordem.character_supplement", "core.character_resource", "core.character_attribute", "core.character_progression", "core.character_origin", "core.character_class", "ordem.character_detail", "core.character_sheet"} {
+		for _, table := range []string{"core.character_attack", "core.character_item", "core.character_ability", "core.character_skill", "ordem.character_supplement_trail", "ordem.character_determination", "ordem.character_progression_runtime", "ordem.character_supplement_rule", "ordem.character_supplement", "core.character_resource", "core.character_attribute", "core.character_progression", "core.character_origin", "core.character_class", "ordem.character_detail", "core.character_sheet"} {
 			if err := tx.Exec("DELETE FROM "+table+" WHERE character_id = ?", id).Error; err != nil {
 				return err
 			}

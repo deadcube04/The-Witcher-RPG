@@ -49,7 +49,7 @@ export function BestiaryFilters({ filters, options, onChange }: Props) {
 	return (
 		<section
 			aria-label="Pesquisar e filtrar ameaças"
-			className="mb-9 rounded-[1.5rem] bg-(--surface)/55 p-5 ring-1 ring-(--edge)/30 md:p-6"
+			className="mb-5 rounded-xl bg-(--surface) p-4"
 		>
 			<div className="min-w-0">
 				<RpgSearchInput
@@ -72,7 +72,7 @@ export function BestiaryFilters({ filters, options, onChange }: Props) {
 						? `${labels.length} critério${labels.length === 1 ? "" : "s"} aplicado${labels.length === 1 ? "" : "s"}`
 						: "Elemento, tipo, porte, VD e ordenação"
 				}
-				className="mt-5 border-t border-(--edge)/60 pt-3"
+				className="mt-3 border-t border-(--edge)/60 pt-3"
 				buttonClassName="px-0! hover:bg-transparent!"
 				panelClassName="pt-4"
 			>

@@ -21,4 +21,3 @@ func (s *Service) Get(ctx context.Context, id string, filter Filters) (Detail, e
 	}
 	return Detail{Creature: creature, Navigation: navigation}, nil
 }
-

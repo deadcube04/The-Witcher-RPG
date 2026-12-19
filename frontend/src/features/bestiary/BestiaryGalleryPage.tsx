@@ -161,7 +161,7 @@ function BestiaryGalleryContent() {
 									Exibindo {items.length} de {total}
 								</p>
 							</div>
-							<div className="grid items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-3">
+							<div className="grid items-stretch gap-5 @min-[35rem]:grid-cols-2 @min-[55rem]:grid-cols-3 @min-[76rem]:grid-cols-4">
 								{items.map((threat, index) => (
 									<BestiaryReveal
 										key={threat.id}

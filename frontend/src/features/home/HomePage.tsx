@@ -13,6 +13,7 @@ import {
 	RecentCharacters,
 } from "@/features/home/HomeRecentSections";
 import { queries } from "@/shared/api/queries";
+import { systemArt } from "@/shared/lib/system-art";
 import { readRecentAccess } from "@/shared/lib/recent-access";
 
 export function HomePage() {
@@ -51,99 +52,82 @@ export function HomePage() {
 	const latestCharacters = [...(characters.data ?? [])]
 		.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 		.slice(0, 4);
-	const resumable =
-		recent &&
-		(recent.kind === "campaigns" ? campaigns.data : characters.data)?.some(
-			(item) => item.id === recent.id,
-		);
+	const campaign =
+		recent?.kind === "campaigns"
+			? campaigns.data?.find((item) => item.id === recent.id)
+			: undefined;
+	const character =
+		recent?.kind === "characters"
+			? characters.data?.find((item) => item.id === recent.id)
+			: undefined;
+	const last = campaign ?? character;
+	const system = last
+		? systems.data?.find((item) => item.id === last.systemId)
+		: active;
 	const destination =
-		resumable && recent ? `/${recent.kind}/${recent.id}` : "/campaigns/new";
+		last && recent ? `/${recent.kind}/${last.id}` : "/campaigns/new";
 
 	return (
-		<div className="space-y-12 lg:space-y-16">
-			<header className="flex flex-wrap items-end justify-between gap-5">
-				<div>
-					<ArchiveEyebrow>
-						{active?.name ?? "Sistema não selecionado"}
-					</ArchiveEyebrow>
-					<h1 className="mt-3 font-serif text-4xl leading-none tracking-[-0.04em] md:text-6xl">
-						Suas histórias se encontram aqui.
-					</h1>
-				</div>
-				<p className="max-w-sm text-sm leading-6 text-(--muted)">
-					Suas campanhas e personagens, em um só lugar.
-				</p>
-			</header>
-
-			<div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+		<div className="mx-auto max-w-[1480px] space-y-7">
+			<div className="grid gap-5 @min-[48rem]:grid-cols-[minmax(0,1fr)_17rem]">
 				<MediaFrame
-					src="/brand/nexus-celestial.svg"
+					src={campaign?.coverImageUrl || systemArt(system?.slug)}
 					alt=""
-					tone="brand"
 					priority
-					className="min-h-[32rem]"
 				>
-					<div className="flex min-h-[32rem] max-w-3xl flex-col justify-between p-6 md:p-10 lg:p-14">
-						<div className="flex items-center gap-3">
-							<ArchiveEyebrow>
-								{resumable ? "Último acesso" : "Sua próxima história"}
-							</ArchiveEyebrow>
-						</div>
-						<div>
-							<h2 className="max-w-2xl font-serif text-4xl leading-[0.98] tracking-[-0.04em] text-(--ink) md:text-6xl">
-								{resumable && recent
-									? recent.name
-									: "Toda história começa com uma conexão."}
-							</h2>
-							<p className="mt-5 max-w-xl text-sm leading-7 text-(--muted)">
-								{resumable
-									? "Continue de onde parou, com sua campanha e seus personagens por perto."
-									: "Crie uma campanha e reúna os personagens da sua próxima aventura."}
-							</p>
-							<Link
-								to={destination}
-								className="group mt-8 inline-flex min-h-13 items-center gap-5 rounded-full bg-(--accent) px-6 font-semibold text-(--on-accent) focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--accent)"
-							>
-								{resumable ? "Retomar sessão" : "Criar campanha"}
-								<span className="grid size-8 place-items-center rounded-full bg-black/10">
-									<PiArrowRightThin aria-hidden="true" />
-								</span>
-							</Link>
-						</div>
+					<div className="flex min-h-52 flex-col sm:min-h-72 items-start justify-end gap-4 p-6 text-white lg:p-8">
+						<ArchiveEyebrow>{system?.name ?? "Nexus"}</ArchiveEyebrow>
+						<h1 className="max-w-[19ch] font-serif text-4xl font-semibold leading-none tracking-tight wrap-anywhere lg:text-5xl">
+							{last?.name ?? "Sua mesa de jogo"}
+						</h1>
+						<Link
+							to={destination}
+							className="mt-2 inline-flex min-h-11 items-center gap-4 rounded-lg bg-(--accent) px-5 font-semibold text-(--on-accent) hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4"
+						>
+							{last ? "Retomar sessão" : "Criar campanha"}
+							<PiArrowRightThin aria-hidden="true" className="size-5" />
+						</Link>
 					</div>
 				</MediaFrame>
 				<ArchivePanel
-					className="flex flex-col p-6 md:p-7"
+					className="flex flex-col justify-center px-5 py-4"
 					label="Ações rápidas"
 				>
-					<div className="flex items-center gap-3 text-(--accent)">
-						<PiSparkleThin aria-hidden="true" className="size-5" />
-						<ArchiveEyebrow>Ações rápidas</ArchiveEyebrow>
-					</div>
-					<div className="mt-8 flex-1 divide-y divide-(--edge)/60">
-						{[
-							["/campaigns/new", "Nova campanha"],
-							["/characters/new", "Novo personagem"],
-						].map(([to, label]) => (
+					<h2 className="mb-2 flex items-center gap-2 font-serif text-2xl font-semibold">
+						<PiSparkleThin
+							aria-hidden="true"
+							className="size-6 text-(--accent)"
+						/>
+						Atalhos da mesa
+					</h2>
+					<div className="divide-y divide-(--edge)/60">
+						{(
+							[
+								["/encyclopedia", "Enciclopédia", PiArrowRightThin],
+								["/bestiary", "Bestiário", PiArrowRightThin],
+								["/campaigns/new", "Nova campanha", PiPlusThin],
+								["/characters/new", "Novo personagem", PiPlusThin],
+							] as const
+						).map(([to, label, Icon]) => (
 							<Link
 								key={to}
 								to={to}
-								className="group flex min-h-20 items-center justify-between gap-4 py-4 text-lg hover:text-(--accent) focus-visible:outline-2"
+								className="flex min-h-11 items-center justify-between gap-3 text-sm hover:text-(--accent) focus-visible:outline-2"
 							>
-								<span>{label}</span>
-								<PiPlusThin aria-hidden="true" className="size-5" />
+								{label}
+								<Icon aria-hidden="true" className="size-5 text-(--accent)" />
 							</Link>
 						))}
 					</div>
 					<Link
 						to="/systems"
-						className="mt-6 text-sm text-(--muted) underline decoration-(--edge) underline-offset-4 hover:text-(--accent)"
+						className="mt-3 text-sm text-(--muted) underline underline-offset-4 hover:text-(--accent)"
 					>
 						Trocar sistema ativo
 					</Link>
 				</ArchivePanel>
 			</div>
-			<div className="grid gap-10 xl:grid-cols-[minmax(0,1.3fr)_minmax(20rem,0.7fr)]">
+			<div className="grid gap-7 @min-[44rem]:grid-cols-2">
 				<RecentCampaigns items={latestCampaigns} />
 				<RecentCharacters items={latestCharacters} />
 			</div>

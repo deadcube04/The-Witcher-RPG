@@ -32,13 +32,13 @@ export function CampaignList({
 	);
 	const featuredSystem = systems.find((item) => item.id === featured.systemId);
 	return (
-		<div className="space-y-6">
+		<div className={remaining.length ? "grid items-start gap-5 @min-[48rem]:grid-cols-2" : ""}>
 			<MediaFrame
 				src={featured.coverImageUrl || systemArt(featuredSystem?.slug)}
 				alt="Ilustração do sistema da campanha"
-				className="min-h-[25rem]"
+				className="min-h-72"
 			>
-				<div className="flex min-h-[25rem] max-w-3xl flex-col justify-between p-6 md:p-10">
+				<div className="flex min-h-72 max-w-3xl flex-col justify-between p-6 gap-6 md:p-7">
 					<ArchiveEyebrow>
 						{featuredSystem?.name ?? "Sistema indisponível"} /{" "}
 						{featured.status === "active" ? "Em andamento" : "Arquivada"}
@@ -52,7 +52,7 @@ export function CampaignList({
 						</p>
 						<Link
 							to={`/campaigns/${featured.id}`}
-							className="group mt-7 inline-flex min-h-12 items-center gap-4 rounded-full bg-(--accent) px-6 font-semibold text-(--on-accent)"
+							className="group mt-5 inline-flex min-h-11 items-center gap-4 rounded-lg bg-(--accent) px-6 font-semibold text-(--on-accent)"
 						>
 							Abrir campanha
 							<ArrowMark />
@@ -63,7 +63,7 @@ export function CampaignList({
 			{remaining.length > 0 && (
 				<section
 					aria-label="Outras campanhas"
-					className="overflow-hidden rounded-2xl border border-(--edge)/60 bg-(--surface)"
+					className="overflow-hidden rounded-xl border border-(--edge)/60 bg-(--surface)"
 				>
 					<div className="border-b border-(--edge)/60 px-5 py-4">
 						<ArchiveEyebrow>Índice de campanhas</ArchiveEyebrow>
@@ -76,9 +76,9 @@ export function CampaignList({
 							return (
 								<li
 									key={campaign.id}
-									className="group grid gap-4 px-5 py-5 transition-colors duration-500 hover:bg-(--surface-raised) md:grid-cols-[3rem_minmax(0,1fr)_auto] md:items-center"
+									className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 py-3 hover:bg-(--surface-raised) md:grid-cols-[3rem_minmax(0,1fr)_auto] md:items-center"
 								>
-									<span className="font-mono text-xs text-(--muted)">
+									<span className="hidden font-mono text-xs text-(--muted) md:block">
 										{String(index + 2).padStart(2, "0")}
 									</span>
 									<Link
