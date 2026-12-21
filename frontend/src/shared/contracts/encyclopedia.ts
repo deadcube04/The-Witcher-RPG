@@ -61,9 +61,14 @@ const attributesSchema = z.discriminatedUnion("category", [
 		range: text,
 	}),
 	z.object({ category: z.literal("origins") }),
-	z.object({ category: z.literal("trails"), className: text }),
+	z.object({
+		category: z.literal("trails"),
+		classId: z.uuid().nullable(),
+		className: text,
+	}),
 	z.object({
 		category: z.literal("classes"),
+		slug: z.string(),
 		initialPv: number,
 		initialPe: number,
 		initialSan: number,
@@ -123,6 +128,8 @@ const abilities = z.array(
 );
 const progression = z.array(
 	z.object({
+		kind: z.enum(["choice", "trail", "transition"]).optional(),
+		bonus: z.string().optional(),
 		unit: z.string(),
 		value: z.number(),
 		name: z.string(),
@@ -151,6 +158,7 @@ const detailsSchema = z.discriminatedUnion("category", [
 	}),
 	z.object({
 		category: z.literal("classes"),
+		powers: progression,
 		properties,
 		abilities,
 		progression,

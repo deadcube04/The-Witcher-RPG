@@ -1,7 +1,7 @@
 import { Button, Checkbox, Input, InputNumber, Select } from "antd";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useId, useState } from "react";
-import { PiCaretDownThin } from "react-icons/pi";
+import { PiCaretDownBold, PiCaretDownThin } from "react-icons/pi";
 
 const rpgSelectScrollbarClasses =
 	"[scrollbar-color:var(--edge)_var(--canvas)] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-track]:bg-(--canvas) [&::-webkit-scrollbar-thumb]:bg-(--edge) [&::-webkit-scrollbar-thumb:hover]:bg-(--accent) [&_.rc-virtual-list-holder]:[scrollbar-color:var(--edge)_var(--canvas)] [&_.rc-virtual-list-holder::-webkit-scrollbar]:w-3 [&_.rc-virtual-list-holder::-webkit-scrollbar-track]:bg-(--canvas) [&_.rc-virtual-list-holder::-webkit-scrollbar-thumb]:bg-(--edge) [&_.rc-virtual-list-holder::-webkit-scrollbar-thumb:hover]:bg-(--accent)";
@@ -151,8 +151,10 @@ export function RpgSelect({
 	value,
 	onChange,
 	options,
+	searchable,
 	disabled,
 }: {
+	searchable?: boolean;
 	label: string;
 	value: string;
 	onChange: (value: string) => void;
@@ -167,6 +169,14 @@ export function RpgSelect({
 					value={value}
 					onChange={onChange}
 					options={options}
+					showSearch={searchable ? { optionFilterProp: "label" } : false}
+					notFoundContent="Nenhum resultado"
+					suffixIcon={
+						<PiCaretDownBold
+							aria-hidden="true"
+							className="pointer-events-none size-4 text-(--ink)"
+						/>
+					}
 					disabled={disabled}
 					getPopupContainer={getRpgSelectPopupContainer}
 					classNames={{ popup: { root: rpgSelectScrollbarClasses } }}

@@ -1,10 +1,13 @@
 import { Button } from "antd";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
-	categories,
+	categories as catalog,
 	categoryLabels,
 	type EncyclopediaCategory,
 } from "@/shared/contracts/encyclopedia";
+const categories: readonly EncyclopediaCategory[] = catalog.filter(
+	(item) => item !== "classes" && item !== "trails",
+);
 export function EncyclopediaTabs({
 	active,
 	onChange,

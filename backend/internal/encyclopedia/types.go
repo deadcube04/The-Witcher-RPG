@@ -43,6 +43,8 @@ type Ability struct {
 	References    []Reference `json:"references"`
 }
 type Progression struct {
+	Kind         string      `json:"kind,omitempty"`
+	Bonus        string      `json:"bonus,omitempty"`
 	Unit         string      `json:"unit"`
 	Value        float64     `json:"value"`
 	Name         string      `json:"name"`

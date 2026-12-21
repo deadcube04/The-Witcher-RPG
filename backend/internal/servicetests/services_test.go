@@ -86,7 +86,7 @@ func newCharacter(t *testing.T, sc *dbscope.Scope, ctx context.Context) domain.C
 }
 
 func input(c domain.Character) domain.CharacterInput {
-	return domain.CharacterInput{Name: c.Name, SystemID: c.SystemID, CampaignID: c.CampaignID, SupplementID: c.SupplementID, SupplementRuleIDs: c.SupplementRuleIDs, Description: c.Description, ImageURL: c.ImageURL, Appearance: c.Appearance, Personality: c.Personality, Background: c.Background, Objective: c.Objective, SystemData: c.SystemData}
+	return domain.CharacterInput{ExpectedRevision: c.Revision, Name: c.Name, SystemID: c.SystemID, CampaignID: c.CampaignID, SupplementID: c.SupplementID, SupplementRuleIDs: c.SupplementRuleIDs, Description: c.Description, ImageURL: c.ImageURL, Appearance: c.Appearance, Personality: c.Personality, Background: c.Background, Objective: c.Objective, SystemData: c.SystemData}
 }
 
 func TestSystems(t *testing.T) {
@@ -201,6 +201,9 @@ func TestCharacterLifecycle(t *testing.T) {
 	if updated.Description != "Persisted description" || updated.SystemData.Resources.Health.Current != 0 {
 		t.Fatal("autosave lost text or zero resource")
 	}
+	_, err = s.Update(ctx, c.ID, draft)
+	wantError(t, err, apperr.ErrConflict)
+	draft = input(updated)
 	draft.SystemData.Attributes.Vigor = 6
 	_, err = s.Update(ctx, c.ID, draft)
 	wantError(t, err, apperr.ErrInvalid)
@@ -209,7 +212,7 @@ func TestCharacterLifecycle(t *testing.T) {
 	if read.SystemData.Attributes.Vigor != 1 {
 		t.Fatal("invalid update changed data")
 	}
-	draft = input(c)
+	draft = input(read)
 	draft.SystemID = missingID
 	_, err = s.Update(ctx, c.ID, draft)
 	wantError(t, err, apperr.ErrSystemMismatch)

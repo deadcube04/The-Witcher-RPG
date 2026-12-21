@@ -5,6 +5,7 @@ import {
 	Link,
 	lazyRouteComponent,
 	notFound,
+	redirect,
 	type RouteComponent,
 	type RouterHistory,
 } from "@tanstack/react-router";
@@ -16,6 +17,11 @@ import { idSchema } from "@/shared/contracts/common";
 import { encyclopediaSearchSchema } from "@/shared/contracts/encyclopedia";
 import { bestiaryIdSchema } from "@/shared/contracts/bestiary";
 
+const ClassesPage = lazyRouteComponent(
+	() => import("@/features/classes/ClassesPage"),
+	"ClassesPage",
+);
+const classesPath = "/encyclopedia/classes/{-$classId}";
 const EncyclopediaPage = lazyRouteComponent(
 	() => import("@/features/encyclopedia/EncyclopediaPage"),
 	"EncyclopediaPage",
@@ -130,6 +136,7 @@ const rootRoute = createRootRoute({
 	),
 });
 const paths = [
+	classesPath,
 	"/encyclopedia",
 	"/",
 	"/systems",
@@ -151,6 +158,7 @@ const paths = [
 	"/bestiary/$threatId",
 ] as const;
 const pages: Record<(typeof paths)[number], RouteComponent> = {
+	[classesPath]: ClassesPage,
 	"/encyclopedia": EncyclopediaPage,
 	"/": HomePage,
 	"/systems": SystemsPage,
@@ -177,8 +185,18 @@ const routes = paths.map((path) =>
 		getParentRoute: () => rootRoute,
 		path,
 		component: pages[path],
-		beforeLoad: ({ params }) => {
+		beforeLoad: ({ params, search }) => {
 			if (
+				path === "/encyclopedia" &&
+				"category" in search &&
+				(search.category === "classes" || search.category === "trails")
+			) {
+				throw redirect({ to: "/encyclopedia/classes", replace: true });
+			}
+			if (
+				("classId" in params &&
+					params.classId !== undefined &&
+					!idSchema.safeParse(params.classId).success) ||
 				("campaignId" in params &&
 					!idSchema.safeParse(params.campaignId).success) ||
 				("characterId" in params &&
@@ -188,35 +206,40 @@ const routes = paths.map((path) =>
 			)
 				throw notFound();
 		},
-		validateSearch: (search: Record<string, unknown>) => ({
-			...(path === "/campaigns/$campaignId/master"
-				? combatSearch.parse(search)
-				: {}),
-			...(path === "/encyclopedia"
-				? encyclopediaSearchSchema.parse(search)
-				: {}),
-			q:
-				path === "/encyclopedia"
-					? encyclopediaSearchSchema.parse(search).q
-					: typeof search.q === "string"
-						? search.q
-						: "",
-			systemId: typeof search.systemId === "string" ? search.systemId : "",
-			campaignId:
-				typeof search.campaignId === "string" ? search.campaignId : "",
-			elementId: typeof search.elementId === "string" ? search.elementId : "",
-			beingTypeId:
-				typeof search.beingTypeId === "string" ? search.beingTypeId : "",
-			sizeId: typeof search.sizeId === "string" ? search.sizeId : "",
-			vdMin: typeof search.vdMin === "string" ? search.vdMin : "",
-			vdMax: typeof search.vdMax === "string" ? search.vdMax : "",
-			sort:
-				search.sort === "vd-asc" ||
-				search.sort === "vd-desc" ||
-				search.sort === "relevance"
-					? search.sort
-					: "name",
-		}),
+		validateSearch: (search: Record<string, unknown>) =>
+			path === classesPath
+				? { trailId: idSchema.safeParse(search.trailId).data }
+				: {
+						...(path === "/campaigns/$campaignId/master"
+							? combatSearch.parse(search)
+							: {}),
+						...(path === "/encyclopedia"
+							? encyclopediaSearchSchema.parse(search)
+							: {}),
+						q:
+							path === "/encyclopedia"
+								? encyclopediaSearchSchema.parse(search).q
+								: typeof search.q === "string"
+									? search.q
+									: "",
+						systemId:
+							typeof search.systemId === "string" ? search.systemId : "",
+						campaignId:
+							typeof search.campaignId === "string" ? search.campaignId : "",
+						elementId:
+							typeof search.elementId === "string" ? search.elementId : "",
+						beingTypeId:
+							typeof search.beingTypeId === "string" ? search.beingTypeId : "",
+						sizeId: typeof search.sizeId === "string" ? search.sizeId : "",
+						vdMin: typeof search.vdMin === "string" ? search.vdMin : "",
+						vdMax: typeof search.vdMax === "string" ? search.vdMax : "",
+						sort:
+							search.sort === "vd-asc" ||
+							search.sort === "vd-desc" ||
+							search.sort === "relevance"
+								? search.sort
+								: "name",
+					},
 	}),
 );
 const routeTree = rootRoute.addChildren(routes);

@@ -108,22 +108,24 @@ func TestHTTPCharacterAutosaveContract(t *testing.T) {
 	for _, body := range []string{`{}`, `{"unknown":1}`, `{"name":3}`, `{"systemData":{"unknown":true}}`, `{"campaignId":"invalid"}`, `{"systemData":{"originId":"invalid"}}`, `{`} {
 		rawRequest(t, h, "PATCH", path, body, 400)
 	}
+	revision := c.Revision
 	for _, field := range []string{"description", "appearance", "personality", "background", "objective", "name"} {
-		w := request(t, h, "PATCH", path, map[string]any{field: "Saved " + field}, 200)
+		w := request(t, h, "PATCH", path, map[string]any{field: "Saved " + field, "expectedRevision": revision}, 200)
 		var updated map[string]json.RawMessage
 		must(t, json.Unmarshal(w.Body.Bytes(), &updated))
+		must(t, json.Unmarshal(updated["revision"], &revision))
 		var value string
 		must(t, json.Unmarshal(updated[field], &value))
 		if value != "Saved "+field {
 			t.Fatal("patch field not saved")
 		}
 	}
-	w := request(t, h, "PATCH", path, map[string]any{"campaignId": nil, "supplementId": nil, "supplementRuleIds": []string{}}, 200)
+	w := request(t, h, "PATCH", path, map[string]any{"expectedRevision": revision, "campaignId": nil, "supplementId": nil, "supplementRuleIds": []string{}}, 200)
 	var updated domain.Character
 	must(t, json.Unmarshal(w.Body.Bytes(), &updated))
 	draft := input(updated)
 	draft.SystemData.Resources.Health.Current = 0
-	request(t, h, "PATCH", path, draft, 200)
+	request(t, h, "PATCH", path, map[string]any{"expectedRevision": updated.Revision, "systemData": draft.SystemData}, 200)
 	read, err := characters.NewCharacter(sc).Get(ctx, c.ID)
 	must(t, err)
 	if read.SystemData.Resources.Health.Current != 0 {

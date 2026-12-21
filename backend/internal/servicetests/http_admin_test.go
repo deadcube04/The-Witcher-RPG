@@ -77,6 +77,13 @@ func TestHTTPLocalBoundaryAndInternalErrorEnvelope(t *testing.T) {
 	req := httptest.NewRequest("GET", "http://127.0.0.1:8080/api/v1/me", nil).WithContext(ctx)
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, req)
+	if w.Code != 499 || w.Body.Len() != 0 {
+		t.Fatal("expected empty response to disconnected client", w.Code)
+	}
+	expired, stop := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+	defer stop()
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, req.WithContext(expired))
 	if w.Code != 500 {
 		t.Fatal(w.Code)
 	}

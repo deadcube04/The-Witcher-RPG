@@ -177,6 +177,7 @@ paths:
       tags: [Enciclopédia]
       operationId: listEncyclopedia
       summary: Pesquisar uma categoria
+      description: Em classes, attributes.slug identifica a classe. Em trails, attributes.classId identifica a classe vinculada e attributes.className informa seu nome.
       parameters:
         - {name: q, in: query, schema: {type: string, maxLength: 160}}
         - name: provenance
@@ -204,6 +205,12 @@ paths:
       tags: [Enciclopédia]
       operationId: getEncyclopediaDetail
       summary: Consultar um verbete
+      description: |
+        Em classes e trails, details.progression contém marcos de NEX (unit nex) ou estágio (unit stage).
+        O campo opcional bonus especifica a melhoria no patamar. O campo kind distingue escolha de poder
+        (choice), espaço para habilidade de trilha (trail) e transição de classe (transition).
+        Em classes, details.powers contém opções de poder e o NEX mínimo de cada uma em value.
+        Consulte os pré-requisitos antes de escolher. As opções não são ganhos automáticos.
       responses:
         '200':
           description: Sucesso.

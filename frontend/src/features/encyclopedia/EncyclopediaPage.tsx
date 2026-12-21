@@ -52,17 +52,30 @@ export function EncyclopediaPage() {
 		<div className="mx-auto max-w-[1480px] min-w-0">
 			<header className="mb-4 flex flex-wrap items-center justify-between gap-4">
 				<div>
-					<h1 className="font-serif text-4xl font-semibold tracking-tight md:text-5xl">Enciclopédia</h1>
+					<h1 className="font-serif text-4xl font-semibold tracking-tight md:text-5xl">
+						Enciclopédia
+					</h1>
 					<p className="mt-2 text-sm text-(--muted)">
 						Explore armas, rituais e as regras de Ordem Paranormal.
 					</p>
 				</div>
-				<Link
-					to="/bestiary"
-					className="inline-flex min-h-11 items-center rounded-lg border border-(--edge) px-5 text-sm font-semibold text-(--accent) hover:border-(--accent) focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--accent)"
+				<nav
+					aria-label="Consultas da enciclopédia"
+					className="flex flex-wrap gap-2"
 				>
-					Abrir Bestiário
-				</Link>
+					<Link
+						to="/encyclopedia/classes"
+						className="inline-flex min-h-11 items-center rounded-lg border border-(--edge) px-5 text-sm font-semibold text-(--accent) hover:border-(--accent) focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--accent)"
+					>
+						Classes e Trilhas
+					</Link>
+					<Link
+						to="/bestiary"
+						className="inline-flex min-h-11 items-center rounded-lg border border-(--edge) px-5 text-sm font-semibold text-(--accent) hover:border-(--accent) focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--accent)"
+					>
+						Abrir Bestiário
+					</Link>
+				</nav>
 			</header>
 			<EncyclopediaTabs
 				active={filters.category}

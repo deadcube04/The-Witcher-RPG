@@ -15,6 +15,7 @@ import {
 import { useColorMode } from "@/features/themes/useColorMode";
 
 const pageContext = [
+	[/^\/encyclopedia\/classes/, ["Enciclopédia", "Classes e Trilhas"]],
 	[/^\/encyclopedia/, ["NEXUS", "Enciclopédia"]],
 	[/^\/$/, ["NEXUS", "Início"]],
 	[/^\/campaigns\/[^/]+\/master/, ["Campanhas", "Painel do mestre"]],
@@ -172,7 +173,7 @@ export function AppShell() {
 								</p>
 							)}
 							<AnimatedPage
-								key={pathname}
+								key={pathname.startsWith("/encyclopedia/classes") ? "classes" : pathname}
 								duration={theme.duration}
 								offset={theme.offset}
 							>

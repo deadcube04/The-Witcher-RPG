@@ -43,6 +43,8 @@ type abilityRow struct {
 	Effect              *string
 	Prerequisites       *string
 	RequiredProgression *float64
+	AbilityType         string
+	Slug                string
 }
 
 func (r *GORMRepository) progression(ctx context.Context, tx *gorm.DB, out *Detail) error {
@@ -62,20 +64,41 @@ func (r *GORMRepository) progression(ctx context.Context, tx *gorm.DB, out *Deta
 		required = `u.required_progression`
 	}
 	var rows []abilityRow
-	query := `WITH identity AS (SELECT ?::uuid AS user_id) SELECT a.id::text,a.name,a.description,a.supplement_id::text,s.name AS supplement_name,a.supplement_page_start AS page_start,a.supplement_page_end AS page_end,a.source_ref,ad.effect_text AS effect,ad.prerequisite_text AS prerequisites,` + required + ` AS required_progression FROM core.ability_definition a ` + join + ` LEFT JOIN core.rpg_supplement s ON s.id=a.supplement_id LEFT JOIN ordem.supplement_ability_detail ad ON ad.ability_id=a.id AND ` + visibleID("ad.supplement_id", "ad.ability_id", "ability", "ability_detail") + ` WHERE ` + system("a") + ` AND ` + owner("a") + ` AND ` + visible("a", "ability", "ability_detail", "ritual") + ` ORDER BY ` + required + ` NULLS FIRST,a.name,a.id`
+	query := `WITH identity AS (SELECT ?::uuid AS user_id) SELECT a.id::text,a.name,a.slug,a.ability_type,a.description,a.supplement_id::text,s.name AS supplement_name,a.supplement_page_start AS page_start,a.supplement_page_end AS page_end,a.source_ref,ad.effect_text AS effect,ad.prerequisite_text AS prerequisites,` + required + ` AS required_progression FROM core.ability_definition a ` + join + ` LEFT JOIN core.rpg_supplement s ON s.id=a.supplement_id LEFT JOIN ordem.supplement_ability_detail ad ON ad.ability_id=a.id AND ` + visibleID("ad.supplement_id", "ad.ability_id", "ability", "ability_detail") + ` WHERE ` + system("a") + ` AND ` + owner("a") + ` AND ` + visible("a", "ability", "ability_detail", "ritual") + ` ORDER BY ` + required + ` NULLS FIRST,a.name,a.id`
 	if err := tx.WithContext(ctx).Raw(query, r.userID, out.ID).Scan(&rows).Error; err != nil {
 		return fmt.Errorf("encyclopedia linked abilities: %w", err)
 	}
+	schedule, err := classSchedule(ctx, tx, out, &progression)
+	if err != nil {
+		return err
+	}
+	powers := []Progression{}
+	seen := make(map[string]bool)
 	for _, v := range rows {
-		abilities = append(abilities, Ability{ID: v.ID, Name: v.Name, Description: v.Description, Effect: v.Effect, Prerequisites: v.Prerequisites, References: v.references()})
+		if !seen[v.ID] {
+			seen[v.ID] = true
+			abilities = append(abilities, Ability{ID: v.ID, Name: v.Name, Description: v.Description, Effect: v.Effect, Prerequisites: v.Prerequisites, References: v.references()})
+		}
 		if v.RequiredProgression != nil {
 			effect := v.Effect
 			if effect == nil {
 				effect = v.Description
 			}
 			id := v.ID
-			progression = append(progression, Progression{Unit: "nex", Value: *v.RequiredProgression, Name: v.Name, Effect: effect, Requirements: v.Prerequisites, AbilityID: &id, References: v.references()})
+			step := Progression{Unit: "nex", Value: *v.RequiredProgression, Name: v.Name, Effect: effect, Requirements: v.Prerequisites, AbilityID: &id, References: v.references()}
+			if out.Category == "classes" && (v.AbilityType == "CLASS_POWER" || v.AbilityType == "CLASS_POWER_SHARED") {
+				powers = append(powers, step)
+				continue
+			}
+			if v.AbilityType == "CLASS_POWER_SLOT" {
+				step.Kind = "choice"
+			}
+			step.Bonus = schedule[featureKey{v.Slug, step.Value}]
+			progression = append(progression, step)
 		}
+	}
+	if out.Category == "classes" {
+		out.Details["powers"] = powers
 	}
 	if out.Category == "classes" || out.Category == "trails" {
 		if err := r.survivorProgression(ctx, tx, out, &abilities, &progression); err != nil {
@@ -106,6 +129,37 @@ func (r *GORMRepository) progression(ctx context.Context, tx *gorm.DB, out *Deta
 	return nil
 }
 
+type featureKey struct {
+	slug string
+	nex  float64
+}
+
+func classSchedule(ctx context.Context, tx *gorm.DB, out *Detail, progression *[]Progression) (map[featureKey]string, error) {
+	if out.Category != "classes" {
+		return nil, nil
+	}
+	slug, ok := out.Attributes["slug"].(string)
+	if !ok {
+		return nil, fmt.Errorf("missing class slug")
+	}
+	var rows []struct {
+		Nex                      float64
+		Kind, AbilitySlug, Bonus string
+	}
+	if err := tx.WithContext(ctx).Table("ordem.class_schedule").Where("class_slug = ?", slug).Find(&rows).Error; err != nil {
+		return nil, fmt.Errorf("class schedule: %w", err)
+	}
+	bonuses := make(map[featureKey]string)
+	for _, row := range rows {
+		if row.Kind == "feature" {
+			bonuses[featureKey{row.AbilitySlug, row.Nex}] = row.Bonus
+			continue
+		}
+		*progression = append(*progression, Progression{Unit: "nex", Value: row.Nex, Kind: row.Kind, Name: "Habilidade de trilha", References: []Reference{}})
+	}
+	return bonuses, nil
+}
+
 func (r *GORMRepository) survivorProgression(ctx context.Context, tx *gorm.DB, out *Detail, abilities *[]Ability, progression *[]Progression) error {
 	var rows []struct {
 		ID             string
@@ -128,7 +182,11 @@ func (r *GORMRepository) survivorProgression(ctx context.Context, tx *gorm.DB, o
 		refs := []Reference{{Supplement: &Supplement{ID: v.SupplementID, Name: v.SupplementName}, PageStart: &page, PageEnd: &page}}
 		effect := v.Effect
 		id := v.ID
-		*progression = append(*progression, Progression{Unit: "stage", Value: v.Value, Name: v.Name, Effect: &effect, AbilityID: &id, References: refs})
+		kind := ""
+		if out.Category == "classes" && (v.Value == 2 || v.Value == 4) {
+			kind = "trail"
+		}
+		*progression = append(*progression, Progression{Kind: kind, Unit: "stage", Value: v.Value, Name: v.Name, Effect: &effect, AbilityID: &id, References: refs})
 		*abilities = append(*abilities, Ability{ID: v.ID, Name: v.Name, Effect: &effect, References: refs})
 	}
 	if out.Category != "classes" {
@@ -148,7 +206,7 @@ func (r *GORMRepository) survivorProgression(ctx context.Context, tx *gorm.DB, o
 	for _, v := range transitions {
 		text := v.RuleText
 		page := v.SourcePage
-		*progression = append(*progression, Progression{Unit: "nex", Value: v.Nex, Name: v.Name, Effect: &text, References: []Reference{{Supplement: &Supplement{ID: v.SupplementID, Name: v.SupplementName}, PageStart: &page, PageEnd: &page}}})
+		*progression = append(*progression, Progression{Kind: "transition", Unit: "nex", Value: v.Nex, Name: v.Name, Effect: &text, References: []Reference{{Supplement: &Supplement{ID: v.SupplementID, Name: v.SupplementName}, PageStart: &page, PageEnd: &page}}})
 	}
 	return nil
 }
