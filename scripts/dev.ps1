@@ -1,4 +1,7 @@
-param([Parameter(Mandatory = $true)][ValidateSet('up', 'down')][string]$Action)
+param(
+    [Parameter(Mandatory = $true)][ValidateSet('up', 'down')][string]$Action,
+    [switch]$Rebuild
+)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -25,7 +28,7 @@ function Stop-Stack {
         }
     }
     if ($state.compose) {
-        & docker @composeArgs down
+        & docker @composeArgs stop
         if ($LASTEXITCODE -ne 0) { throw 'Falha ao parar o MinIO. Execute just down novamente.' }
     }
     Remove-Item -LiteralPath $statePath
@@ -54,7 +57,7 @@ try {
         $state = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
         if ($Action -eq 'up') { throw 'Existe uma execucao registrada. Execute just down antes de just up.' }
         Stop-Stack
-        Write-Host 'Backend, frontend e MinIO encerrados. Dados do MinIO preservados.'
+        Write-Host 'Backend, frontend e MinIO encerrados. Containers e dados do MinIO preservados.'
         return
     }
     if ($Action -eq 'down') {
@@ -70,9 +73,9 @@ try {
     }
     if (-not (Test-Path "$root/backend/.env")) { throw 'Configure backend/.env antes de iniciar.' }
     if (-not (Test-Path "$root/frontend/node_modules")) { throw 'Instale as dependencias com bun install em frontend.' }
-    $existing = & docker @composeArgs ps --all --quiet
+    $existing = & docker @composeArgs ps --quiet
     if ($LASTEXITCODE -ne 0) { throw 'Docker indisponivel ou configuracao Compose invalida.' }
-    if ($existing) { throw 'O projeto Docker rpg-dev ja possui containers sem registro local. Libere esse projeto antes de iniciar.' }
+    if ($existing) { throw 'O projeto Docker rpg-dev ja possui containers em execucao sem registro local. Libere esse projeto antes de iniciar.' }
 
     # Build a direct executable so the recorded PID owns the backend itself.
     Push-Location "$root/backend"
@@ -86,9 +89,12 @@ try {
     $state = @{ compose = $true; processes = @() }
     Save-State
     try {
-        & docker @composeArgs up -d --build --wait minio
+        # Compose builds missing images on first use; rebuild existing ones only on request.
+        $buildArgs = @()
+        if ($Rebuild) { $buildArgs = @('--build') }
+        & docker @composeArgs up -d @buildArgs --wait minio
         if ($LASTEXITCODE -ne 0) { throw 'Falha ao iniciar MinIO.' }
-        & docker @composeArgs run --no-deps --build --rm media-init
+        & docker @composeArgs run --no-deps @buildArgs --rm media-init
         if ($LASTEXITCODE -ne 0) { throw 'Falha ao preparar o bucket do MinIO.' }
         $backend = Start-ServiceProcess 'backend' "$runtime/backend.exe" @() "$root/backend"
         $frontend = Start-ServiceProcess 'frontend' (Get-Command bun).Source @('run', 'dev', '--host', '127.0.0.1', '--port', '5173', '--strictPort') "$root/frontend"
@@ -97,10 +103,12 @@ try {
         $frontend.Refresh()
         if ($backend.HasExited -or $frontend.HasExited) { throw "Um servico encerrou durante a inicializacao. Consulte os logs em $runtime." }
         $backendListener = Get-NetTCPConnection -OwningProcess $backend.Id -State Listen -ErrorAction Stop | Select-Object -First 1
+        $backendUrl = "http://$($backendListener.LocalAddress):$($backendListener.LocalPort)"
         Write-Host 'Servicos iniciados:'
-        Write-Host "  Backend:  http://$($backendListener.LocalAddress):$($backendListener.LocalPort)"
+        Write-Host "  Backend:  $backendUrl"
+        Write-Host "  Swagger:  $backendUrl/swagger/"
         Write-Host '  Frontend: http://127.0.0.1:5173'
-        Write-Host '  MinIO:    http://127.0.0.1:9001 (console; API S3 na porta 9000)'
+        Write-Host '  MinIO:    http://127.0.0.1:19001 (console; API S3 na porta 19000)'
         Write-Host "Logs: $runtime. Para encerrar: just down"
     } catch {
         $failure = $_

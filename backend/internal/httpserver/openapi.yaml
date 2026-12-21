@@ -1,0 +1,3428 @@
+openapi: 3.1.0
+info:
+  title: Nexus RPG — API local
+  version: 1.0.0
+  description: As operações usam o perfil local configurado no backend. As rotas /admin exigem o papel ADMIN. O botão
+    Try it out envia requisições reais, inclusive alterações e exclusões. Os corpos JSON aceitam até 1 MiB e rejeitam
+    campos desconhecidos. Cada resposta inclui X-Request-ID.
+servers:
+  - {url: /, description: Backend local}
+paths:
+
+  /api/health:
+    get:
+      tags: [Saúde]
+      operationId: health
+      summary: Verificar se a API está no ar
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Health'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/ready:
+    get:
+      tags: [Saúde]
+      operationId: ready
+      summary: Verificar a conexão com o banco de dados
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Readiness'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '500': {$ref: '#/components/responses/Error500'}
+        '503': {$ref: '#/components/responses/Error503'}
+
+  /api/v1/me:
+    get:
+      tags: [Perfil e mídia]
+      operationId: getProfile
+      summary: Consultar o perfil local
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Profile'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+    patch:
+      tags: [Perfil e mídia]
+      operationId: patchProfile
+      summary: Atualizar o perfil
+      description: Para trocar o avatar, envie a URL obtida no upload com purpose=profile.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/ProfileInput'}}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Profile'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/me/preferences:
+    get:
+      tags: [Perfil e mídia]
+      operationId: getPreferences
+      summary: Consultar preferências
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Preferences'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+    patch:
+      tags: [Perfil e mídia]
+      operationId: patchPreferences
+      summary: Alterar preferências
+      description: Envie apenas os campos desejados. Use null em activeThemeId para limpar o tema.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/PreferencesPatch'}}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Preferences'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/media/images:
+    post:
+      tags: [Perfil e mídia]
+      operationId: uploadImage
+      summary: Enviar uma imagem
+      requestBody:
+        required: true
+        content:
+          multipart/form-data: {schema: {$ref: '#/components/schemas/ImageUpload'}}
+      responses:
+        '201':
+          description: Recurso criado.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ImageURL'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '413': {$ref: '#/components/responses/Error413'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/rpg-systems:
+    get:
+      tags: [Sistemas e suplementos]
+      operationId: getSystems
+      summary: Listar sistemas de RPG e temas disponíveis
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {type: array, items: {$ref: '#/components/schemas/System'}}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/ordem/supplements:
+    get:
+      tags: [Sistemas e suplementos]
+      operationId: listSupplements
+      summary: Listar suplementos, categorias e regras
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {type: array, items: {$ref: '#/components/schemas/SupplementCatalog'}}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/ordem/character-options:
+    get:
+      tags: [Sistemas e suplementos]
+      operationId: characterOptions
+      summary: Consultar opções para montar uma ficha de Ordem
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CharacterOptions'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/ordem/encyclopedia/{category}:
+    parameters:
+      - {$ref: '#/components/parameters/Category'}
+    get:
+      tags: [Enciclopédia]
+      operationId: listEncyclopedia
+      summary: Pesquisar uma categoria
+      parameters:
+        - {name: q, in: query, schema: {type: string, maxLength: 160}}
+        - name: provenance
+          in: query
+          schema: {default: all, type: string, enum: [all, official, homebrew]}
+        - {$ref: '#/components/parameters/Cursor'}
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 50, default: 24}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/EncyclopediaPage'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/ordem/encyclopedia/{category}/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Category'}
+      - {$ref: '#/components/parameters/EncyclopediaId'}
+    get:
+      tags: [Enciclopédia]
+      operationId: getEncyclopediaDetail
+      summary: Consultar um verbete
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/EncyclopediaDetail'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/ordem/bestiary/options:
+    get:
+      tags: [Bestiário]
+      operationId: bestiaryOptions
+      summary: Consultar filtros disponíveis
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/BestiaryOptions'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/ordem/bestiary:
+    get:
+      tags: [Bestiário]
+      operationId: listBestiary
+      summary: Listar ameaças
+      parameters:
+        - {$ref: '#/components/parameters/Search'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {$ref: '#/components/parameters/Element'}
+        - {$ref: '#/components/parameters/BeingType'}
+        - {$ref: '#/components/parameters/Size'}
+        - {$ref: '#/components/parameters/VDMin'}
+        - {$ref: '#/components/parameters/VDMax'}
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100000, default: 1}
+        - name: pageSize
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 24}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/BestiaryPage'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/ordem/bestiary/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [Bestiário]
+      operationId: getBestiaryEntry
+      summary: Consultar uma ameaça e a navegação entre resultados
+      parameters:
+        - {$ref: '#/components/parameters/Search'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {$ref: '#/components/parameters/Element'}
+        - {$ref: '#/components/parameters/BeingType'}
+        - {$ref: '#/components/parameters/Size'}
+        - {$ref: '#/components/parameters/VDMin'}
+        - {$ref: '#/components/parameters/VDMax'}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/BestiaryDetail'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/campaigns:
+    get:
+      tags: [Campanhas]
+      operationId: listCampaigns
+      summary: Listar campanhas
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Campaign'}}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+    post:
+      tags: [Campanhas]
+      operationId: createCampaign
+      summary: Criar campanha
+      description: Use um systemId disponível em GET /api/v1/rpg-systems.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/CampaignInput'}}
+      responses:
+        '201':
+          description: Recurso criado.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Campaign'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/campaigns/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [Campanhas]
+      operationId: getCampaign
+      summary: Consultar uma campanha
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Campaign'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+    delete:
+      tags: [Campanhas]
+      operationId: deleteCampaign
+      summary: Excluir campanha
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/campaigns/{id}/settings:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    patch:
+      tags: [Campanhas]
+      operationId: patchCampaignSettings
+      summary: Atualizar regras e restrições de fichas
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/CampaignSettings'}}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Campaign'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/character-sheets:
+    get:
+      tags: [Fichas]
+      operationId: listCharacters
+      summary: Listar fichas
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Character'}}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+    post:
+      tags: [Fichas]
+      operationId: createCharacter
+      summary: Criar ficha
+      description: Obtenha systemId em /api/v1/rpg-systems e classId em /api/v1/ordem/character-options.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/CharacterInput'}}
+      responses:
+        '201':
+          description: Recurso criado.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Character'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/character-sheets/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [Fichas]
+      operationId: getCharacter
+      summary: Consultar uma ficha
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Character'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+    patch:
+      tags: [Fichas]
+      operationId: patchCharacter
+      summary: Salvar mudanças na ficha
+      description: Use a revision atual em expectedRevision. Se a revisão mudou, consulte a ficha de novo antes de salvar.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/CharacterPatch'}}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Character'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+    delete:
+      tags: [Fichas]
+      operationId: deleteCharacter
+      summary: Excluir ficha
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/character-sheets/{id}/skills:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [Fichas]
+      operationId: listSkills
+      summary: Listar perícias da ficha
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Skill'}}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+    put:
+      tags: [Fichas]
+      operationId: updateSkills
+      summary: Atualizar até 28 perícias da ficha
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/SkillUpdates'}}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Skill'}}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/character-sheets/{id}/powers:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [Fichas]
+      operationId: listPowers
+      summary: Listar poderes disponíveis e selecionados
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {type: array, items: {$ref: '#/components/schemas/SupplementPower'}}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/character-sheets/{id}/powers/{powerId}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/PowerId'}
+    put:
+      tags: [Fichas]
+      operationId: setPower
+      summary: Selecionar ou remover um poder
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/Selection'}}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/character-sheets/{id}/supplement-reference:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [Fichas]
+      operationId: supplementReference
+      summary: Consultar referências do suplemento da ficha
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/SupplementReference'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/ordem/catalog/inventory:
+    get:
+      tags: [Catálogos]
+      operationId: inventoryCatalog
+      summary: Pesquisar itens
+      parameters:
+        - {$ref: '#/components/parameters/Search'}
+        - {$ref: '#/components/parameters/CharacterId'}
+        - {name: kind, in: query, schema: {type: string, maxLength: 30}}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {type: array, items: {$ref: '#/components/schemas/InventoryDefinition'}}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/ordem/homebrew/inventory:
+    post:
+      tags: [Homebrew]
+      operationId: createHomebrewInventory
+      summary: Criar item personalizado
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/InventoryInput'}}
+      responses:
+        '201':
+          description: Recurso criado.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InventoryDefinition'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/ordem/homebrew/inventory/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    patch:
+      tags: [Homebrew]
+      operationId: updateHomebrewInventory
+      summary: Editar item personalizado
+      description: Envie a definição completa, incluindo os campos obrigatórios da criação.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/InventoryInput'}}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InventoryDefinition'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+    delete:
+      tags: [Homebrew]
+      operationId: deleteHomebrewInventory
+      summary: Excluir item personalizado
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/character-sheets/{id}/inventory:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [Inventário]
+      operationId: listInventory
+      summary: Listar itens da ficha
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {type: array, items: {$ref: '#/components/schemas/InventoryItem'}}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+    post:
+      tags: [Inventário]
+      operationId: addInventory
+      summary: Adicionar item à ficha
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/InventoryAdd'}}
+      responses:
+        '201':
+          description: Recurso criado.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InventoryEntry'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/character-sheets/{id}/inventory/{entryId}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/EntryId'}
+    patch:
+      tags: [Inventário]
+      operationId: updateInventory
+      summary: Editar item da ficha
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/InventoryPatch'}}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InventoryEntry'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+    delete:
+      tags: [Inventário]
+      operationId: deleteInventory
+      summary: Remover item da ficha
+      parameters:
+        - name: attackPolicy
+          in: query
+          schema: {type: string, enum: [detach, remove]}
+          description: Se houver ataques vinculados, use detach para mantê-los ou remove para excluí-los.
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/character-sheets/{id}/inventory/{entryId}/modifications:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/EntryId'}
+    get:
+      tags: [Inventário]
+      operationId: listItemModifications
+      summary: Consultar modificações de um item
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {type: array, items: {$ref: '#/components/schemas/SupplementModification'}}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/character-sheets/{id}/inventory/{entryId}/modifications/{modificationId}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/EntryId'}
+      - {$ref: '#/components/parameters/ModificationId'}
+    put:
+      tags: [Inventário]
+      operationId: setItemModification
+      summary: Aplicar ou remover uma modificação
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/Selection'}}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/ordem/catalog/rituals:
+    get:
+      tags: [Catálogos]
+      operationId: ritualsCatalog
+      summary: Pesquisar rituais
+      parameters:
+        - {$ref: '#/components/parameters/Search'}
+        - {$ref: '#/components/parameters/CharacterId'}
+        - {name: element, in: query, schema: {type: string, maxLength: 30}}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {type: array, items: {$ref: '#/components/schemas/RitualDefinition'}}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/ordem/homebrew/rituals:
+    post:
+      tags: [Homebrew]
+      operationId: createHomebrewRitual
+      summary: Criar ritual personalizado
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/RitualInput'}}
+      responses:
+        '201':
+          description: Recurso criado.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/RitualDefinition'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/ordem/homebrew/rituals/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    patch:
+      tags: [Homebrew]
+      operationId: updateHomebrewRitual
+      summary: Editar ritual personalizado
+      description: Envie a definição completa, incluindo os campos obrigatórios da criação.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/RitualInput'}}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/RitualDefinition'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+    delete:
+      tags: [Homebrew]
+      operationId: deleteHomebrewRitual
+      summary: Excluir ritual personalizado
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/character-sheets/{id}/rituals:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [Rituais]
+      operationId: listRituals
+      summary: Listar rituais da ficha
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {type: array, items: {$ref: '#/components/schemas/CharacterRitual'}}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+    post:
+      tags: [Rituais]
+      operationId: addRitual
+      summary: Adicionar ritual à ficha
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/RitualAdd'}}
+      responses:
+        '201':
+          description: Recurso criado.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/RitualEntry'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/character-sheets/{id}/rituals/{entryId}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/EntryId'}
+    patch:
+      tags: [Rituais]
+      operationId: updateRitual
+      summary: Editar ritual da ficha
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/RitualPatch'}}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/RitualEntry'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+    delete:
+      tags: [Rituais]
+      operationId: deleteRitual
+      summary: Remover ritual da ficha
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/ordem/catalog/attacks:
+    get:
+      tags: [Catálogos]
+      operationId: attacksCatalog
+      summary: Pesquisar ataques
+      parameters:
+        - {$ref: '#/components/parameters/Search'}
+        - {$ref: '#/components/parameters/CharacterId'}
+        - name: source
+          in: query
+          schema: {type: string, enum: [all, official, homebrew, linked, independent]}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {type: array, items: {$ref: '#/components/schemas/AttackDefinition'}}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/ordem/homebrew/attacks:
+    post:
+      tags: [Homebrew]
+      operationId: createHomebrewAttack
+      summary: Criar ataque personalizado
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/AttackInput'}}
+      responses:
+        '201':
+          description: Recurso criado.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/AttackDefinition'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/ordem/homebrew/attacks/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    patch:
+      tags: [Homebrew]
+      operationId: updateHomebrewAttack
+      summary: Editar ataque personalizado
+      description: Envie a definição completa, incluindo os campos obrigatórios da criação.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/AttackInput'}}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/AttackDefinition'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+    delete:
+      tags: [Homebrew]
+      operationId: deleteHomebrewAttack
+      summary: Excluir ataque personalizado
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/character-sheets/{id}/attacks:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [Ataques]
+      operationId: listAttacks
+      summary: Listar ataques da ficha
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {type: array, items: {$ref: '#/components/schemas/CharacterAttack'}}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+    post:
+      tags: [Ataques]
+      operationId: addAttack
+      summary: Adicionar ataque à ficha
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/AttackAdd'}}
+      responses:
+        '201':
+          description: Recurso criado.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/AttackEntry'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/character-sheets/{id}/attacks/{entryId}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/EntryId'}
+    patch:
+      tags: [Ataques]
+      operationId: updateAttack
+      summary: Editar ataque da ficha
+      description: Use null em sourceInventoryEntryId para desvincular o ataque.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/AttackPatch'}}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/AttackEntry'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+    delete:
+      tags: [Ataques]
+      operationId: deleteAttack
+      summary: Remover ataque da ficha
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/character-sheets/{id}/attacks/from-inventory:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    post:
+      tags: [Ataques]
+      operationId: addAttackFromInventory
+      summary: Criar ataque a partir de um item da ficha
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/InventoryAttack'}}
+      responses:
+        '201':
+          description: Recurso criado.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/AttackEntry'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/campaigns/{id}/combats:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [Combates]
+      operationId: listCombats
+      summary: Listar combates da campanha
+      parameters:
+        - {$ref: '#/components/parameters/Cursor'}
+        - {$ref: '#/components/parameters/CombatLimit'}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CombatSummaryPage'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+    post:
+      tags: [Combates]
+      operationId: startCombat
+      summary: Iniciar um combate
+      description: Gere um UUID para commandId. Só pode haver um combate ativo por vez.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/CombatStartInput'}}
+      responses:
+        '201':
+          description: Recurso criado.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CombatResponse'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/combats/active:
+    get:
+      tags: [Combates]
+      operationId: activeCombat
+      summary: Consultar o combate ativo
+      description: Sem combate ativo, scene é null.
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ActiveCombat'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/combats/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [Combates]
+      operationId: getCombat
+      summary: Consultar a cena e seus participantes
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CombatScene'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/combats/{id}/effects:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [Combates]
+      operationId: combatEffects
+      summary: Listar efeitos disponíveis na cena
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {type: array, items: {$ref: '#/components/schemas/CombatDefinition'}}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/combats/{id}/events:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [Combates]
+      operationId: combatHistory
+      summary: Consultar o histórico de eventos
+      parameters:
+        - {name: authorId, in: query, schema: {type: string, format: uuid}}
+        - {name: targetId, in: query, schema: {type: string, format: uuid}}
+        - name: beforeSequence
+          in: query
+          schema: {type: integer, minimum: 0}
+          description: Somente eventos anteriores a esta sequência.
+        - {$ref: '#/components/parameters/CombatLimit'}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CombatEventPage'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/combats/{id}/preview:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    post:
+      tags: [Combates]
+      operationId: previewCommand
+      summary: Simular uma ação, correção ou ajuste de recurso
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/CombatPreviewInput'}}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CombatPreview'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/combats/{id}/commands:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    post:
+      tags: [Combates]
+      operationId: executeCommand
+      summary: Executar um comando na cena
+      description: Para resolveAction e correctEvent, envie como previewKey a key retornada pela prévia do mesmo comando.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/CombatCommand'}}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CombatResponse'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/combats/{id}/changes:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [Combates]
+      operationId: combatChanges
+      summary: Acompanhar revisões por eventos do servidor (SSE)
+      description: O evento revision informa revision, sheets e ended. Reconecte após 20 segundos se o combate continuar
+        ativo.
+      responses:
+        '200':
+          description: Evento revision com os dados do esquema CombatChange.
+          content:
+            text/event-stream:
+              schema: {type: string}
+              example: |+
+                event:revision
+                data:{"revision":2,"sheets":[],"ended":false}
+
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/local-import/preview:
+    post:
+      tags: [Importação local]
+      operationId: previewImport
+      summary: Simular importação sem gravar o lote
+      description: Envie até 500 registros. Inclua as dependências antes dos registros que as utilizam.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/ImportRequest'}}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ImportResult'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/local-import/apply:
+    post:
+      tags: [Importação local]
+      operationId: applyImport
+      summary: Aplicar lote de importação
+      description: O lote é gravado apenas se todos os registros forem válidos.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/ImportRequest'}}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ImportResult'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409':
+          description: O lote não foi aplicado. Confira issues ou o código do erro.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - {$ref: '#/components/schemas/ImportResult'}
+                  - {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/admin/errors/groups:
+    get:
+      tags: [Administração de erros]
+      operationId: listErrorGroups
+      summary: Listar grupos de erros
+      parameters:
+        - {$ref: '#/components/parameters/ErrorPage'}
+        - {$ref: '#/components/parameters/Status'}
+        - {$ref: '#/components/parameters/State'}
+        - {$ref: '#/components/parameters/Route'}
+        - {$ref: '#/components/parameters/RequestId'}
+        - {$ref: '#/components/parameters/Since'}
+        - {$ref: '#/components/parameters/Until'}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ErrorGroupPage'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/admin/errors/groups/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    patch:
+      tags: [Administração de erros]
+      operationId: updateErrorGroup
+      summary: Resolver ou reabrir um grupo
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/GroupState'}}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/admin/errors/occurrences:
+    get:
+      tags: [Administração de erros]
+      operationId: listErrorOccurrences
+      summary: Listar ocorrências de erros
+      parameters:
+        - {$ref: '#/components/parameters/ErrorPage'}
+        - {$ref: '#/components/parameters/Status'}
+        - {$ref: '#/components/parameters/State'}
+        - {$ref: '#/components/parameters/Route'}
+        - {$ref: '#/components/parameters/RequestId'}
+        - {$ref: '#/components/parameters/Since'}
+        - {$ref: '#/components/parameters/Until'}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ErrorOccurrencePage'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '500': {$ref: '#/components/responses/Error500'}
+    patch:
+      tags: [Administração de erros]
+      operationId: updateErrorOccurrences
+      summary: Alterar a expiração de ocorrências
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/OccurrenceUpdate'}}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+    delete:
+      tags: [Administração de erros]
+      operationId: deleteErrorOccurrences
+      summary: Excluir ocorrências pelo conjunto de IDs
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/OccurrenceDelete'}}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/admin/errors/occurrences/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [Administração de erros]
+      operationId: getErrorOccurrence
+      summary: Consultar detalhes de uma ocorrência
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ErrorOccurrence'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/admin/errors/retention:
+    get:
+      tags: [Administração de erros]
+      operationId: getErrorRetention
+      summary: Consultar regras de retenção
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Retention'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '500': {$ref: '#/components/responses/Error500'}
+    put:
+      tags: [Administração de erros]
+      operationId: putErrorRetention
+      summary: Substituir as três regras de retenção
+      description: Informe cada categoria uma vez. http_4xx exige um prazo. Nas demais, days pode ser null.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/Retention'}}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/admin/supplements/{id}/issues:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [Revisão de suplementos]
+      operationId: listSupplementIssues
+      summary: Listar pendências de revisão
+      parameters:
+        - {$ref: '#/components/parameters/State'}
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {type: array, items: {$ref: '#/components/schemas/SupplementIssue'}}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/admin/supplements/{id}/issues/{issueId}/candidates:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/IssueId'}
+    get:
+      tags: [Revisão de suplementos]
+      operationId: supplementIssueCandidates
+      summary: Listar possíveis alvos da revisão
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {type: array, items: {$ref: '#/components/schemas/SupplementCandidate'}}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/admin/supplements/{id}/issues/{issueId}/source:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/IssueId'}
+    get:
+      tags: [Revisão de suplementos]
+      operationId: supplementIssueSource
+      summary: Consultar a página de origem
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/SupplementSourcePage'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/admin/supplements/{id}/targets/{kind}/{targetId}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/TargetKind'}
+      - {$ref: '#/components/parameters/TargetId'}
+    get:
+      tags: [Revisão de suplementos]
+      operationId: supplementTargetValue
+      summary: Consultar valor atual de um campo
+      parameters:
+        - name: field
+          in: query
+          schema: {type: string}
+          description: Campo permitido para o tipo de alvo, como name para item ou effect_text para ability_detail.
+          required: true
+      responses:
+        '200':
+          description: Sucesso.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/TargetValue'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/admin/supplements/{id}/issues/{issueId}/resolve:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/IssueId'}
+    post:
+      tags: [Revisão de suplementos]
+      operationId: resolveSupplementIssue
+      summary: Corrigir o valor e resolver a pendência
+      description: Use o valor atual em expectedValue e justifique a alteração com pelo menos 10 caracteres.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/SupplementCorrection'}}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/admin/supplements/{id}/issues/{issueId}/target:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/IssueId'}
+    put:
+      tags: [Revisão de suplementos]
+      operationId: linkSupplementIssue
+      summary: Vincular a pendência a um campo
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/LinkTarget'}}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+components:
+  parameters:
+    Cursor:
+      name: cursor
+      in: query
+      schema: {type: string}
+      description: Use o nextCursor da página anterior com os mesmos filtros.
+    Category:
+      name: category
+      in: path
+      schema:
+        type: string
+        enum: [weapons, rituals, origins, trails, classes, modifications, powers, equipment, cursed-items, rules]
+      required: true
+    EncyclopediaId:
+      name: id
+      in: path
+      schema: {type: string}
+      description: ID devolvido pela lista. Em rules pode ser uma chave como nex:series.
+      required: true
+    Search: {name: query, in: query, schema: {type: string, maxLength: 100}}
+    Sort:
+      name: sort
+      in: query
+      schema: {default: name, type: string, enum: [name, vd-asc, vd-desc, relevance]}
+    Element:
+      name: elementId
+      in: query
+      schema: {type: string}
+      description: UUID do elemento ou none para ameaças sem elemento.
+    BeingType: {name: beingTypeId, in: query, schema: {type: string, format: uuid}}
+    Size: {name: sizeId, in: query, schema: {type: string, format: uuid}}
+    VDMin:
+      name: vdMin
+      in: query
+      schema: {type: integer, minimum: 0, maximum: 100000}
+    VDMax:
+      name: vdMax
+      in: query
+      schema: {type: integer, minimum: 0, maximum: 100000}
+    Id: {name: id, in: path, schema: {type: string, format: uuid}, required: true}
+    PowerId:
+      name: powerId
+      in: path
+      schema: {type: string, format: uuid}
+      required: true
+    CharacterId:
+      name: characterId
+      in: query
+      schema: {type: string, format: uuid}
+      description: Aplica as regras de visibilidade de suplementos da ficha.
+    EntryId:
+      name: entryId
+      in: path
+      schema: {type: string, format: uuid}
+      required: true
+    ModificationId:
+      name: modificationId
+      in: path
+      schema: {type: string, format: uuid}
+      required: true
+    CombatLimit:
+      name: limit
+      in: query
+      schema: {type: integer, minimum: 0, maximum: 100, default: 30}
+      description: Zero usa o padrão de 30 registros.
+    State: {name: state, in: query, schema: {type: string, enum: [open, resolved]}}
+    ErrorPage:
+      name: page
+      in: query
+      schema: {type: integer, minimum: 1, default: 1}
+      description: 25 registros por página.
+    Status:
+      name: status
+      in: query
+      schema: {type: integer, minimum: 400, maximum: 599}
+    Route: {name: route, in: query, schema: {type: string, maxLength: 200}}
+    RequestId: {name: requestId, in: query, schema: {type: string, maxLength: 64}}
+    Since: {name: since, in: query, schema: {type: string, format: date-time}}
+    Until: {name: until, in: query, schema: {type: string, format: date-time}}
+    IssueId:
+      name: issueId
+      in: path
+      schema: {type: string, format: uuid}
+      required: true
+    TargetKind:
+      name: kind
+      in: path
+      schema:
+        type: string
+        enum: [origin, trail, ability, ability_detail, item, item_detail, modification, ritual, rule, threat]
+      required: true
+    TargetId:
+      name: targetId
+      in: path
+      schema: {type: string, format: uuid}
+      required: true
+  responses:
+    Error400:
+      description: Parâmetros, corpo ou host inválidos.
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error403:
+      description: Origem não permitida ou usuário sem acesso administrativo.
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error404:
+      description: Recurso não encontrado ou indisponível para o usuário local.
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error409:
+      description: Conflito de revisão, conteúdo em uso ou registro duplicado.
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error413:
+      description: Imagem ou formulário acima do limite.
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error500:
+      description: Erro interno.
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error503:
+      description: Banco de dados indisponível.
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    NoContent:
+      description: Operação concluída sem corpo de resposta.
+  schemas:
+
+    ActiveCombat:
+      type: object
+      additionalProperties: false
+      required: [scene]
+      properties:
+        scene:
+          anyOf:
+            - {$ref: '#/components/schemas/CombatScene'}
+            - {type: 'null'}
+
+    AttackAdd:
+      type: object
+      additionalProperties: false
+      required: [definitionId]
+      properties:
+        definitionId: {type: string, format: uuid}
+        sourceInventoryEntryId: {type: [string, 'null'], format: uuid}
+
+    AttackDefinition:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        systemId: {type: string, format: uuid}
+        source: {type: object, additionalProperties: {type: string}}
+        name: {type: string}
+        description: {type: string}
+        skillId: {type: [string, 'null'], format: uuid}
+        skillName: {type: string}
+        testExpression: {type: [string, 'null']}
+        damageExpression: {type: string}
+        damageType: {type: string}
+        criticalThreshold: {type: [integer, 'null']}
+        criticalMultiplier: {type: [integer, 'null']}
+        rangeText: {type: string}
+        special: {type: string}
+        sourceItemDefinitionId: {type: [string, 'null'], format: uuid}
+        supplementId: {type: [string, 'null'], format: uuid}
+        createdAt: {type: [string, 'null'], format: date-time}
+        updatedAt: {type: [string, 'null'], format: date-time}
+
+    AttackEntry:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        characterId: {type: string, format: uuid}
+        definitionId: {type: string, format: uuid}
+        sourceInventoryEntryId: {type: [string, 'null'], format: uuid}
+        notes: {type: string}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+
+    AttackImportEntry:
+      type: object
+      additionalProperties: false
+      properties:
+        characterSourceId: {type: string, format: uuid}
+        definitionSourceId: {type: string, format: uuid}
+        sourceInventoryEntryId: {type: [string, 'null'], format: uuid}
+        notes: {type: string}
+      required: [characterSourceId, definitionSourceId]
+
+    AttackInput:
+      type: object
+      additionalProperties: false
+      required: [name, damageExpression, criticalThreshold, criticalMultiplier]
+      properties:
+        name: {type: string, maxLength: 160}
+        description: {type: string, maxLength: 10000}
+        skillId: {type: [string, 'null'], format: uuid}
+        skillName: {type: string}
+        testExpression: {type: string}
+        damageExpression: {type: string}
+        damageType: {type: string}
+        criticalThreshold: {type: integer, minimum: 2, maximum: 20}
+        criticalMultiplier: {type: integer, minimum: 2, maximum: 10}
+        rangeText: {type: string}
+        special: {type: string}
+        sourceItemDefinitionId: {type: [string, 'null'], format: uuid}
+      anyOf:
+        - {required: [skillId]}
+        - {required: [skillName]}
+      description: Informe o UUID da perícia ou seu nome.
+      example:
+        name: Golpe
+        skillName: Luta
+        damageExpression: 1d6
+        criticalThreshold: 20
+        criticalMultiplier: 2
+
+    AttackPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        definitionId: {type: string, format: uuid}
+        sourceInventoryEntryId: {type: [string, 'null'], format: uuid}
+        notes: {type: string}
+      minProperties: 1
+      example:
+        sourceInventoryEntryId: null
+
+    AttackTest:
+      type: object
+      additionalProperties: false
+      properties:
+        diceCount: {type: integer}
+        keep: {type: string}
+        bonus: {type: integer}
+
+    Attributes:
+      type: object
+      additionalProperties: false
+      properties:
+        agility: {type: integer, minimum: 0, maximum: 5}
+        strength: {type: integer, minimum: 0, maximum: 5}
+        intellect: {type: integer, minimum: 0, maximum: 5}
+        presence: {type: integer, minimum: 0, maximum: 5}
+        vigor: {type: integer, minimum: 0, maximum: 5}
+
+    BestiaryAbility:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        effectSummary: {type: [string, 'null']}
+        sourceRef: {type: [string, 'null']}
+
+    BestiaryAction:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        type: {type: [string, 'null']}
+        description: {type: [string, 'null']}
+        testExpression: {type: [string, 'null']}
+        damageExpression: {type: [string, 'null']}
+        attackCount: {type: [integer, 'null']}
+        range: {type: [string, 'null']}
+        critical: {type: [string, 'null']}
+        damageType: {type: [string, 'null']}
+        resistance: {type: [string, 'null']}
+        sourceRef: {type: [string, 'null']}
+
+    BestiaryDefenseTrait:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        type: {type: string}
+        name: {type: string}
+        valueText: {type: [string, 'null']}
+        sourceRef: {type: [string, 'null']}
+
+    BestiaryDetail:
+      type: object
+      additionalProperties: false
+      properties:
+        creature: {$ref: '#/components/schemas/BestiaryThreat'}
+        navigation: {$ref: '#/components/schemas/BestiaryNavigation'}
+
+    BestiaryElement:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        isPrimary: {type: boolean}
+
+    BestiaryMainStats:
+      type: object
+      additionalProperties: false
+      properties:
+        defense: {type: [integer, 'null']}
+        hitPoints: {type: [integer, 'null']}
+        woundedAt: {type: [integer, 'null']}
+        agility: {type: [integer, 'null']}
+        strength: {type: [integer, 'null']}
+        intellect: {type: [integer, 'null']}
+        presence: {type: [integer, 'null']}
+        vigor: {type: [integer, 'null']}
+
+    BestiaryNavigation:
+      type: object
+      additionalProperties: false
+      properties:
+        previous:
+          anyOf:
+            - {$ref: '#/components/schemas/BestiaryNavigationItem'}
+            - {type: 'null'}
+        next:
+          anyOf:
+            - {$ref: '#/components/schemas/BestiaryNavigationItem'}
+            - {type: 'null'}
+        position: {type: [integer, 'null'], format: int64}
+        total: {type: integer, format: int64}
+
+    BestiaryNavigationItem:
+      type: object
+      additionalProperties: false
+      properties: {id: {type: string, format: uuid}, name: {type: string}}
+
+    BestiaryOption:
+      type: object
+      additionalProperties: false
+      properties: {id: {type: string, format: uuid}, name: {type: string}}
+
+    BestiaryOptions:
+      type: object
+      additionalProperties: false
+      properties:
+        elements: {type: array, items: {$ref: '#/components/schemas/BestiaryOption'}}
+        types: {type: array, items: {$ref: '#/components/schemas/BestiaryOption'}}
+        sizes: {type: array, items: {$ref: '#/components/schemas/BestiaryOption'}}
+        minVD: {type: integer}
+        maxVD: {type: integer}
+
+    BestiaryPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/BestiaryThreatSummary'}}
+        total: {type: integer, format: int64}
+        page: {type: integer}
+        pageSize: {type: integer}
+        nextPage: {type: [integer, 'null']}
+
+    BestiaryPresence:
+      type: object
+      additionalProperties: false
+      properties:
+        difficulty: {type: [integer, 'null']}
+        damage: {type: [string, 'null']}
+        immuneNex: {type: [integer, 'null']}
+
+    BestiarySkill:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        testExpression: {type: string}
+        sourceRef: {type: [string, 'null']}
+
+    BestiaryTests:
+      type: object
+      additionalProperties: false
+      properties:
+        perception: {type: [string, 'null']}
+        initiative: {type: [string, 'null']}
+        fortitude: {type: [string, 'null']}
+        reflexes: {type: [string, 'null']}
+        will: {type: [string, 'null']}
+
+    BestiaryThreat:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        description: {type: [string, 'null']}
+        imageUrl: {type: [string, 'null']}
+        beingTypeId: {type: [string, 'null'], format: uuid}
+        beingType: {type: [string, 'null']}
+        challengeValue: {type: [integer, 'null']}
+        sizeId: {type: [string, 'null'], format: uuid}
+        size: {type: [string, 'null']}
+        elements: {type: array, items: {$ref: '#/components/schemas/BestiaryElement'}}
+        appearance: {type: [string, 'null']}
+        behavior: {type: [string, 'null']}
+        history: {type: [string, 'null']}
+        beingTypeDescription: {type: [string, 'null']}
+        sourceRef: {type: [string, 'null']}
+        stats: {$ref: '#/components/schemas/BestiaryMainStats'}
+        tests: {$ref: '#/components/schemas/BestiaryTests'}
+        senses: {type: [string, 'null']}
+        movement: {type: [string, 'null']}
+        disturbingPresence: {type: [string, 'null']}
+        presence: {$ref: '#/components/schemas/BestiaryPresence'}
+        fearEnigmaSummary: {type: [string, 'null']}
+        group: {type: [string, 'null']}
+        resistancesText: {type: [string, 'null']}
+        immunitiesText: {type: [string, 'null']}
+        vulnerabilitiesText: {type: [string, 'null']}
+        descriptors: {type: array, items: {type: string}}
+        actions: {type: array, items: {$ref: '#/components/schemas/BestiaryAction'}}
+        abilities: {type: array, items: {$ref: '#/components/schemas/BestiaryAbility'}}
+        defenseTraits: {type: array, items: {$ref: '#/components/schemas/BestiaryDefenseTrait'}}
+        skills: {type: array, items: {$ref: '#/components/schemas/BestiarySkill'}}
+
+    BestiaryThreatSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        description: {type: [string, 'null']}
+        imageUrl: {type: [string, 'null']}
+        beingTypeId: {type: [string, 'null'], format: uuid}
+        beingType: {type: [string, 'null']}
+        challengeValue: {type: [integer, 'null']}
+        sizeId: {type: [string, 'null'], format: uuid}
+        size: {type: [string, 'null']}
+        elements: {type: array, items: {$ref: '#/components/schemas/BestiaryElement'}}
+
+    Campaign:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        ownerId: {type: string, format: uuid}
+        systemId: {type: string, format: uuid}
+        name: {type: string}
+        description: {type: string}
+        coverImageUrl: {type: string}
+        sheetMode: {type: string}
+        settings: {$ref: '#/components/schemas/CampaignSettings'}
+        status: {type: string}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+
+    CampaignInput:
+      type: object
+      additionalProperties: false
+      required: [systemId, name, sheetMode, settings]
+      properties:
+        systemId: {type: string, format: uuid}
+        name: {type: string, minLength: 1, maxLength: 160}
+        description: {type: string, maxLength: 10000}
+        coverImageUrl: {type: string, maxLength: 2048}
+        sheetMode: {type: string, enum: [guided, free]}
+        settings: {$ref: '#/components/schemas/CampaignSettings'}
+      example:
+        systemId: 00000000-0000-4000-8000-000000000001
+        name: A última vigília
+        sheetMode: free
+        settings:
+          kind: ordem-paranormal
+          classes:
+            mode: all
+            allowedIds: []
+          origins:
+            mode: all
+            allowedIds: []
+
+    CampaignSelection:
+      type: object
+      additionalProperties: false
+      properties:
+        mode: {type: string, enum: [all, selected]}
+        allowedIds: {type: array, items: {type: string, format: uuid}}
+      required: [mode, allowedIds]
+      description: Use all com a lista vazia ou selected com os IDs permitidos.
+
+    CampaignSettings:
+      type: object
+      additionalProperties: false
+      properties:
+        kind: {type: string, enum: [ordem-paranormal]}
+        classes: {$ref: '#/components/schemas/CampaignSelection'}
+        origins: {$ref: '#/components/schemas/CampaignSelection'}
+        supplement:
+          anyOf:
+            - {$ref: '#/components/schemas/SupplementSettings'}
+            - {type: 'null'}
+      required: [kind, classes, origins]
+      example:
+        kind: ordem-paranormal
+        classes:
+          mode: all
+          allowedIds: []
+        origins:
+          mode: all
+          allowedIds: []
+
+    Character:
+      type: object
+      additionalProperties: false
+      properties:
+        revision: {type: integer, format: int64}
+        id: {type: string, format: uuid}
+        ownerId: {type: string, format: uuid}
+        name: {type: string}
+        systemId: {type: string, format: uuid}
+        campaignId: {type: [string, 'null'], format: uuid}
+        supplementId: {type: [string, 'null'], format: uuid}
+        supplementRuleIds: {type: array, items: {type: string, format: uuid}}
+        description: {type: string}
+        imageUrl: {type: string}
+        appearance: {type: string}
+        personality: {type: string}
+        background: {type: string}
+        objective: {type: string}
+        systemData: {$ref: '#/components/schemas/OrdemData'}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+
+    CharacterAttack:
+      type: object
+      additionalProperties: false
+      properties:
+        entry: {$ref: '#/components/schemas/AttackEntry'}
+        definition: {$ref: '#/components/schemas/AttackDefinition'}
+        sourceInventory:
+          anyOf:
+            - {$ref: '#/components/schemas/SourceInventory'}
+            - {type: 'null'}
+        test:
+          anyOf:
+            - {$ref: '#/components/schemas/AttackTest'}
+            - {type: 'null'}
+
+    CharacterInput:
+      type: object
+      additionalProperties: false
+      required: [name, systemId, systemData]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 160}
+        systemId: {type: string, format: uuid}
+        campaignId: {type: [string, 'null'], format: uuid}
+        supplementId: {type: [string, 'null'], format: uuid}
+        supplementRuleIds: {type: array, items: {type: string, format: uuid}}
+        description: {type: string}
+        imageUrl: {type: string}
+        appearance: {type: string}
+        personality: {type: string}
+        background: {type: string}
+        objective: {type: string}
+        systemData: {$ref: '#/components/schemas/OrdemData'}
+      example:
+        name: Amélia
+        systemId: 00000000-0000-4000-8000-000000000001
+        systemData:
+          kind: ordem-paranormal
+          progressionMode: nex
+          nex: 5
+          classId: 00000000-0000-4000-8000-000000000002
+          attributes:
+            agility: 2
+            strength: 1
+            intellect: 2
+            presence: 2
+            vigor: 2
+
+    CharacterOptions:
+      type: object
+      additionalProperties: false
+      properties:
+        classes: {type: array, items: {$ref: '#/components/schemas/Option'}}
+        origins: {type: array, items: {$ref: '#/components/schemas/Option'}}
+        trails: {type: array, items: {$ref: '#/components/schemas/TrailOption'}}
+        attributes: {type: array, items: {$ref: '#/components/schemas/Option'}}
+        resources: {type: array, items: {$ref: '#/components/schemas/Option'}}
+        skills: {type: array, items: {$ref: '#/components/schemas/Option'}}
+        nex: {type: array, items: {$ref: '#/components/schemas/NEXOption'}}
+        trainingLevels: {type: array, items: {$ref: '#/components/schemas/TrainingOption'}}
+
+    CharacterPatch:
+      type: object
+      additionalProperties: false
+      required: [expectedRevision]
+      properties:
+        expectedRevision: {type: integer, minimum: 1}
+        name: {type: string, minLength: 1, maxLength: 160}
+        systemId: {type: string, format: uuid}
+        campaignId: {type: [string, 'null'], format: uuid}
+        supplementId: {type: [string, 'null'], format: uuid}
+        supplementRuleIds: {type: array, items: {type: string, format: uuid}}
+        description: {type: string}
+        imageUrl: {type: string}
+        appearance: {type: string}
+        personality: {type: string}
+        background: {type: string}
+        objective: {type: string}
+        systemData: {$ref: '#/components/schemas/OrdemData'}
+      example: {expectedRevision: 1, name: Amélia}
+
+    CharacterRitual:
+      type: object
+      additionalProperties: false
+      properties:
+        entry: {$ref: '#/components/schemas/RitualEntry'}
+        definition: {$ref: '#/components/schemas/RitualDefinition'}
+
+    CombatAction:
+      type: object
+      additionalProperties: false
+      properties:
+        authorId: {type: string}
+        type: {type: string}
+        referenceId: {type: string}
+        name: {type: string}
+        version: {type: string}
+        reaction: {type: boolean}
+        outcome: {type: string}
+        attribute: {type: string}
+        skill: {type: string}
+        diceCount: {type: integer}
+        rolls: {type: array, items: {type: integer}}
+        natural: {type: integer}
+        bonus: {type: integer}
+        threshold: {type: integer}
+        multiplier: {type: integer}
+        parts: {type: array, items: {$ref: '#/components/schemas/CombatPart'}}
+        targets: {type: array, items: {$ref: '#/components/schemas/CombatTarget'}}
+      required: [authorId, type]
+
+    CombatAdjustment:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        resource: {type: string}
+        operation: {type: string, enum: [set, damage, heal, success, failure]}
+        value: {type: [integer, 'null']}
+      required: [id, resource, operation]
+
+    CombatBar:
+      type: object
+      additionalProperties: false
+      properties:
+        current: {type: integer}
+        maximum: {type: integer}
+        temporary: {type: integer}
+
+    CombatCalculation:
+      type: object
+      additionalProperties: false
+      properties:
+        suggested: {$ref: '#/components/schemas/CombatDefense'}
+        type: {type: string}
+        raw: {type: integer}
+        multiplier: {type: integer}
+        bonus: {type: integer}
+        defense: {$ref: '#/components/schemas/CombatDefense'}
+        value: {type: integer}
+
+    CombatChange:
+      type: object
+      additionalProperties: false
+      properties:
+        revision: {type: integer, format: int64}
+        sheets: {type: array, items: {$ref: '#/components/schemas/CombatSheet'}}
+        ended: {type: boolean}
+      description: Conteúdo JSON do campo data em cada evento revision do combate.
+
+    CombatCommand:
+      type: object
+      additionalProperties: false
+      properties:
+        commandId: {type: string, format: uuid}
+        expectedRevision: {type: integer, minimum: 1}
+        expectedSheets: {type: array, items: {$ref: '#/components/schemas/CombatSheet'}}
+        kind:
+          type: string
+          enum: [resolveAction, correctEvent, adjustResource, heal, deathResult, addParticipant, reorder, withdraw, selectTurn,
+            advance, applyEffect, changeEffect, removeEffect, end]
+        payload:
+          description: Use Action para resolveAction, Correction para correctEvent e Adjustment para recursos ou morte.
+            Para turnos, envie o participante, a ordem, o alvo ou o efeito correspondente. advance e end recebem {}.
+          anyOf:
+            - {$ref: '#/components/schemas/CombatAction'}
+            - {$ref: '#/components/schemas/CombatCorrection'}
+            - {$ref: '#/components/schemas/CombatAdjustment'}
+            - {$ref: '#/components/schemas/CombatEntry'}
+            - {$ref: '#/components/schemas/TurnOrder'}
+            - {$ref: '#/components/schemas/TurnTarget'}
+            - {$ref: '#/components/schemas/EffectInput'}
+            - {type: object, maxProperties: 0}
+        previewKey: {type: string}
+      required: [commandId, expectedRevision, expectedSheets, kind, payload]
+      description: Gere um novo UUID por comando. Informe as revisões de todas as fichas de agentes em expectedSheets,
+        ou [] se não houver agentes.
+      example:
+        commandId: 00000000-0000-4000-8000-000000000001
+        expectedRevision: 1
+        expectedSheets: []
+        kind: advance
+        payload: {}
+
+    CombatCorrection:
+      type: object
+      additionalProperties: false
+      properties:
+        eventId: {type: string, format: uuid}
+        reason: {type: string}
+        action:
+          anyOf:
+            - {$ref: '#/components/schemas/CombatAction'}
+            - {type: 'null'}
+        adjustment:
+          anyOf:
+            - {$ref: '#/components/schemas/CombatAdjustment'}
+            - {type: 'null'}
+      required: [eventId, reason]
+
+    CombatDefense:
+      type: object
+      additionalProperties: false
+      properties:
+        vulnerable: {type: boolean}
+        resistant: {type: boolean}
+        immune: {type: boolean}
+        reduction: {type: integer}
+
+    CombatDefinition:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string}
+        name: {type: string}
+        description: {type: string}
+        nature: {type: string}
+
+    CombatEffect:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string}
+        definition: {$ref: '#/components/schemas/CombatDefinition'}
+        started: {type: integer}
+        expires: {type: integer}
+
+    CombatEntry:
+      type: object
+      additionalProperties: false
+      properties:
+        kind: {type: string, enum: [agent, threat, npc]}
+        referenceId: {type: string}
+        name: {type: string}
+        initiative: {type: integer, minimum: -999999, maximum: 999999}
+        health: {type: [integer, 'null']}
+      required: [kind, name]
+      description: Em agent ou threat, use referenceId da ficha ou ameaça. Para npc, omita referenceId e forneça health
+        positivo.
+
+    CombatEvent:
+      type: object
+      additionalProperties: false
+      properties:
+        referenceText: {type: string}
+        latest:
+          anyOf:
+            - {$ref: '#/components/schemas/CombatCorrection'}
+            - {type: 'null'}
+        id: {type: string}
+        sequence: {type: integer, format: int64}
+        round: {type: integer}
+        at: {type: string, format: date-time}
+        kind: {type: string}
+        authorId: {type: string}
+        author: {type: string}
+        correctedId: {type: string}
+        reason: {type: string}
+        action:
+          anyOf:
+            - {$ref: '#/components/schemas/CombatAction'}
+            - {type: 'null'}
+        adjustment:
+          anyOf:
+            - {$ref: '#/components/schemas/CombatAdjustment'}
+            - {type: 'null'}
+        entry:
+          anyOf:
+            - {$ref: '#/components/schemas/CombatParticipant'}
+            - {type: 'null'}
+        effects: {type: array, items: {$ref: '#/components/schemas/CombatEffect'}}
+        results: {type: array, items: {$ref: '#/components/schemas/CombatResult'}}
+        warnings: {type: array, items: {type: string}}
+        impact: {type: array, items: {$ref: '#/components/schemas/CombatImpact'}}
+        source: {}
+
+    CombatEventPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/CombatEvent'}}
+        nextCursor: {type: string}
+
+    CombatImpact:
+      type: object
+      additionalProperties: false
+      properties:
+        sequence: {type: integer, format: int64}
+        before: {type: array, items: {$ref: '#/components/schemas/CombatResult'}}
+        results: {type: array, items: {$ref: '#/components/schemas/CombatResult'}}
+
+    CombatLife:
+      type: object
+      additionalProperties: false
+      properties:
+        status: {type: string}
+        failures: {type: integer}
+        lastHit: {type: string}
+        fellBy: {type: string}
+        killedBy: {type: string}
+
+    CombatPart:
+      type: object
+      additionalProperties: false
+      properties:
+        type: {type: string}
+        formula: {type: string}
+        dice: {type: array, items: {type: integer}}
+        total: {type: [integer, 'null']}
+        bonus: {type: integer}
+
+    CombatParticipant:
+      type: object
+      additionalProperties: false
+      properties:
+        defenses: {type: object, additionalProperties: {$ref: '#/components/schemas/CombatDefense'}}
+        id: {type: string}
+        kind: {type: string}
+        referenceId: {type: string}
+        name: {type: string}
+        position: {type: integer}
+        initiative: {type: integer}
+        withdrawn: {type: boolean}
+        revision: {type: integer, format: int64}
+        resources: {type: object, additionalProperties: {$ref: '#/components/schemas/CombatBar'}}
+        status: {type: string}
+        failures: {type: integer}
+        lastHit: {type: string}
+        fellBy: {type: string}
+        killedBy: {type: string}
+        effects: {type: array, items: {$ref: '#/components/schemas/CombatEffect'}}
+
+    CombatPreview:
+      type: object
+      additionalProperties: false
+      properties:
+        event:
+          anyOf:
+            - {$ref: '#/components/schemas/CombatEvent'}
+            - {type: 'null'}
+        key: {type: string}
+        revision: {type: integer, format: int64}
+        sheets: {type: array, items: {$ref: '#/components/schemas/CombatSheet'}}
+
+    CombatPreviewInput:
+      type: object
+      additionalProperties: false
+      properties:
+        commandId: {type: string, format: uuid}
+        expectedRevision: {type: integer, minimum: 1}
+        expectedSheets: {type: array, items: {$ref: '#/components/schemas/CombatSheet'}}
+        kind: {type: string, enum: [resolveAction, correctEvent, adjustResource, heal]}
+        payload:
+          anyOf:
+            - {$ref: '#/components/schemas/CombatAction'}
+            - {$ref: '#/components/schemas/CombatCorrection'}
+            - {$ref: '#/components/schemas/CombatAdjustment'}
+        previewKey: {type: string}
+      required: [expectedRevision, expectedSheets, kind, payload]
+      description: Gere um novo UUID por comando. Informe as revisões de todas as fichas de agentes em expectedSheets,
+        ou [] se não houver agentes.
+      example:
+        expectedRevision: 1
+        expectedSheets: []
+        kind: adjustResource
+        payload:
+          id: 00000000-0000-4000-8000-000000000002
+          resource: PV
+          operation: damage
+          value: 2
+
+    CombatReceipt:
+      type: object
+      additionalProperties: false
+      properties:
+        commandId: {type: string, format: uuid}
+        revision: {type: integer, format: int64}
+        sheets: {type: array, items: {type: string}}
+
+    CombatResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        receipt: {$ref: '#/components/schemas/CombatReceipt'}
+        scene:
+          anyOf:
+            - {$ref: '#/components/schemas/CombatScene'}
+            - {type: 'null'}
+
+    CombatResult:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string}
+        name: {type: string}
+        resource: {type: string}
+        before: {$ref: '#/components/schemas/CombatBar'}
+        after: {$ref: '#/components/schemas/CombatBar'}
+        previous: {$ref: '#/components/schemas/CombatLife'}
+        life: {$ref: '#/components/schemas/CombatLife'}
+        damage: {type: integer}
+        lost: {type: integer}
+        excess: {type: integer}
+        recovered: {type: integer}
+        parts: {type: array, items: {$ref: '#/components/schemas/CombatCalculation'}}
+
+    CombatScene:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string}
+        campaignId: {type: string, format: uuid}
+        campaignName: {type: string}
+        systemId: {type: string, format: uuid}
+        name: {type: string}
+        status: {type: string}
+        revision: {type: integer, format: int64}
+        round: {type: integer}
+        currentParticipantId: {type: string}
+        startedAt: {type: string, format: date-time}
+        endedAt: {type: [string, 'null'], format: date-time}
+        participants:
+          type: array
+          items:
+            anyOf:
+              - {$ref: '#/components/schemas/CombatParticipant'}
+              - {type: 'null'}
+        initial:
+          type: array
+          items:
+            anyOf:
+              - {$ref: '#/components/schemas/CombatParticipant'}
+              - {type: 'null'}
+
+    CombatSheet:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        revision: {type: integer, format: int64}
+      required: [id, revision]
+
+    CombatStartInput:
+      type: object
+      additionalProperties: false
+      properties:
+        commandId: {type: string, format: uuid}
+        name: {type: string}
+        participants: {type: array, items: {$ref: '#/components/schemas/CombatEntry'}, minItems: 1}
+      required: [commandId, name, participants]
+      example:
+        commandId: 00000000-0000-4000-8000-000000000001
+        name: Emboscada
+        participants:
+          - {kind: npc, name: Guarda, initiative: 12, health: 20}
+
+    CombatSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string}
+        campaignId: {type: string, format: uuid}
+        campaignName: {type: string}
+        systemId: {type: string, format: uuid}
+        name: {type: string}
+        status: {type: string}
+        revision: {type: integer, format: int64}
+        round: {type: integer}
+        currentParticipantId: {type: string}
+        startedAt: {type: string, format: date-time}
+        endedAt: {type: [string, 'null'], format: date-time}
+
+    CombatSummaryPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/CombatSummary'}}
+        nextCursor: {type: string}
+
+    CombatTarget:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        outcome: {type: string}
+        defenses: {type: array, items: {$ref: '#/components/schemas/CombatDefense'}}
+
+    EffectInput:
+      type: object
+      additionalProperties: false
+      required: [id, effectId]
+      properties:
+        id: {type: string, format: uuid}
+        effectId: {type: string, format: uuid}
+        duration: {type: integer, minimum: 1, maximum: 99999}
+        positive: {type: boolean}
+
+    EncyclopediaDetail:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string}
+        category: {type: string}
+        name: {type: string}
+        provenance: {type: string}
+        summary: {type: [string, 'null']}
+        references: {type: array, items: {$ref: '#/components/schemas/EncyclopediaReference'}}
+        attributes: {type: object, additionalProperties: {}}
+        description: {type: [string, 'null']}
+        details: {type: object, additionalProperties: {}}
+
+    EncyclopediaPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/EncyclopediaSummary'}}
+        nextCursor: {type: [string, 'null']}
+        categoryHasEntries: {type: boolean}
+
+    EncyclopediaReference:
+      type: object
+      additionalProperties: false
+      properties:
+        supplement:
+          anyOf:
+            - {$ref: '#/components/schemas/EncyclopediaSupplement'}
+            - {type: 'null'}
+        pageStart: {type: [integer, 'null']}
+        pageEnd: {type: [integer, 'null']}
+        sourceRef: {type: [string, 'null']}
+
+    EncyclopediaSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string}
+        category: {type: string}
+        name: {type: string}
+        provenance: {type: string}
+        summary: {type: [string, 'null']}
+        references: {type: array, items: {$ref: '#/components/schemas/EncyclopediaReference'}}
+        attributes: {type: object, additionalProperties: {}}
+
+    EncyclopediaSupplement:
+      type: object
+      additionalProperties: false
+      properties: {id: {type: string}, name: {type: string}}
+
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code: {type: string}
+            message: {type: string}
+      example:
+        error:
+          code: INVALID_REQUEST
+          message: Confira os campos informados.
+
+    ErrorGroup:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        method: {type: string}
+        route: {type: string}
+        status: {type: integer}
+        errorCode: {type: string}
+        failureKind: {type: string}
+        state: {type: string}
+        firstOccurredAt: {type: string, format: date-time}
+        lastOccurredAt: {type: string, format: date-time}
+        totalOccurrences: {type: integer, format: int64}
+        availableCount: {type: integer, format: int64}
+        resolvedAt: {type: [string, 'null'], format: date-time}
+
+    ErrorGroupPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/ErrorGroup'}}
+        page: {type: integer}
+        pageSize: {type: integer}
+        totalItems: {type: integer, format: int64}
+
+    ErrorOccurrence:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        groupId: {type: string, format: uuid}
+        requestId: {type: string}
+        userId: {type: [string, 'null'], format: uuid}
+        occurredAt: {type: string, format: date-time}
+        method: {type: string}
+        route: {type: string}
+        status: {type: integer}
+        errorCode: {type: string}
+        failureKind: {type: string}
+        errorMessage: {type: string}
+        panicStack: {type: string}
+        requestHeaders: {type: object, additionalProperties: {type: string}}
+        responseHeaders: {type: object, additionalProperties: {type: string}}
+        requestBody: {type: object, additionalProperties: {}}
+        responseBody: {type: object, additionalProperties: {}}
+        expiresAt: {type: [string, 'null'], format: date-time}
+
+    ErrorOccurrencePage:
+      type: object
+      additionalProperties: false
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/ErrorOccurrence'}}
+        page: {type: integer}
+        pageSize: {type: integer}
+        totalItems: {type: integer, format: int64}
+
+    ErrorRetentionRule:
+      type: object
+      additionalProperties: false
+      properties:
+        category: {type: string, enum: [http_4xx, http_500, http_other_5xx]}
+        days: {type: [integer, 'null'], minimum: 1, maximum: 36500}
+      required: [category]
+
+    GroupState:
+      type: object
+      additionalProperties: false
+      required: [state]
+      properties:
+        state: {type: string, enum: [open, resolved]}
+
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: {type: string, enum: [ok]}
+
+    ImageURL:
+      type: object
+      additionalProperties: false
+      required: [imageUrl]
+      properties:
+        imageUrl: {type: string}
+
+    ImageUpload:
+      type: object
+      additionalProperties: false
+      required: [purpose, file]
+      properties:
+        purpose: {type: string, enum: [profile, character, campaign]}
+        file:
+          type: string
+          format: binary
+          description: JPEG, PNG ou WebP estático. Até 10 MiB e 25 milhões de pixels.
+
+    ImportCampaign:
+      type: object
+      additionalProperties: false
+      required: [systemId, name]
+      properties:
+        systemId: {type: string, format: uuid}
+        name: {type: string}
+        description: {type: string}
+        status: {type: string, enum: [active, archived]}
+
+    ImportIssue:
+      type: object
+      additionalProperties: false
+      properties:
+        kind: {type: string}
+        sourceId: {type: string, format: uuid}
+        code: {type: string}
+
+    ImportRecord:
+      type: object
+      additionalProperties: false
+      required: [kind, sourceId, payload]
+      properties:
+        kind:
+          type: string
+          enum: [campaign, character, inventory-definition, ritual-definition, attack-definition, official-inventory,
+            official-ritual, official-attack, inventory-entry, ritual-entry, attack-entry]
+        sourceId: {type: string, format: uuid}
+        name: {type: string}
+        payload:
+          description: Dados do tipo indicado em kind. As referências oficiais usam apenas o nome.
+          anyOf:
+            - {$ref: '#/components/schemas/ImportCampaign'}
+            - {$ref: '#/components/schemas/CharacterInput'}
+            - {$ref: '#/components/schemas/InventoryInput'}
+            - {$ref: '#/components/schemas/RitualInput'}
+            - {$ref: '#/components/schemas/AttackInput'}
+            - {$ref: '#/components/schemas/OfficialReference'}
+            - {$ref: '#/components/schemas/InventoryImportEntry'}
+            - {$ref: '#/components/schemas/RitualImportEntry'}
+            - {$ref: '#/components/schemas/AttackImportEntry'}
+
+    ImportRequest:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/ImportRecord'}, maxItems: 500}
+      example:
+        items:
+          - kind: official-inventory
+            sourceId: 00000000-0000-4000-8000-000000000001
+            payload: {name: Lanterna}
+
+    ImportResult:
+      type: object
+      additionalProperties: false
+      properties:
+        total: {type: integer}
+        ready: {type: integer}
+        alreadyImported: {type: integer}
+        issues: {type: array, items: {$ref: '#/components/schemas/ImportIssue'}}
+        applied: {type: boolean}
+      required: [total, ready, alreadyImported, issues, applied]
+
+    InventoryAdd:
+      type: object
+      additionalProperties: false
+      required: [definitionId, quantity]
+      properties:
+        definitionId: {type: string, format: uuid}
+        quantity: {type: integer, minimum: 1, maximum: 999}
+
+    InventoryAttack:
+      type: object
+      additionalProperties: false
+      required: [inventoryEntryId]
+      properties:
+        inventoryEntryId: {type: string, format: uuid}
+
+    InventoryDefinition:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        systemId: {type: string, format: uuid}
+        source: {type: object, additionalProperties: {type: string}}
+        name: {type: string}
+        description: {type: string}
+        kind: {type: string}
+        category: {type: [integer, 'null']}
+        spaces: {type: [integer, 'null']}
+        supplementId: {type: [string, 'null'], format: uuid}
+        sourcePage: {type: [integer, 'null']}
+        exactSpaces: {type: [number, 'null']}
+        printedCategory: {type: [string, 'null']}
+        ammunitionCapacity: {type: [integer, 'null']}
+        variantGroup: {type: [string, 'null']}
+        itemGroup: {type: [string, 'null']}
+        specialRule: {type: [string, 'null']}
+        damageExpression: {type: [string, 'null']}
+        criticalThreshold: {type: [integer, 'null']}
+        criticalMultiplier: {type: [integer, 'null']}
+        rangeText: {type: [string, 'null']}
+        damageType: {type: [string, 'null']}
+        createdAt: {type: [string, 'null'], format: date-time}
+        updatedAt: {type: [string, 'null'], format: date-time}
+
+    InventoryEntry:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        characterId: {type: string, format: uuid}
+        definitionId: {type: string, format: uuid}
+        quantity: {type: integer}
+        equipped: {type: boolean}
+        notes: {type: string}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+
+    InventoryImportEntry:
+      type: object
+      additionalProperties: false
+      properties:
+        characterSourceId: {type: string, format: uuid}
+        definitionSourceId: {type: string, format: uuid}
+        quantity: {type: integer}
+        equipped: {type: boolean}
+        notes: {type: string}
+      required: [characterSourceId, definitionSourceId]
+
+    InventoryInput:
+      type: object
+      additionalProperties: false
+      required: [kind, name]
+      properties:
+        kind:
+          type: string
+          enum: [weapon, protection, ammunition, accessory, equipment, paranormal, other]
+        name: {type: string, maxLength: 160}
+        description: {type: string, maxLength: 10000}
+        category: {type: [integer, 'null'], minimum: 0, maximum: 4}
+        spaces: {type: integer, minimum: 0, maximum: 99}
+        damageExpression: {type: string}
+        criticalThreshold: {type: integer}
+        criticalMultiplier: {type: integer}
+        rangeText: {type: string}
+        damageType: {type: string}
+      description: Armas exigem dano, margem de ameaça de 2 a 20 e multiplicador de 2 a 10.
+      example: {kind: equipment, name: Lanterna, spaces: 1}
+
+    InventoryItem:
+      type: object
+      additionalProperties: false
+      properties:
+        entry: {$ref: '#/components/schemas/InventoryEntry'}
+        definition: {$ref: '#/components/schemas/InventoryDefinition'}
+        effectiveCategory: {type: [integer, 'null']}
+        linkedAttackCount: {type: integer}
+
+    InventoryPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        definitionId: {type: string, format: uuid}
+        quantity: {type: integer, minimum: 1, maximum: 999}
+        equipped: {type: boolean}
+        notes: {type: string}
+      minProperties: 1
+      example:
+        quantity: 2
+        equipped: true
+
+    LinkTarget:
+      type: object
+      additionalProperties: false
+      required: [targetKind, targetId, fieldName]
+      properties:
+        targetKind:
+          type: string
+          enum: [origin, trail, ability, ability_detail, item, item_detail, modification, ritual, rule, threat]
+        targetId: {type: string, format: uuid}
+        fieldName: {type: string}
+
+    NEXOption:
+      type: object
+      additionalProperties: false
+      properties:
+        value: {type: integer}
+        peLimit: {type: integer}
+
+    OccurrenceDelete:
+      type: object
+      additionalProperties: false
+      required: [ids]
+      properties:
+        ids:
+          type: array
+          items: {type: string, format: uuid}
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+
+    OccurrenceUpdate:
+      type: object
+      additionalProperties: false
+      required: [ids]
+      properties:
+        ids:
+          type: array
+          items: {type: string, format: uuid}
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+        expiresAt: {type: [string, 'null'], format: date-time}
+
+    OfficialReference:
+      type: object
+      additionalProperties: false
+      properties: {name: {type: string}}
+      required: [name]
+
+    Option:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        slug: {type: string}
+        name: {type: string}
+        supplementId: {type: [string, 'null'], format: uuid}
+
+    OrdemData:
+      type: object
+      additionalProperties: false
+      properties:
+        kind: {type: string, enum: [ordem-paranormal]}
+        nex: {type: integer}
+        progressionMode: {type: string, enum: [nex, level-nex, patent, survivor]}
+        level: {type: [integer, 'null'], minimum: 1, maximum: 20}
+        patent: {type: [string, 'null']}
+        survivorClassId: {type: [string, 'null'], format: uuid}
+        survivorStage: {type: [integer, 'null'], minimum: 1, maximum: 5}
+        survivorTrailId: {type: [string, 'null'], format: uuid}
+        trailId: {type: [string, 'null'], format: uuid}
+        classId: {type: string, description: 'UUID da classe. Para sobreviventes, use uma string vazia.'}
+        originId: {type: [string, 'null'], format: uuid}
+        creditLimit: {type: [string, 'null']}
+        attributes: {$ref: '#/components/schemas/Attributes'}
+        resources: {$ref: '#/components/schemas/Resources'}
+        peLimit: {type: integer}
+      required: [kind]
+      description: Use os IDs e valores de NEX das opções de ficha. O servidor calcula peLimit e os máximos dos recursos.
+
+    Preferences:
+      type: object
+      additionalProperties: false
+      properties:
+        activeSystemId: {type: string, format: uuid}
+        activeThemeId: {type: [string, 'null']}
+        sidebarMode: {type: string, enum: [collapsed, expanded, always-collapsed]}
+        colorMode: {type: string, enum: [system, light, dark]}
+
+    PreferencesPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        activeSystemId: {type: string, format: uuid}
+        activeThemeId: {type: [string, 'null']}
+        sidebarMode: {type: string, enum: [collapsed, expanded, always-collapsed]}
+        colorMode: {type: string, enum: [system, light, dark]}
+      minProperties: 1
+      example:
+        colorMode: dark
+
+    Profile:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        username: {type: string}
+        avatarUrl: {type: string}
+        role: {type: string}
+
+    ProfileInput:
+      type: object
+      additionalProperties: false
+      required: [name, username]
+      properties:
+        name: {minLength: 1, type: string, maxLength: 160}
+        username: {minLength: 2, pattern: '^[a-zA-Z0-9_.-]+$', type: string, maxLength: 40}
+        avatarUrl: {type: string}
+
+    Readiness:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: {type: string, enum: [ready]}
+
+    Resource:
+      type: object
+      additionalProperties: false
+      properties:
+        current: {type: integer}
+        temporary: {type: integer}
+        baseMaximum: {type: integer}
+        maxAdjustment: {type: integer}
+        maximum: {type: integer}
+
+    Resources:
+      type: object
+      additionalProperties: false
+      properties:
+        health: {$ref: '#/components/schemas/Resource'}
+        effort: {$ref: '#/components/schemas/Resource'}
+        sanity: {$ref: '#/components/schemas/Resource'}
+        determination:
+          anyOf:
+            - {$ref: '#/components/schemas/Resource'}
+            - {type: 'null'}
+
+    Retention:
+      type: object
+      additionalProperties: false
+      required: [rules]
+      properties:
+        rules:
+          type: array
+          items: {$ref: '#/components/schemas/ErrorRetentionRule'}
+          minItems: 3
+          maxItems: 3
+      example:
+        rules:
+          - category: http_4xx
+            days: 7
+          - category: http_500
+            days: null
+          - category: http_other_5xx
+            days: 30
+
+    RitualAdd:
+      type: object
+      additionalProperties: false
+      required: [definitionId]
+      properties:
+        definitionId: {type: string, format: uuid}
+
+    RitualDefinition:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        systemId: {type: string, format: uuid}
+        source: {type: object, additionalProperties: {type: string}}
+        name: {type: string}
+        description: {type: string}
+        element: {type: string}
+        circle: {type: integer}
+        execution: {type: string}
+        rangeText: {type: string}
+        targetText: {type: string}
+        areaText: {type: string}
+        durationText: {type: string}
+        resistanceText: {type: string}
+        tiers:
+          anyOf:
+            - {$ref: '#/components/schemas/RitualTiers'}
+            - {type: 'null'}
+        createdAt: {type: [string, 'null'], format: date-time}
+        updatedAt: {type: [string, 'null'], format: date-time}
+        supplementId: {type: [string, 'null'], format: uuid}
+        sourcePage: {type: [integer, 'null']}
+        versions: {type: array, items: {$ref: '#/components/schemas/RitualVersion'}}
+
+    RitualEntry:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        characterId: {type: string, format: uuid}
+        definitionId: {type: string, format: uuid}
+        notes: {type: string}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+
+    RitualImportEntry:
+      type: object
+      additionalProperties: false
+      properties:
+        characterSourceId: {type: string, format: uuid}
+        definitionSourceId: {type: string, format: uuid}
+        notes: {type: string}
+      required: [characterSourceId, definitionSourceId]
+
+    RitualInput:
+      type: object
+      additionalProperties: false
+      required: [name, element, circle, tiers]
+      properties:
+        name: {type: string, maxLength: 160}
+        description: {type: string, maxLength: 10000}
+        element: {type: string, enum: [blood, death, knowledge, energy, fear]}
+        circle: {type: integer, minimum: 1, maximum: 4}
+        execution: {type: string}
+        rangeText: {type: string}
+        targetText: {type: string}
+        areaText: {type: string}
+        durationText: {type: string}
+        resistanceText: {type: string}
+        tiers:
+          type: object
+          additionalProperties: false
+          required: [normal, discente, verdadeiro]
+          properties:
+            normal: {$ref: '#/components/schemas/RitualTierInput'}
+            discente: {$ref: '#/components/schemas/RitualTierInput'}
+            verdadeiro: {$ref: '#/components/schemas/RitualTierInput'}
+
+    RitualPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        definitionId: {type: string, format: uuid}
+        notes: {type: string}
+      minProperties: 1
+
+    RitualTier:
+      type: object
+      additionalProperties: false
+      properties:
+        peCost: {type: integer}
+        effect: {type: string}
+        rolls: {type: array, items: {}}
+
+    RitualTierInput:
+      type: object
+      additionalProperties: false
+      properties:
+        peCost: {type: integer, minimum: 0, maximum: 99}
+        effect: {type: string}
+        rolls:
+          example: []
+      required: [effect, rolls]
+
+    RitualTiers:
+      type: object
+      additionalProperties: false
+      properties:
+        normal: {$ref: '#/components/schemas/RitualTier'}
+        discente: {$ref: '#/components/schemas/RitualTier'}
+        verdadeiro: {$ref: '#/components/schemas/RitualTier'}
+
+    RitualVersion:
+      type: object
+      additionalProperties: false
+      properties:
+        version: {type: string}
+        sourcePage: {type: integer}
+        additionalPeCost: {type: [integer, 'null']}
+        requiredCircle: {type: [integer, 'null']}
+        affinityRequired: {type: boolean}
+        effectText: {type: string}
+
+    Selection:
+      type: object
+      additionalProperties: false
+      required: [selected]
+      properties:
+        selected: {type: boolean}
+
+    Skill:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        slug: {type: string}
+        attributeId: {type: string, format: uuid}
+        attributeSlug: {type: string}
+        trainingLevelId: {type: [string, 'null'], format: uuid}
+        trainingName: {type: string}
+        trainingBonus: {type: integer}
+        otherBonus: {type: integer}
+        bonus: {type: integer}
+        diceCount: {type: integer}
+        keep: {type: string}
+
+    SkillUpdate:
+      type: object
+      additionalProperties: false
+      required: [id, attributeId]
+      properties:
+        id: {type: string, format: uuid}
+        attributeId: {type: string, format: uuid}
+        trainingLevelId: {type: [string, 'null'], format: uuid}
+        otherBonus: {type: integer, minimum: -100, maximum: 100}
+    SkillUpdates: {type: array, items: {$ref: '#/components/schemas/SkillUpdate'}, maxItems: 28}
+
+    SourceInventory:
+      type: object
+      additionalProperties: false
+      properties: {entryId: {type: string, format: uuid}, name: {type: string}}
+
+    SupplementCandidate:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string}
+        name: {type: string}
+
+    SupplementCatalog:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        systemId: {type: string, format: uuid}
+        slug: {type: string}
+        name: {type: string}
+        categories: {type: array, items: {type: string}}
+        rules: {type: array, items: {$ref: '#/components/schemas/SupplementRule'}}
+        survivor:
+          anyOf:
+            - {$ref: '#/components/schemas/SupplementSurvivor'}
+            - {type: 'null'}
+
+    SupplementCorrection:
+      type: object
+      additionalProperties: false
+      required: [targetKind, targetId, fieldName, newValue, justification]
+      properties:
+        targetKind:
+          type: string
+          enum: [origin, trail, ability, ability_detail, item, item_detail, modification, ritual, rule, threat]
+        targetId: {type: string, format: uuid}
+        fieldName: {type: string}
+        expectedValue: {type: string}
+        newValue: {type: string}
+        justification: {type: string, minLength: 10}
+
+    SupplementIssue:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        sourcePage: {type: integer}
+        kind: {type: string}
+        sourceText: {type: string}
+        handling: {type: string}
+        resolved: {type: boolean}
+        targetKind: {type: [string, 'null']}
+        targetId: {type: [string, 'null'], format: uuid}
+        fieldName: {type: [string, 'null']}
+
+    SupplementModification:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        effectSummary: {type: string}
+        categoryIncrease: {type: integer}
+        sourcePage: {type: integer}
+        appliesTo: {type: array, items: {type: string}}
+        selected: {type: boolean}
+        applicable: {type: boolean}
+
+    SupplementPower:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        abilityType: {type: string}
+        effectText: {type: string}
+        prerequisiteText: {type: [string, 'null']}
+        affinityEffect: {type: [string, 'null']}
+        sourcePage: {type: integer}
+        requiredProgression: {type: [number, 'null']}
+        selected: {type: boolean}
+
+    SupplementReference:
+      type: object
+      additionalProperties: false
+      properties:
+        supplementId: {type: [string, 'null'], format: uuid}
+        rules: {type: array, items: {$ref: '#/components/schemas/SupplementRule'}}
+        threats: {type: array, items: {$ref: '#/components/schemas/SupplementThreatReference'}}
+
+    SupplementRule:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        parentId: {type: [string, 'null'], format: uuid}
+        slug: {type: string}
+        name: {type: string}
+        optional: {type: boolean}
+        sourcePage: {type: integer}
+        text: {type: string}
+
+    SupplementSettings:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        categories:
+          type: array
+          items:
+            type: string
+            enum: [survivor, trails, powers, rituals, items, modifications, threats]
+        ruleIds: {type: array, items: {type: string, format: uuid}}
+      required: [id, categories, ruleIds]
+
+    SupplementSourcePage:
+      type: object
+      additionalProperties: false
+      properties:
+        pdfPage: {type: integer}
+        sourceFile: {type: string}
+        rawText: {type: string}
+        sha256: {type: string}
+
+    SupplementSurvivor:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        initialPv: {type: integer}
+        initialPe: {type: integer}
+        initialSan: {type: integer}
+        pvPerStage: {type: integer}
+        pePerStage: {type: integer}
+        sanPerStage: {type: integer}
+        trainedSkillsRule: {type: string}
+        proficiencyRule: {type: string}
+        stages: {type: array, items: {$ref: '#/components/schemas/SupplementSurvivorStage'}}
+        trails: {type: array, items: {$ref: '#/components/schemas/SupplementSurvivorTrail'}}
+
+    SupplementSurvivorStage:
+      type: object
+      additionalProperties: false
+      properties:
+        stage: {type: integer}
+        featureName: {type: string}
+        effectText: {type: string}
+
+    SupplementSurvivorTrail:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        abilities: {type: array, items: {$ref: '#/components/schemas/SupplementSurvivorTrailAbility'}}
+
+    SupplementSurvivorTrailAbility:
+      type: object
+      additionalProperties: false
+      properties: {stage: {type: integer}, name: {type: string}, effectText: {type: string}}
+
+    SupplementThreatReference:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        description: {type: string}
+        sourcePage: {type: integer}
+
+    System:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        slug: {type: string}
+        name: {type: string}
+        description: {type: string}
+        status: {type: string}
+        availableThemes: {type: array, items: {type: string}}
+
+    TargetValue:
+      type: object
+      additionalProperties: false
+      required: [value]
+      properties:
+        value: {type: string}
+
+    TrailOption:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        classId: {type: string, format: uuid}
+        supplementId: {type: [string, 'null'], format: uuid}
+
+    TrainingOption:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        bonus: {type: integer}
+
+    TurnOrder:
+      type: object
+      additionalProperties: false
+      required: [ids, initiatives]
+      properties:
+        ids: {type: array, items: {type: string, format: uuid}}
+        initiatives: {type: array, items: {type: integer}}
+
+    TurnTarget:
+      type: object
+      additionalProperties: false
+      required: [id]
+      properties:
+        id: {type: string, format: uuid}

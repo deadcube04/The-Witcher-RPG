@@ -105,6 +105,7 @@ func New(deps Dependencies, origins []string) (http.Handler, error) {
 	a := &API{media: deps.Media, store: store, logger: logger, account: deps.Account, systems: deps.Systems, campaigns: deps.Campaigns, characters: deps.Characters, skills: deps.Skills, inventoryEntries: deps.InventoryEntries, ritualEntries: deps.RitualEntries, attackEntries: deps.AttackEntries, bestiary: deps.Bestiary, catalog: deps.Catalog, homebrew: deps.Homebrew, importer: deps.Importer, errors: deps.Errors, supplements: deps.Supplements, userID: deps.UserID}
 	a.combat = deps.Combat
 	a.encyclopedia = deps.Encyclopedia
+	registerSwagger(r)
 	r.GET("/api/health", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"status": "ok"}) })
 	r.GET("/api/ready", a.ready)
 	v1 := r.Group("/api/v1")
@@ -203,7 +204,9 @@ func localRequest(allowed map[string]bool) gin.HandlerFunc {
 			return
 		}
 		origin := c.GetHeader("Origin")
-		if origin != "" && !allowed[origin] {
+		// Swagger UI sends Origin on same-origin writes. Only cross-origin
+		// requests need an explicit entry in the frontend allowlist.
+		if origin != "" && origin != "http://"+host && !allowed[origin] {
 			writeError(c, http.StatusForbidden, "INVALID_REQUEST")
 			c.Abort()
 			return

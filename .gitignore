@@ -60,3 +60,4 @@ Thumbs.db
 *.tar
 *.tar.gz
 
+docs/data/*
