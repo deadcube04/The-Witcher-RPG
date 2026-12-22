@@ -1,3 +1,4 @@
+import { can } from "@/shared/api/access";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { RpgErrorState, RpgSkeleton } from "@/components/feedback/RemoteState";
@@ -75,13 +76,15 @@ export function CatalogPickerModal<TChoice extends CatalogChoice>({
 							onChange={onQueryChange}
 							disabled={pending}
 						/>
-						<RpgButton
-							secondary
-							disabled={pending}
-							onClick={() => setCreating(true)}
-						>
-							Criar homebrew
-						</RpgButton>
+						{can("homebrew") && (
+							<RpgButton
+								secondary
+								disabled={pending}
+								onClick={() => setCreating(true)}
+							>
+								Criar homebrew
+							</RpgButton>
+						)}
 					</div>
 					{actionError ? (
 						<p
@@ -97,7 +100,7 @@ export function CatalogPickerModal<TChoice extends CatalogChoice>({
 						<RpgErrorState error={error} retry={onRetry} />
 					) : items.length === 0 ? (
 						<div className="rounded-xl border border-dashed border-(--edge) p-6 text-sm">
-							Nenhum resultado. Você pode criar este conteúdo como homebrew.
+							Nenhum resultado. Tente outra busca.
 						</div>
 					) : (
 						<ul className="space-y-3">
@@ -127,7 +130,9 @@ export function CatalogPickerModal<TChoice extends CatalogChoice>({
 											Adicionar
 										</RpgButton>
 									</div>
-									{renderActions && item.source.kind === "homebrew" ? (
+									{can("homebrew") &&
+									renderActions &&
+									item.source.kind === "homebrew" ? (
 										<div className="mt-3 flex flex-wrap gap-2 border-t border-(--edge) pt-3">
 											{renderActions(item)}
 										</div>

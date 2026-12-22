@@ -46,6 +46,7 @@ export function CharacterForm({
 		.refine(
 			(input) =>
 				input.campaignId === null ||
+				(systemLocked && input.campaignId === initial.campaignId) ||
 				campaigns.some(
 					(campaign) =>
 						campaign.id === input.campaignId &&
@@ -121,7 +122,7 @@ export function CharacterForm({
 							campaignId={values.campaignId}
 							systems={systems}
 							campaigns={campaigns}
-							disabled={pending}
+							disabled={pending || systemLocked}
 							systemLocked={systemLocked}
 							onCampaignChange={(id) => {
 								form.setFieldValue("campaignId", id);

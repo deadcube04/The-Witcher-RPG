@@ -17,19 +17,12 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
-	"RPG-manager/backend/internal/account"
+	"RPG-manager/backend/internal/access"
 	"RPG-manager/backend/internal/bestiary"
-	"RPG-manager/backend/internal/campaigns"
-	"RPG-manager/backend/internal/characters"
-	"RPG-manager/backend/internal/combat"
-	"RPG-manager/backend/internal/content"
 	"RPG-manager/backend/internal/dbscope"
-	"RPG-manager/backend/internal/encyclopedia"
 	"RPG-manager/backend/internal/httpserver"
-	"RPG-manager/backend/internal/localimport"
 	"RPG-manager/backend/internal/media"
 	"RPG-manager/backend/internal/observability"
-	"RPG-manager/backend/internal/supplements"
 	"RPG-manager/backend/internal/systems"
 )
 
@@ -46,13 +39,13 @@ func run(logger *slog.Logger) error {
 		return err
 	}
 	url := os.Getenv("DATABASE_URL")
-	userID := os.Getenv("LOCAL_USER_ID")
+
 	addr := os.Getenv("HTTP_ADDR")
 	if addr == "" {
 		addr = "127.0.0.1:8080"
 	}
-	if url == "" || userID == "" || !strings.HasPrefix(addr, "127.0.0.1:") {
-		return errors.New("DATABASE_URL, LOCAL_USER_ID and loopback HTTP_ADDR are required")
+	if url == "" || !strings.HasPrefix(addr, "127.0.0.1:") {
+		return errors.New("DATABASE_URL and loopback HTTP_ADDR are required")
 	}
 	db, err := gorm.Open(postgres.Open(url), &gorm.Config{TranslateError: true, Logger: observability.NewGORMLogger(logger)})
 	if err != nil {
@@ -70,9 +63,9 @@ func run(logger *slog.Logger) error {
 	configurePool(sqlDB)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	store := dbscope.New(db, userID)
-	accountRepository := account.NewRepository(db, userID)
-	if err := accountRepository.ValidateLocalUser(ctx); err != nil {
+	store := dbscope.New(db, "")
+	auth, err := access.New(ctx, access.NewRepository(db))
+	if err != nil {
 		return err
 	}
 	imageStorage, err := media.New(ctx)
@@ -80,20 +73,7 @@ func run(logger *slog.Logger) error {
 		return err
 	}
 	systemService := systems.NewService(systems.NewRepository(db))
-	accountService := account.NewService(accountRepository, systemService, imageStorage, userID)
-	campaignService := campaigns.NewService(campaigns.NewRepository(db, userID), systemService, imageStorage)
-	combatRepo := combat.NewRepository(db, userID)
-	characterService := characters.NewCharacterWithJournal(store, imageStorage, combatRepo)
-	skillService := characters.NewSkills(store)
-	inventoryEntries := characters.NewInventoryEntries(store)
-	ritualEntries := characters.NewRitualEntries(store)
-	attackEntries := characters.NewAttackEntries(store)
 	bestiaryService := bestiary.NewService(bestiary.NewRepository(db))
-	catalogService := content.NewCatalog(store)
-	supplementService := supplements.NewService(db, userID)
-	encyclopediaService := encyclopedia.NewService(encyclopedia.NewRepository(store))
-	homebrewService := content.NewHomebrew(store)
-	importService := localimport.NewImporter(store)
 	errorRepository := observability.NewGORMRepository(db)
 	errorService := observability.NewService(errorRepository)
 	if _, err := errorService.CleanupExpired(ctx, 500); err != nil {
@@ -119,11 +99,7 @@ func run(logger *slog.Logger) error {
 	defer func() { stopMaintenance(); <-maintenanceDone }()
 	origins := strings.Split(os.Getenv("CORS_ALLOWED_ORIGINS"), ",")
 	handler, err := httpserver.New(httpserver.Dependencies{
-		Media: imageStorage, Store: store, Logger: logger, Account: accountService, Errors: errorService, UserID: userID, Systems: systemService, Campaigns: campaignService,
-		Combat: combat.NewService(combatRepo), Characters: characterService, Skills: skillService, InventoryEntries: inventoryEntries,
-		RitualEntries: ritualEntries, AttackEntries: attackEntries, Catalog: catalogService,
-		Bestiary: bestiaryService, Homebrew: homebrewService, Importer: importService, Supplements: supplementService,
-		Encyclopedia: encyclopediaService,
+		Media: imageStorage, Store: store, Logger: logger, Errors: errorService, Systems: systemService, Bestiary: bestiaryService, Auth: auth, Session: auth.Session,
 	}, origins)
 	if err != nil {
 		return err

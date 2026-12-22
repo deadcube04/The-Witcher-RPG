@@ -37,7 +37,7 @@ func (r *Repository) SupplementAccess(ctx context.Context, systemID string, camp
 		if standaloneID != nil || len(ruleIDs) > 0 {
 			return out, apperr.ErrInvalid
 		}
-		if err := r.DB.WithContext(ctx).Table("ordem.campaign_supplement AS cs").Select("cs.supplement_id").Joins("JOIN core.campaign AS c ON c.id=cs.campaign_id").Where("cs.campaign_id=? AND c.owner_user_id=? AND c.rpg_system_id=?", *campaignID, r.UserID, systemID).Scan(&out.ID).Error; err != nil {
+		if err := r.DB.WithContext(ctx).Table("ordem.campaign_supplement AS cs").Select("cs.supplement_id").Joins("JOIN core.campaign AS c ON c.id=cs.campaign_id").Where("cs.campaign_id=? AND (c.owner_user_id=? OR EXISTS(SELECT FROM core.character_sheet sh JOIN core.rpg_character ch ON ch.id=sh.character_id WHERE ch.campaign_id=c.id AND sh.owner_user_id=?)) AND c.rpg_system_id=?", *campaignID, r.UserID, r.UserID, systemID).Scan(&out.ID).Error; err != nil {
 			return out, err
 		}
 		if out.ID == "" {

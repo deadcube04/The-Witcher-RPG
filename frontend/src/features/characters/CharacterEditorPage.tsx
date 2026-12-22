@@ -1,3 +1,4 @@
+import { can } from "@/shared/api/access";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { RpgErrorState, RpgSkeleton } from "@/components/feedback/RemoteState";
@@ -124,7 +125,7 @@ export function CharacterEditorPage() {
 						key={characterId}
 						revision={character.data?.revision}
 						initial={initial}
-						campaigns={campaigns.data}
+						campaigns={can("linked") ? campaigns.data : []}
 						systems={systems.data.filter(
 							(entry) => entry.status === "available",
 						)}

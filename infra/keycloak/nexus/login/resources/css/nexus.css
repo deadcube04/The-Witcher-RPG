@@ -1,0 +1,117 @@
+
+@font-face {
+	font-family: "Geist";
+	src: url("../fonts/geist-regular.woff2") format("woff2");
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "Geist";
+	src: url("../fonts/geist-semibold.woff2") format("woff2");
+	font-weight: 600 700;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "Newsreader";
+	src: url("../fonts/newsreader-regular.ttf") format("truetype");
+	font-weight: 400 500;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "Newsreader";
+	src: url("../fonts/newsreader-semibold.ttf") format("truetype");
+	font-weight: 600 700;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "IBM Plex Mono";
+	src: url("../fonts/ibm-plex-mono-regular.woff2") format("woff2");
+	font-weight: 400 600;
+	font-style: normal;
+	font-display: swap;
+}
+
+/*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
+.flex\! {
+  display: flex !important;
+}
+.min-h-screen\! {
+  min-height: 100vh !important;
+}
+.items-center {
+  align-items: center;
+}
+.justify-center {
+  justify-content: center;
+}
+.bg-\[\#080c0f\]\! {
+  background-color: #080c0f !important;
+}
+.bg-\[linear-gradient\(90deg\,\#080c0ff5\,\#080c0f66\)\,url\(\.\.\/img\/archive\.webp\)\]\! {
+  background-image: linear-gradient(90deg,#080c0ff5,#080c0f66),url(../img/archive.webp) !important;
+}
+.bg-cover\! {
+  background-size: cover !important;
+}
+.bg-center\! {
+  background-position: center !important;
+}
+.\[font-family\:Geist\]\! {
+  font-family: Geist !important;
+}
+.text-\[\#fff6e6\]\! {
+  color: #fff6e6 !important;
+}
+.\[\&_\#kc-header-wrapper\]\:\[font-family\:Newsreader\]\! #kc-header-wrapper {
+  font-family: Newsreader !important;
+}
+.\[\&_\#kc-header-wrapper\]\:text-\[40px\]\! #kc-header-wrapper {
+  font-size: 40px !important;
+}
+.\[\&_\.card-pf\]\:border-\[\#eac287\]\! .card-pf {
+  border-color: #eac287 !important;
+}
+.\[\&_\.card-pf\]\:bg-\[\#0f161a\]\! .card-pf {
+  background-color: #0f161a !important;
+}
+.\[\&_\.card-pf\]\:text-\[\#fff6e6\]\! .card-pf {
+  color: #fff6e6 !important;
+}
+.\[\&_a\]\:text-\[\#eac287\]\! a {
+  color: #eac287 !important;
+}
+.\[\&_h1\]\:\[font-family\:Newsreader\]\! h1 {
+  font-family: Newsreader !important;
+}
+.\[\&_h1\]\:text-\[32px\]\! h1 {
+  font-size: 32px !important;
+}
+.\[\&_input\]\:min-h-\[44px\]\! input {
+  min-height: 44px !important;
+}
+.\[\&_input\]\:rounded-\[6px\]\! input {
+  border-radius: 6px !important;
+}
+.\[\&_input\]\:border-\[\#947b58\]\! input {
+  border-color: #947b58 !important;
+}
+.\[\&_input\]\:text-\[\#18120d\]\! input {
+  color: #18120d !important;
+}
+.\[\&_input\:focus-visible\]\:outline-\[3px_solid_\#eac287\]\! input:focus-visible {
+  outline: 3px solid #eac287 !important;
+}
+.\[\&_input\[type\=submit\]\]\:bg-\[\#eac287\]\! input[type=submit] {
+  background-color: #eac287 !important;
+}
+.\[\&_label\]\:text-\[\#fff6e6\]\! label {
+  color: #fff6e6 !important;
+}

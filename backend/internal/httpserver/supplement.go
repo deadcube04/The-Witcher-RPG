@@ -6,6 +6,7 @@ import (
 
 	"RPG-manager/backend/internal/domain"
 	"RPG-manager/backend/internal/supplements"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -38,12 +39,12 @@ func (a *API) patchCampaignSettings(c *gin.Context) {
 }
 
 func (a *API) registerSupplementAdmin(r *gin.RouterGroup) {
-	r.GET("/:id/issues", a.listSupplementIssues)
-	r.GET("/:id/issues/:issueId/candidates", a.supplementIssueCandidates)
-	r.GET("/:id/issues/:issueId/source", a.supplementIssueSource)
-	r.GET("/:id/targets/:kind/:targetId", a.supplementTargetValue)
-	r.POST("/:id/issues/:issueId/resolve", a.resolveSupplementIssue)
-	r.PUT("/:id/issues/:issueId/target", a.linkSupplementIssue)
+	r.GET("/:id/issues", a.route("admin", (*API).listSupplementIssues))
+	r.GET("/:id/issues/:issueId/candidates", a.route("admin", (*API).supplementIssueCandidates))
+	r.GET("/:id/issues/:issueId/source", a.route("admin", (*API).supplementIssueSource))
+	r.GET("/:id/targets/:kind/:targetId", a.route("admin", (*API).supplementTargetValue))
+	r.POST("/:id/issues/:issueId/resolve", a.route("admin", (*API).resolveSupplementIssue))
+	r.PUT("/:id/issues/:issueId/target", a.route("admin", (*API).linkSupplementIssue))
 }
 
 func (a *API) supplementIssueSource(c *gin.Context) {

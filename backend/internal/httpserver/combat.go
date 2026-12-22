@@ -1,6 +1,7 @@
 package httpserver
 
 import (
+	"RPG-manager/backend/internal/access"
 	"RPG-manager/backend/internal/combat"
 	"context"
 	"time"
@@ -10,7 +11,7 @@ import (
 
 func (a *API) registerCombat(v *gin.RouterGroup) {
 	v.GET("/combats/active", func(c *gin.Context) {
-		s, err := a.combat.Active(c.Request.Context())
+		s, err := a.scoped(c, access.Scope{}).combat.Active(c.Request.Context())
 		a.combatReply(c, 200, gin.H{"scene": s}, err)
 	})
 	group := v.Group("", func(c *gin.Context) {
@@ -36,7 +37,7 @@ func (a *API) registerCombat(v *gin.RouterGroup) {
 		if in.Limit == 0 {
 			in.Limit = 30
 		}
-		out, err := a.combat.List(c.Request.Context(), c.Param("id"), in.Cursor, in.Limit)
+		out, err := a.scoped(c, access.Scope{}).combat.List(c.Request.Context(), c.Param("id"), in.Cursor, in.Limit)
 		a.combatReply(c, 200, out, err)
 	})
 	group.POST("/campaigns/:id/combats", func(c *gin.Context) {
@@ -45,16 +46,16 @@ func (a *API) registerCombat(v *gin.RouterGroup) {
 			writeError(c, 400, "INVALID_REQUEST")
 			return
 		}
-		out, err := a.combat.Start(c.Request.Context(), c.Param("id"), in)
+		out, err := a.scoped(c, access.Scope{}).combat.Start(c.Request.Context(), c.Param("id"), in)
 		a.combatReply(c, 201, out, err)
 	})
 	scenes := group.Group("/combats/:id")
 	scenes.GET("", func(c *gin.Context) {
-		out, err := a.combat.Get(c.Request.Context(), c.Param("id"))
+		out, err := a.scoped(c, access.Scope{}).combat.Get(c.Request.Context(), c.Param("id"))
 		a.combatReply(c, 200, out, err)
 	})
 	scenes.GET("/effects", func(c *gin.Context) {
-		out, err := a.combat.Effects(c.Request.Context(), c.Param("id"))
+		out, err := a.scoped(c, access.Scope{}).combat.Effects(c.Request.Context(), c.Param("id"))
 		a.combatReply(c, 200, out, err)
 	})
 	scenes.GET("/events", func(c *gin.Context) {
@@ -66,7 +67,7 @@ func (a *API) registerCombat(v *gin.RouterGroup) {
 		if f.Limit == 0 {
 			f.Limit = 30
 		}
-		out, err := a.combat.History(c.Request.Context(), c.Param("id"), f)
+		out, err := a.scoped(c, access.Scope{}).combat.History(c.Request.Context(), c.Param("id"), f)
 		a.combatReply(c, 200, out, err)
 	})
 	scenes.POST("/preview", a.combatCommand(true))
@@ -81,11 +82,11 @@ func (a *API) combatCommand(preview bool) gin.HandlerFunc {
 			return
 		}
 		if preview {
-			out, err := a.combat.Preview(c.Request.Context(), c.Param("id"), in)
+			out, err := a.scoped(c, access.Scope{}).combat.Preview(c.Request.Context(), c.Param("id"), in)
 			a.combatReply(c, 200, out, err)
 			return
 		}
-		out, err := a.combat.Execute(c.Request.Context(), c.Param("id"), in)
+		out, err := a.scoped(c, access.Scope{}).combat.Execute(c.Request.Context(), c.Param("id"), in)
 		a.combatReply(c, 200, out, err)
 	}
 }

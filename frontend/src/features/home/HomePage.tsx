@@ -1,3 +1,4 @@
+import { allowed, can } from "@/shared/api/access";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -18,7 +19,8 @@ import { systemArt } from "@/shared/lib/system-art";
 import { readRecentAccess } from "@/shared/lib/recent-access";
 
 export function HomePage() {
-	const combat = useQuery(activeQuery).data?.scene;
+	const combat = useQuery({ ...activeQuery, enabled: can("combat") }).data
+		?.scene;
 	const campaigns = useQuery(queries.campaigns);
 	const characters = useQuery(queries.characters);
 	const preferences = useQuery(queries.preferences);
@@ -67,7 +69,13 @@ export function HomePage() {
 		? systems.data?.find((item) => item.id === last.systemId)
 		: active;
 	const destination =
-		last && recent ? `/${recent.kind}/${last.id}` : "/campaigns/new";
+		last && recent
+			? `/${recent.kind}/${last.id}`
+			: can("campaigns")
+				? "/campaigns/new"
+				: allowed("/characters")
+					? "/characters"
+					: "/settings/profile";
 
 	return (
 		<div className="mx-auto max-w-[1480px] space-y-7">
@@ -99,7 +107,13 @@ export function HomePage() {
 							to={destination}
 							className="mt-2 inline-flex min-h-11 items-center gap-4 rounded-lg bg-(--accent) px-5 font-semibold text-(--on-accent) hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4"
 						>
-							{last ? "Retomar sessão" : "Criar campanha"}
+							{last
+								? "Retomar sessão"
+								: can("campaigns")
+									? "Criar campanha"
+									: allowed("/characters")
+										? "Abrir fichas"
+										: "Abrir perfil"}
 							<PiArrowRightThin aria-hidden="true" className="size-5" />
 						</Link>
 					</div>
@@ -123,16 +137,18 @@ export function HomePage() {
 								["/campaigns/new", "Nova campanha", PiPlusThin],
 								["/characters/new", "Novo personagem", PiPlusThin],
 							] as const
-						).map(([to, label, Icon]) => (
-							<Link
-								key={to}
-								to={to}
-								className="flex min-h-11 items-center justify-between gap-3 text-sm hover:text-(--accent) focus-visible:outline-2"
-							>
-								{label}
-								<Icon aria-hidden="true" className="size-5 text-(--accent)" />
-							</Link>
-						))}
+						)
+							.filter(([to]) => allowed(to))
+							.map(([to, label, Icon]) => (
+								<Link
+									key={to}
+									to={to}
+									className="flex min-h-11 items-center justify-between gap-3 text-sm hover:text-(--accent) focus-visible:outline-2"
+								>
+									{label}
+									<Icon aria-hidden="true" className="size-5 text-(--accent)" />
+								</Link>
+							))}
 					</div>
 					<Link
 						to="/systems"
@@ -143,8 +159,10 @@ export function HomePage() {
 				</ArchivePanel>
 			</div>
 			<div className="grid gap-7 @min-[44rem]:grid-cols-2">
-				<RecentCampaigns items={latestCampaigns} />
-				<RecentCharacters items={latestCharacters} />
+				{can("campaigns") && <RecentCampaigns items={latestCampaigns} />}
+				{allowed("/characters") && (
+					<RecentCharacters items={latestCharacters} />
+				)}
 			</div>
 		</div>
 	);

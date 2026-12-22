@@ -5,12 +5,14 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"runtime/debug"
 	"strings"
 	"time"
 
+	"RPG-manager/backend/internal/access"
 	"RPG-manager/backend/internal/account"
 	"RPG-manager/backend/internal/bestiary"
 	"RPG-manager/backend/internal/campaigns"
@@ -30,6 +32,9 @@ import (
 )
 
 type API struct {
+	auth             *access.Service
+	resources        *access.Repository
+	session          authenticate
 	combat           *combat.Service
 	media            *media.Storage
 	store            *dbscope.Scope
@@ -53,31 +58,19 @@ type API struct {
 }
 
 type Dependencies struct {
-	Combat           *combat.Service
-	Media            *media.Storage
-	Store            *dbscope.Scope
-	Logger           *slog.Logger
-	Account          *account.Service
-	Systems          *systems.Service
-	Campaigns        *campaigns.Service
-	Characters       *characters.Character
-	Skills           *characters.Skills
-	InventoryEntries *characters.InventoryEntries
-	RitualEntries    *characters.RitualEntries
-	AttackEntries    *characters.AttackEntries
-	Bestiary         *bestiary.Service
-	Catalog          *content.Catalog
-	Homebrew         *content.Homebrew
-	Importer         *localimport.Importer
-	Errors           *observability.Service
-	Supplements      *supplements.Service
-	Encyclopedia     *encyclopedia.Service
-	UserID           string
+	Auth     *access.Service
+	Session  authenticate
+	Store    *dbscope.Scope
+	Logger   *slog.Logger
+	Errors   *observability.Service
+	Media    *media.Storage
+	Systems  *systems.Service
+	Bestiary *bestiary.Service
 }
 
 func New(deps Dependencies, origins []string) (http.Handler, error) {
 	store, logger := deps.Store, deps.Logger
-	if logger == nil || deps.Errors == nil {
+	if deps.Session == nil || logger == nil || deps.Errors == nil {
 		return nil, errors.New("logger and error observability service are required")
 	}
 	allow := make(map[string]bool)
@@ -86,8 +79,8 @@ func New(deps Dependencies, origins []string) (http.Handler, error) {
 		if origin == "" {
 			continue
 		}
-		if !strings.HasPrefix(origin, "http://localhost:") && !strings.HasPrefix(origin, "http://127.0.0.1:") {
-			return nil, errors.New("CORS origin must be local HTTP")
+		if !access.ValidOrigin(origin) || strings.Contains(origin, "*") {
+			return nil, errors.New("CORS origin must be HTTPS or loopback HTTP")
 		}
 		allow[origin] = true
 	}
@@ -100,19 +93,23 @@ func New(deps Dependencies, origins []string) (http.Handler, error) {
 	if err := r.SetTrustedProxies(nil); err != nil {
 		return nil, err
 	}
-	r.Use(bodyLimit(1<<20), requestLog(logger, deps.Errors, deps.UserID), gin.CustomRecovery(recoverRequest(logger)), localRequest(allow))
-	r.Use(cors.New(cors.Config{AllowOrigins: keys(allow), AllowMethods: []string{"GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"}, AllowHeaders: []string{"Accept", "Content-Type", "X-Request-ID"}, ExposeHeaders: []string{"X-Request-ID"}, MaxAge: 12 * time.Hour}))
-	a := &API{media: deps.Media, store: store, logger: logger, account: deps.Account, systems: deps.Systems, campaigns: deps.Campaigns, characters: deps.Characters, skills: deps.Skills, inventoryEntries: deps.InventoryEntries, ritualEntries: deps.RitualEntries, attackEntries: deps.AttackEntries, bestiary: deps.Bestiary, catalog: deps.Catalog, homebrew: deps.Homebrew, importer: deps.Importer, errors: deps.Errors, supplements: deps.Supplements, userID: deps.UserID}
-	a.combat = deps.Combat
-	a.encyclopedia = deps.Encyclopedia
-	registerSwagger(r)
-	r.GET("/api/health", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"status": "ok"}) })
+	r.Use(bodyLimit(1<<20), boundary(allow), requestLog(logger, deps.Errors), gin.CustomRecoveryWithWriter(io.Discard, recoverRequest(logger)), localRequest(allow))
+	r.Use(cors.New(cors.Config{AllowOrigins: keys(allow), AllowMethods: []string{"GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"}, AllowCredentials: true, AllowHeaders: []string{"X-Nexus-User", "X-Nexus", "Accept", "Content-Type", "X-Request-ID"}, ExposeHeaders: []string{"X-Request-ID"}, MaxAge: 12 * time.Hour}))
+	a := &API{auth: deps.Auth, session: deps.Session, media: deps.Media, store: store, logger: logger, errors: deps.Errors, systems: deps.Systems, bestiary: deps.Bestiary}
+	if store != nil {
+		a.resources = access.NewRepository(store.DB)
+	}
+	r.GET("/api/health", func(c *gin.Context) { c.JSON(200, gin.H{"status": "ok"}) })
 	r.GET("/api/ready", a.ready)
+	a.authRoutes(r.Group("/api/v1"))
+	r.Use(a.protect)
+	registerSwagger(r.Group("", require("admin")))
 	v1 := r.Group("/api/v1")
+	a.registerAccess(v1)
 	a.register(v1)
-	a.registerCombat(v1)
-	a.registerErrorAdmin(v1.Group("/admin/errors", a.adminRequired))
-	a.registerSupplementAdmin(v1.Group("/admin/supplements", a.adminRequired))
+	a.registerCombat(v1.Group("", require("combat")))
+	a.registerErrorAdmin(v1.Group("/admin/errors", require("admin")))
+	a.registerSupplementAdmin(v1.Group("/admin/supplements", require("admin")))
 	return r, nil
 }
 
@@ -124,7 +121,7 @@ func keys(m map[string]bool) []string {
 	return out
 }
 
-func requestLog(logger *slog.Logger, service *observability.Service, userID string) gin.HandlerFunc {
+func requestLog(logger *slog.Logger, service *observability.Service) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		b := make([]byte, 12)
 		if _, err := rand.Read(b); err != nil {
@@ -158,7 +155,7 @@ func requestLog(logger *slog.Logger, service *observability.Service, userID stri
 		}
 		attrs := []any{"request_id", id, "method", c.Request.Method, "route", route, "status", status, "duration_ms", time.Since(start).Milliseconds()}
 		logger.Log(c.Request.Context(), level, "http request", attrs...)
-		if status < 400 || status == statusClientClosedRequest {
+		if strings.HasPrefix(route, "/api/v1/auth/") || strings.HasPrefix(route, "/api/v1/admin/users") || status == 401 || status < 400 || status == statusClientClosedRequest {
 			return
 		}
 		requestBody, requestBodyErr := captureJSONBytes(bodyCapture.body.Bytes(), bodyCapture.truncated)
@@ -172,7 +169,7 @@ func requestLog(logger *slog.Logger, service *observability.Service, userID stri
 			responseBody = omittedBody(responseBodyErr.Error())
 		}
 		input := observability.OccurrenceInput{
-			RequestID: id, UserID: userID, Method: c.Request.Method, Route: route,
+			RequestID: id, UserID: c.GetString("actor"), Method: c.Request.Method, Route: route,
 			Status: status, ErrorCode: code, FailureKind: failureKind, ErrorMessage: message,
 			PanicStack: panicStack, RequestHeaders: requestHeaders,
 			ResponseHeaders: safeResponseHeaders(c.Writer.Header()), RequestBody: requestBody, ResponseBody: responseBody,
@@ -198,7 +195,7 @@ func recoverRequest(logger *slog.Logger) gin.RecoveryFunc {
 func localRequest(allowed map[string]bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		host := c.Request.Host
-		if !strings.HasPrefix(host, "127.0.0.1:") && !strings.HasPrefix(host, "localhost:") {
+		if !(c.FullPath() == "/api/v1/auth/backchannel-logout" && host == "host.docker.internal:8080") && !strings.HasPrefix(host, "127.0.0.1:") && !strings.HasPrefix(host, "localhost:") {
 			writeError(c, http.StatusBadRequest, "INVALID_REQUEST")
 			c.Abort()
 			return
@@ -232,6 +229,8 @@ func writeError(c *gin.Context, status int, code string) {
 
 func errorMessage(code string) string {
 	switch code {
+	case "UNAUTHENTICATED":
+		return "Entre novamente para continuar."
 	case "INVALID_REQUEST":
 		return "Confira os campos informados."
 	case "USER_NOT_FOUND":

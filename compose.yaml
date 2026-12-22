@@ -1,5 +1,44 @@
 name: rpg-media
 services:
+  keycloak-db:
+    image: postgres:17-alpine
+    profiles: [sso]
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${KC_DB_PASSWORD:-}
+    volumes:
+      - keycloak-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak"]
+      interval: 5s
+      retries: 15
+  keycloak:
+    profiles: [sso]
+    image: quay.io/keycloak/keycloak:26.5.6
+    command: ["start", "--import-realm", "--http-enabled=true"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD:-}
+      KC_HOSTNAME: ${KC_ORIGIN:-http://localhost:8180}
+      KC_BOOTSTRAP_ADMIN_USERNAME: bootstrap
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:-}
+      NEXUS_ORIGIN: ${NEXUS_ORIGIN:-http://localhost:5173}
+      OIDC_SECRET: ${OIDC_SECRET:-}
+      MANAGEMENT_SECRET: ${MANAGEMENT_SECRET:-}
+      BACKCHANNEL_URL: ${BACKCHANNEL_URL:-http://host.docker.internal:8080/api/v1/auth/backchannel-logout}
+    ports: ["127.0.0.1:8180:8080"]
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+    volumes:
+      - ./infra/keycloak/rpg-manager-realm.json:/opt/keycloak/data/import/rpg-manager-realm.json:ro
+      - ./infra/keycloak/nexus/login/theme.properties:/opt/keycloak/themes/nexus/login/theme.properties:ro
+      - ./infra/keycloak/nexus/login/resources/css:/opt/keycloak/themes/nexus/login/resources/css:ro
+      - ./frontend/src/assets/archive/archive-hero.webp:/opt/keycloak/themes/nexus/login/resources/img/archive.webp:ro
+      - ./frontend/src/assets/fonts:/opt/keycloak/themes/nexus/login/resources/fonts:ro
   minio:
     build:
       context: .
@@ -35,4 +74,5 @@ services:
         condition: service_healthy
     restart: "no"
 volumes:
+  keycloak-data:
   minio-data:

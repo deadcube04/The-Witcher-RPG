@@ -45,7 +45,8 @@ export function ProfileForm({ user }: { user: User }) {
 							value={field.state.value}
 							onChange={field.handleChange}
 							onBlur={field.handleBlur}
-							disabled={mutation.isPending}
+							disabled
+							hint="O administrador gerencia o nome de acesso."
 							error={fieldError(field.state.meta.errors)}
 						/>
 					)}
@@ -53,7 +54,13 @@ export function ProfileForm({ user }: { user: User }) {
 			</div>
 			<form.Field name="avatarUrl">
 				{(field) => (
-					<PhotoField purpose="profile" value={field.state.value} onChange={field.handleChange} disabled={mutation.isPending} onBusyChange={setPhotoBusy} />
+					<PhotoField
+						purpose="profile"
+						value={field.state.value}
+						onChange={field.handleChange}
+						disabled={mutation.isPending}
+						onBusyChange={setPhotoBusy}
+					/>
 				)}
 			</form.Field>
 			<MutationFeedback error={mutation.error} success={mutation.isSuccess} />

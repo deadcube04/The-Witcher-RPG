@@ -7,35 +7,19 @@ import (
 	"time"
 
 	"RPG-manager/backend/internal/observability"
+
 	"github.com/gin-gonic/gin"
 )
 
-func (a *API) adminRequired(c *gin.Context) {
-	allowed, err := a.account.IsAdmin(c.Request.Context())
-	if err != nil {
-		requestID, _ := c.Get("request_id")
-		a.logger.Error("admin role lookup failed", "request_id", requestID, "error_type", "database")
-		writeError(c, http.StatusInternalServerError, "INTERNAL_ERROR")
-		c.Abort()
-		return
-	}
-	if !allowed {
-		writeError(c, http.StatusForbidden, "FORBIDDEN")
-		c.Abort()
-		return
-	}
-	c.Next()
-}
-
 func (a *API) registerErrorAdmin(r *gin.RouterGroup) {
-	r.GET("/groups", a.listErrorGroups)
-	r.GET("/occurrences", a.listErrorOccurrences)
-	r.GET("/occurrences/:id", a.getErrorOccurrence)
-	r.PATCH("/groups/:id", a.updateErrorGroup)
-	r.PATCH("/occurrences", a.updateErrorOccurrences)
-	r.DELETE("/occurrences", a.deleteErrorOccurrences)
-	r.GET("/retention", a.getErrorRetention)
-	r.PUT("/retention", a.putErrorRetention)
+	r.GET("/groups", a.route("admin", (*API).listErrorGroups))
+	r.GET("/occurrences", a.route("admin", (*API).listErrorOccurrences))
+	r.GET("/occurrences/:id", a.route("admin", (*API).getErrorOccurrence))
+	r.PATCH("/groups/:id", a.route("admin", (*API).updateErrorGroup))
+	r.PATCH("/occurrences", a.route("admin", (*API).updateErrorOccurrences))
+	r.DELETE("/occurrences", a.route("admin", (*API).deleteErrorOccurrences))
+	r.GET("/retention", a.route("admin", (*API).getErrorRetention))
+	r.PUT("/retention", a.route("admin", (*API).putErrorRetention))
 }
 
 func errorFilter(c *gin.Context) (observability.Filter, bool) {

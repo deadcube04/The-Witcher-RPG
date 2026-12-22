@@ -1,3 +1,4 @@
+import { can } from "@/shared/api/access";
 import { Portrait } from "@/components/media/RpgImage";
 import { Link } from "@tanstack/react-router";
 
@@ -25,12 +26,14 @@ function EmptyRecent({ kind }: { kind: "campaigns" | "characters" }) {
 			<p>
 				{isCampaign ? "Nenhuma campanha criada." : "Nenhum personagem criado."}
 			</p>
-			<Link
-				to={`/${kind}/new`}
-				className="mt-2 inline-flex min-h-11 items-center text-(--accent) underline underline-offset-4"
-			>
-				{isCampaign ? "Criar campanha" : "Criar personagem"}
-			</Link>
+			{(isCampaign || can("sheets")) && (
+				<Link
+					to={`/${kind}/new`}
+					className="mt-2 inline-flex min-h-11 items-center text-(--accent) underline underline-offset-4"
+				>
+					{isCampaign ? "Criar campanha" : "Criar personagem"}
+				</Link>
+			)}
 		</div>
 	);
 }

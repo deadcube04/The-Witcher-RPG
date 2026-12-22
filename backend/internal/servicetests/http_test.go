@@ -1,7 +1,9 @@
 package servicetests
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -9,18 +11,15 @@ import (
 	"strings"
 	"testing"
 
+	"RPG-manager/backend/internal/access"
 	"RPG-manager/backend/internal/account"
+	"RPG-manager/backend/internal/apperr"
 	"RPG-manager/backend/internal/bestiary"
-	"RPG-manager/backend/internal/campaigns"
 	"RPG-manager/backend/internal/characters"
-	"RPG-manager/backend/internal/content"
 	"RPG-manager/backend/internal/dbscope"
 	"RPG-manager/backend/internal/domain"
-	"RPG-manager/backend/internal/encyclopedia"
 	"RPG-manager/backend/internal/httpserver"
-	"RPG-manager/backend/internal/localimport"
 	"RPG-manager/backend/internal/observability"
-	"RPG-manager/backend/internal/supplements"
 	"RPG-manager/backend/internal/systems"
 )
 
@@ -28,13 +27,15 @@ func api(t *testing.T, sc *dbscope.Scope) http.Handler {
 	t.Helper()
 	sys := systems.NewService(systems.NewRepository(sc.DB))
 	handler, err := httpserver.New(httpserver.Dependencies{
-		Store: sc, UserID: sc.UserID, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
-		Account: account.NewService(account.NewRepository(sc.DB, sc.UserID), sys, nil, sc.UserID), Systems: sys,
-		Campaigns: campaigns.NewService(campaigns.NewRepository(sc.DB, sc.UserID), sys), Characters: characters.NewCharacter(sc), Skills: characters.NewSkills(sc),
-		InventoryEntries: characters.NewInventoryEntries(sc), RitualEntries: characters.NewRitualEntries(sc), AttackEntries: characters.NewAttackEntries(sc),
-		Bestiary: bestiary.NewService(bestiary.NewRepository(sc.DB)), Catalog: content.NewCatalog(sc), Homebrew: content.NewHomebrew(sc),
-		Importer: localimport.NewImporter(sc), Errors: observability.NewService(observability.NewGORMRepository(sc.DB)),
-		Supplements: supplements.NewService(sc.DB, sc.UserID), Encyclopedia: encyclopedia.NewService(encyclopedia.NewRepository(sc)),
+		Store: sc, Session: func(ctx context.Context, _ string) (access.Principal, error) {
+			u, err := account.NewRepository(sc.DB, sc.UserID).Profile(ctx)
+			if errors.Is(err, apperr.ErrNotFound) {
+				u.ID = sc.UserID
+				u.Role = "USER"
+				err = nil
+			}
+			return access.Principal{User: access.User{ID: sc.UserID, Role: u.Role}, Permissions: map[string]bool{"basic": true, "sheets": true, "linked": true, "encyclopedia": true, "bestiary": true, "campaigns": true, "homebrew": true, "import": true}}, err
+		}, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Systems: sys, Bestiary: bestiary.NewService(bestiary.NewRepository(sc.DB)), Errors: observability.NewService(observability.NewGORMRepository(sc.DB)),
 	}, []string{"http://localhost:5173"})
 	must(t, err)
 	return handler
@@ -53,6 +54,7 @@ func request(t *testing.T, h http.Handler, method, path string, body any, status
 func rawRequest(t *testing.T, h http.Handler, method, path, body string, status int) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(method, "http://127.0.0.1:8080"+path, strings.NewReader(body))
+	req.Header.Set("X-Nexus", "1")
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Origin", "http://localhost:5173")
 	w := httptest.NewRecorder()

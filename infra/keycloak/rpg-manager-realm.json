@@ -1,0 +1,19 @@
+{
+  "realm":"rpg-manager","enabled":true,"displayName":"Nexus","loginTheme":"nexus","registrationAllowed":false,
+  "resetPasswordAllowed":false,"bruteForceProtected":true,"sslRequired":"external",
+  "loginWithEmailAllowed":false,"editUsernameAllowed":true,
+  "accessTokenLifespan":300,"ssoSessionIdleTimeout":2592000,"ssoSessionMaxLifespan":7776000,
+  "revokeRefreshToken":true,"refreshTokenMaxReuse":0,
+  "internationalizationEnabled":true,"supportedLocales":["pt-BR","en"],"defaultLocale":"pt-BR",
+  "requiredActions":[{"alias":"VERIFY_PROFILE","providerId":"VERIFY_PROFILE","name":"Verify Profile","enabled":false,"defaultAction":false},{"alias":"UPDATE_PASSWORD","providerId":"UPDATE_PASSWORD","name":"Update Password","enabled":true,"defaultAction":false,"priority":10},{"alias":"CONFIGURE_TOTP","providerId":"CONFIGURE_TOTP","name":"Configure OTP","enabled":true,"defaultAction":false,"priority":20}],
+  "clients":[
+    {"clientId":"rpg-manager-api","protocol":"openid-connect","publicClient":false,
+     "secret":"${OIDC_SECRET}","standardFlowEnabled":true,"directAccessGrantsEnabled":false,
+     "implicitFlowEnabled":false,"redirectUris":["${NEXUS_ORIGIN}/api/v1/auth/callback"],
+     "attributes":{"pkce.code.challenge.method":"S256","backchannel.logout.url":"${BACKCHANNEL_URL}","backchannel.logout.session.required":"true"}},
+    {"clientId":"nexus-provision","secret":"${MANAGEMENT_SECRET}","publicClient":false,
+     "standardFlowEnabled":false,"directAccessGrantsEnabled":false,"serviceAccountsEnabled":true}
+  ],
+  "users":[{"username":"service-account-nexus-provision","enabled":true,"serviceAccountClientId":"nexus-provision",
+    "clientRoles":{"realm-management":["manage-users","view-users","query-users"]}}]
+}

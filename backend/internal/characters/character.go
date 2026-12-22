@@ -18,6 +18,7 @@ type ImageValidator interface {
 type Character struct {
 	repo   *Repository
 	images ImageValidator
+	actor  string
 }
 
 func NewCharacterWithJournal(store *dbscope.Scope, images ImageValidator, journal SheetJournal) *Character {
@@ -34,8 +35,12 @@ func NewCharacter(store *dbscope.Scope, images ...ImageValidator) *Character {
 	return &Character{repo: NewRepository(store.DB, store.UserID), images: validator}
 }
 
+func (s *Character) SetActor(id string) { s.actor = id }
 func (s *Character) List(ctx context.Context) ([]domain.Character, error) {
-	ids, err := s.repo.CharacterIDs(ctx)
+	return s.ListAllowed(ctx, true, true)
+}
+func (s *Character) ListAllowed(ctx context.Context, standalone, linked bool) ([]domain.Character, error) {
+	ids, err := s.repo.allowedIDs(ctx, standalone, linked)
 	if err != nil {
 		return nil, err
 	}
@@ -89,6 +94,9 @@ func (s *Character) Update(ctx context.Context, id string, in domain.CharacterIn
 	if in.ExpectedRevision != old.Revision {
 		return domain.Character{}, apperr.ErrConflict
 	}
+	if (old.CampaignID == nil) != (in.CampaignID == nil) || old.CampaignID != nil && *old.CampaignID != *in.CampaignID {
+		return domain.Character{}, ErrInvalid
+	}
 	if in.SystemID != old.SystemID {
 		return domain.Character{}, ErrSystemMismatch
 	}
@@ -107,7 +115,11 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 		if s.images == nil {
 			return ErrInvalid
 		}
-		if err := s.images.ValidateAssociation(ctx, in.ImageURL, s.repo.UserID, "character"); err != nil {
+		actor := s.actor
+		if actor == "" {
+			actor = s.repo.UserID
+		}
+		if err := s.images.ValidateAssociation(ctx, in.ImageURL, actor, "character"); err != nil {
 			return err
 		}
 	}
@@ -129,12 +141,14 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 		return ErrInvalid
 	}
 	if in.CampaignID != nil {
-		ok, err := s.repo.CampaignMatches(ctx, *in.CampaignID, in.SystemID)
-		if err != nil {
-			return err
-		}
-		if !ok {
-			return ErrSystemMismatch
+		if old == nil {
+			ok, err := s.repo.CampaignMatches(ctx, *in.CampaignID, in.SystemID)
+			if err != nil {
+				return err
+			}
+			if !ok {
+				return ErrSystemMismatch
+			}
 		}
 		allowed, err := s.repo.CampaignAllows(ctx, *in.CampaignID, d.ClassID, d.OriginID)
 		if err != nil {

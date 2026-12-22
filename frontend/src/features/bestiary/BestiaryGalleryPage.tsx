@@ -1,3 +1,4 @@
+import { storageKeyFor } from "@/shared/api/access";
 import { useEffect, useRef } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
@@ -63,7 +64,7 @@ function BestiaryGalleryContent() {
 		if (previousFilterSignature.current === filterSignature) return;
 		previousFilterSignature.current = filterSignature;
 		sessionStorage.removeItem(
-			`nexus:bestiary:scroll:${window.location.search}`,
+			storageKeyFor(`nexus:bestiary:scroll:${window.location.search}`),
 		);
 		const scrollContainer = document.querySelector<HTMLElement>("[data-theme]");
 		if (scrollContainer) scrollContainer.scrollTop = 0;
@@ -82,7 +83,7 @@ function BestiaryGalleryContent() {
 	}, [hasNextPage, isFetchingNextPage, fetchNextPage, rangeValid]);
 	useEffect(() => {
 		if (restored.current || list.isPending || !list.data) return;
-		const savedPosition = sessionStorage.getItem(restoreKey);
+		const savedPosition = sessionStorage.getItem(storageKeyFor(restoreKey));
 		if (savedPosition === null) return;
 		const position = Number(savedPosition);
 		if (!Number.isFinite(position)) return;

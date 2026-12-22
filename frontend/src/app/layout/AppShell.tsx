@@ -30,6 +30,8 @@ const pageContext = [
 	[/^\/bestiary/, ["NEXUS", "Bestiário"]],
 	[/^\/systems/, ["NEXUS", "Universos"]],
 	[/^\/settings/, ["NEXUS", "Preferências"]],
+	[/^\/admin\/users/, ["Administração", "Usuários"]],
+	[/^\/admin\/permissions/, ["Administração", "Permissões"]],
 	[/^\/admin\/errors/, ["Administração", "Erros da aplicação"]],
 	[/^\/admin\/supplements/, ["Administração", "Pendências do suplemento"]],
 	[/^\/admin/, ["Administração", "Painel"]],
@@ -173,7 +175,11 @@ export function AppShell() {
 								</p>
 							)}
 							<AnimatedPage
-								key={pathname.startsWith("/encyclopedia/classes") ? "classes" : pathname}
+								key={
+									pathname.startsWith("/encyclopedia/classes")
+										? "classes"
+										: pathname
+								}
 								duration={theme.duration}
 								offset={theme.offset}
 							>

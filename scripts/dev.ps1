@@ -11,7 +11,7 @@ New-Item -ItemType Directory -Force -Path $runtime | Out-Null
 $stdinPath = Join-Path $runtime 'stdin'
 # Exclusive file handle prevents concurrent up/down operations.
 $lock = [System.IO.File]::Open((Join-Path $runtime 'lock'), 'OpenOrCreate', 'ReadWrite', 'None')
-$composeArgs = @('compose', '--project-name', 'rpg-dev', '--env-file', "$root/backend/.env", '-f', "$root/compose.yaml")
+$composeArgs = @('compose', '--project-name', 'rpg-dev', '--profile', 'sso', '--env-file', "$root/backend/.env", '-f', "$root/compose.yaml")
 
 function Save-State {
     $state | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $statePath -Encoding UTF8
@@ -57,7 +57,7 @@ try {
         $state = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
         if ($Action -eq 'up') { throw 'Existe uma execucao registrada. Execute just down antes de just up.' }
         Stop-Stack
-        Write-Host 'Backend, frontend e MinIO encerrados. Containers e dados do MinIO preservados.'
+        Write-Host 'Backend, frontend, Keycloak e MinIO encerrados. Containers e dados do MinIO preservados.'
         return
     }
     if ($Action -eq 'down') {
@@ -92,12 +92,13 @@ try {
         # Compose builds missing images on first use; rebuild existing ones only on request.
         $buildArgs = @()
         if ($Rebuild) { $buildArgs = @('--build') }
-        & docker @composeArgs up -d @buildArgs --wait minio
+        & docker @composeArgs up -d @buildArgs --wait minio keycloak
         if ($LASTEXITCODE -ne 0) { throw 'Falha ao iniciar MinIO.' }
-        & docker @composeArgs run --no-deps @buildArgs --rm media-init
+        Push-Location "$root/backend"
+        try { & go run ./cmd/media-init } finally { Pop-Location }
         if ($LASTEXITCODE -ne 0) { throw 'Falha ao preparar o bucket do MinIO.' }
         $backend = Start-ServiceProcess 'backend' "$runtime/backend.exe" @() "$root/backend"
-        $frontend = Start-ServiceProcess 'frontend' (Get-Command bun).Source @('run', 'dev', '--host', '127.0.0.1', '--port', '5173', '--strictPort') "$root/frontend"
+        $frontend = Start-ServiceProcess 'frontend' (Get-Command bun).Source @('run', 'dev', '--host', 'localhost', '--port', '5173', '--strictPort') "$root/frontend"
         Start-Sleep -Seconds 3
         $backend.Refresh()
         $frontend.Refresh()
@@ -106,8 +107,8 @@ try {
         $backendUrl = "http://$($backendListener.LocalAddress):$($backendListener.LocalPort)"
         Write-Host 'Servicos iniciados:'
         Write-Host "  Backend:  $backendUrl"
-        Write-Host "  Swagger:  $backendUrl/swagger/"
-        Write-Host '  Frontend: http://127.0.0.1:5173'
+        Write-Host "  Keycloak: http://localhost:8180"
+        Write-Host '  Frontend: http://localhost:5173'
         Write-Host '  MinIO:    http://127.0.0.1:19001 (console; API S3 na porta 19000)'
         Write-Host "Logs: $runtime. Para encerrar: just down"
     } catch {

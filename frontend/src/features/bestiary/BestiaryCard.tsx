@@ -1,3 +1,4 @@
+import { storageKeyFor } from "@/shared/api/access";
 import { motion, useReducedMotion } from "motion/react";
 import { Link } from "@tanstack/react-router";
 import { PiArrowUpRightThin } from "react-icons/pi";
@@ -43,7 +44,7 @@ export function BestiaryCard({
 					document.querySelector<HTMLElement>("[data-theme]");
 				if (scrollContainer)
 					sessionStorage.setItem(
-						`nexus:bestiary:scroll:${window.location.search}`,
+						storageKeyFor(`nexus:bestiary:scroll:${window.location.search}`),
 						String(scrollContainer.scrollTop),
 					);
 			}}

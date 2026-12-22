@@ -16,8 +16,8 @@ import (
 
 func tableListener(api http.Handler) (*http.Server, net.Listener, *os.Root, error) {
 	addr, err := netip.ParseAddrPort(os.Getenv("TABLE_ADDR"))
-	pass := os.Getenv("TABLE_PASSWORD")
-	if err != nil || !addr.Addr().IsPrivate() || addr.Port() == 0 || len(pass) < 20 {
+
+	if err != nil || !addr.Addr().IsPrivate() || addr.Port() == 0 {
 		return nil, nil, nil, errors.New("invalid table configuration")
 	}
 	cert, err := tls.LoadX509KeyPair(os.Getenv("TABLE_CERT"), os.Getenv("TABLE_KEY"))
@@ -38,7 +38,7 @@ func tableListener(api http.Handler) (*http.Server, net.Listener, *os.Root, erro
 	if err != nil {
 		return nil, nil, nil, errors.Join(err, root.Close())
 	}
-	server := &http.Server{Addr: addr.String(), Handler: httpserver.TableHandler(api, root.FS(), addr.String(), pass),
+	server := &http.Server{Addr: addr.String(), Handler: httpserver.TableHandler(api, root.FS(), addr.String()),
 		TLSConfig:         &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12},
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 1 << 20}
 	return server, ln, root, nil
@@ -50,7 +50,7 @@ func serve(ctx context.Context, local *http.Server, logger *slog.Logger) (result
 	if os.Getenv("TABLE_ENABLED") == "true" {
 		table, listener, root, err := tableListener(local.Handler)
 		if err != nil {
-			logger.Error("table disabled: check private address, certificate, credential and frontend build", "error_type", fmt.Sprintf("%T", err))
+			logger.Error("table disabled: check private address, certificate and frontend build", "error_type", fmt.Sprintf("%T", err))
 		} else {
 			defer func() { result = errors.Join(result, root.Close()) }()
 			table.BaseContext = local.BaseContext

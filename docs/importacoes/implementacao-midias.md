@@ -12,31 +12,15 @@ Os Jacarés paranormais do Bioparque foram mantidos separados do Jacaré comum p
 - Manifesto de trabalho: local/bestiary-import/manifest.json.
 - HTML de origem: local/bestiary-import/sources/ e index.html.
 
-## Configuração
+## Configuração atual
 
-As variáveis estão descritas em backend/.env.example e frontend/.env.example. As credenciais reais ficam no backend/.env ignorado pelo Git; nunca use VITE_* para segredos. Configure DATABASE_URL, LOCAL_USER_ID e as variáveis S3. S3_PUBLIC_URL inclui o bucket; VITE_MEDIA_PUBLIC_URL deve apontar para a mesma URL pública. A configuração local usa http://127.0.0.1:9000/rpg-media.
-
-Na raiz do repositório, com Docker Desktop ativo:
-
-~~~powershell
-docker compose --env-file backend/.env up -d --build
-~~~
-
-Nesta máquina, a rede exige certificados públicos de confiança já existentes no Windows. Eles foram exportados para local/build-ca.pem, ignorado pelo Git. O overlay local passa esse arquivo como segredo de build, sem desabilitar TLS:
-
-~~~powershell
-docker compose --env-file backend/.env -f compose.yaml -f local/build-ca.compose.yaml up -d --build
-~~~
-
-O serviço media-init termina com código zero após criar o bucket e conceder apenas GetObject anônimo. Listagem e escrita requerem credenciais. As portas 9000 e 9001 estão vinculadas a 127.0.0.1; o console está em http://127.0.0.1:9001. Os dados persistem no volume rpg-media_minio-data. Não remova o volume para reiniciar serviços.
-
-A imagem é compilada do [código oficial do MinIO](https://github.com/minio/minio), revisão fixa 7aac2a2c5b7c882e68c1ce017d8256be2feea27f. O backend usa AWS SDK for Go v2 com endpoint e endereçamento por caminho. Para iniciar a aplicação, execute go run ./cmd/api dentro de backend e bun run dev dentro de frontend. A API desta execução foi iniciada com local/media-api.exe, com logs em local/media-api.log e local/media-api.err.
+Siga a [configuração do Nexus](../backend/local-setup.md). O projeto Compose `rpg-dev` usa o volume `rpg-dev_minio-data` e as portas locais 19000 e 19001. O comando `just up` provisiona o bucket privado e remove a política anônima. A API entrega os objetos por `/api/v1/media/images/` após validar a sessão e as permissões. O frontend entende também as referências antigas da porta 9000.
 
 ## Fotos de perfil e personagem
 
 Escolher foto abre recorte quadrado com arraste e controles numéricos de posição e zoom acessíveis por teclado. O recorte é exportado como PNG de no máximo 1024 × 1024. JPEG, PNG e WebP estáticos são aceitos até 10 MiB e 25 megapixels. Cancelar ou falhar no envio conserva a foto anterior. Remover limpa a associação; o objeto imutável permanece no armazenamento.
 
-POST /api/v1/media/images recebe multipart com file e purpose (profile ou character), valida conteúdo real e retorna imageUrl somente após gravar no MinIO. O perfil salva avatarUrl; personagens salvam imageUrl, inclusive pelo autosave existente. A associação valida o usuário local, a finalidade e a existência do objeto. O JSON conserva limite de 1 MiB; multipart tem limite próprio e não é registrado como corpo nos logs. URLs são permanentes, sem assinatura expiráveis. A interface mantém HTTPS e permite HTTP apenas na origem/caminho local configurados.
+POST /api/v1/media/images recebe multipart com file e purpose (profile ou character), valida conteúdo real e retorna imageUrl somente após gravar no MinIO. O perfil salva avatarUrl; personagens salvam imageUrl, inclusive pelo autosave existente. A associação valida o usuário autenticado, a finalidade e a existência do objeto. O JSON conserva limite de 1 MiB; multipart tem limite próprio e não é registrado como corpo nos logs. URLs são permanentes, sem assinatura expiráveis. A interface mantém HTTPS e permite HTTP apenas na origem/caminho local configurados.
 
 ## Repetir coleta, revisão e aplicação
 

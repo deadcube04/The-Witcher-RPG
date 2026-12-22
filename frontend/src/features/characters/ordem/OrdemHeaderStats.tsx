@@ -45,7 +45,7 @@ export function OrdemHeaderStats({
 
 	return (
 		<section aria-label="Resumo da ficha" className="min-w-0">
-			<dl className="grid grid-cols-2 gap-2 @min-[38rem]:@max-[56rem]:grid-cols-5 @min-[70rem]:grid-cols-3">
+			<dl className="grid grid-cols-2 gap-2 @min-[38rem]:@max-[56rem]:grid-cols-[0.65fr_1fr_1fr_1fr_1.35fr] @max-[38rem]:[&>div:last-child]:col-span-2 @min-[70rem]:grid-cols-3">
 				{stats.map(([label, text]) => (
 					<div
 						key={label}

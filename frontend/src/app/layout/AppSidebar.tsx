@@ -1,3 +1,4 @@
+import { allowed } from "@/shared/api/access";
 import { Portrait } from "@/components/media/RpgImage";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
@@ -115,14 +116,16 @@ export function AppSidebar({
 					<NexusBrand compact={collapsed} />
 				</Link>
 				<nav className="mt-3 min-h-0 flex-1 space-y-1 overflow-y-auto">
-					{navigation.map((item) => (
-						<NavigationLink
-							key={item.to}
-							{...item}
-							collapsed={collapsed}
-							currentPath={currentPath}
-						/>
-					))}
+					{navigation
+						.filter((item) => allowed(item.to))
+						.map((item) => (
+							<NavigationLink
+								key={item.to}
+								{...item}
+								collapsed={collapsed}
+								currentPath={currentPath}
+							/>
+						))}
 				</nav>
 				<div className="space-y-2 border-t border-(--edge)/60 pt-3">
 					{!collapsed && (
@@ -158,20 +161,22 @@ export function AppSidebar({
 				aria-label="Navegação principal"
 				className="fixed inset-x-0 bottom-0 pb-[env(safe-area-inset-bottom)] z-40 grid grid-cols-12 border-t border-(--edge) bg-(--surface) px-1 pt-1 md:hidden"
 			>
-				{navigation.map(({ to, label, Icon }) => (
-					<Link
-						key={to}
-						to={to}
-						aria-label={label}
-						aria-current={
-							isNavigationItemActive(to, currentPath) ? "page" : undefined
-						}
-						className={`grid min-h-11 place-items-center rounded-lg py-1 text-[11px] focus-visible:outline-2 ${to === "/encyclopedia" || to === "/bestiary" || to === "/settings" ? "col-span-4" : "col-span-3"} ${isNavigationItemActive(to, currentPath) ? "bg-(--accent) text-(--on-accent)" : "text-(--muted)"}`}
-					>
-						<Icon aria-hidden="true" className="size-5" />
-						<span>{label}</span>
-					</Link>
-				))}
+				{navigation
+					.filter((item) => allowed(item.to))
+					.map(({ to, label, Icon }) => (
+						<Link
+							key={to}
+							to={to}
+							aria-label={label}
+							aria-current={
+								isNavigationItemActive(to, currentPath) ? "page" : undefined
+							}
+							className={`grid min-h-11 place-items-center rounded-lg py-1 text-[11px] focus-visible:outline-2 ${to === "/encyclopedia" || to === "/bestiary" || to === "/settings" ? "col-span-4" : "col-span-3"} ${isNavigationItemActive(to, currentPath) ? "bg-(--accent) text-(--on-accent)" : "text-(--muted)"}`}
+						>
+							<Icon aria-hidden="true" className="size-5" />
+							<span>{label}</span>
+						</Link>
+					))}
 			</nav>
 		</>
 	);

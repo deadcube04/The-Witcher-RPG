@@ -1,3 +1,4 @@
+import { can } from "@/shared/api/access";
 import { useState } from "react";
 import type { IconType } from "react-icons";
 import {
@@ -35,6 +36,7 @@ const kindDetails: Record<InventoryKind, { label: string; icon: IconType }> = {
 };
 
 export function InventoryCard({
+	characterId,
 	item,
 	expanded,
 	pending,
@@ -45,6 +47,7 @@ export function InventoryCard({
 	onEditDefinition,
 	onRoll,
 }: {
+	characterId: string;
 	item: CharacterInventoryItem;
 	expanded: boolean;
 	pending: boolean;
@@ -59,7 +62,8 @@ export function InventoryCard({
 	const definition = item.definition;
 	const details = kindDetails[definition.kind];
 	const Icon = details.icon;
-	const category = item.effectiveCategory === null ? "—" : String(item.effectiveCategory);
+	const category =
+		item.effectiveCategory === null ? "—" : String(item.effectiveCategory);
 	return (
 		<RpgExpandableCard
 			id={`inventory-${item.entry.id}`}
@@ -75,7 +79,13 @@ export function InventoryCard({
 					<RpgStatChip label="Quantidade" value={String(item.entry.quantity)} />
 					<RpgStatChip
 						label="Espaços"
-						value={definition.exactSpaces !== null ? String(definition.exactSpaces * item.entry.quantity) : definition.spaces === null ? "Não cadastrado" : String(definition.spaces * item.entry.quantity)}
+						value={
+							definition.exactSpaces !== null
+								? String(definition.exactSpaces * item.entry.quantity)
+								: definition.spaces === null
+									? "Não cadastrado"
+									: String(definition.spaces * item.entry.quantity)
+						}
 					/>
 					<div className="hidden sm:block">
 						<RpgStatChip
@@ -89,14 +99,34 @@ export function InventoryCard({
 			<p className="text-sm leading-6 opacity-75">
 				{definition.description || "Sem descrição."}
 			</p>
-			{definition.supplementId && <div className="grid gap-2 rounded-xl border border-(--accent)/25 bg-(--panel) p-4 text-xs leading-5 sm:grid-cols-2"><p>Sobrevivendo ao Horror · página {definition.sourcePage ?? "—"}</p>{definition.printedCategory && <p>Categoria impressa: {definition.printedCategory}</p>}{definition.ammunitionCapacity && <p>Capacidade: {definition.ammunitionCapacity}</p>}{definition.variantGroup && <p>Variante: {definition.variantGroup}</p>}{definition.itemGroup && <p>Grupo: {definition.itemGroup}</p>}{definition.specialRule && <p className="whitespace-pre-wrap sm:col-span-2">{definition.specialRule}</p>}</div>}
+			{definition.supplementId && (
+				<div className="grid gap-2 rounded-xl border border-(--accent)/25 bg-(--panel) p-4 text-xs leading-5 sm:grid-cols-2">
+					<p>Sobrevivendo ao Horror · página {definition.sourcePage ?? "—"}</p>
+					{definition.printedCategory && (
+						<p>Categoria impressa: {definition.printedCategory}</p>
+					)}
+					{definition.ammunitionCapacity && (
+						<p>Capacidade: {definition.ammunitionCapacity}</p>
+					)}
+					{definition.variantGroup && (
+						<p>Variante: {definition.variantGroup}</p>
+					)}
+					{definition.itemGroup && <p>Grupo: {definition.itemGroup}</p>}
+					{definition.specialRule && (
+						<p className="whitespace-pre-wrap sm:col-span-2">
+							{definition.specialRule}
+						</p>
+					)}
+				</div>
+			)}
 			{definition.kind === "weapon" ? (
 				<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
 					<RpgStatChip
 						label="Dano"
 						value={definition.damageExpression ?? "Não cadastrado"}
 						onActivate={
-							definition.damageExpression && parseDiceExpression(definition.damageExpression)
+							definition.damageExpression &&
+							parseDiceExpression(definition.damageExpression)
 								? () =>
 										onRoll(
 											`Dano · ${definition.name}`,
@@ -107,13 +137,17 @@ export function InventoryCard({
 					/>
 					<RpgStatChip
 						label="Crítico"
-						value={definition.criticalThreshold && definition.criticalMultiplier ? `${definition.criticalThreshold}/x${definition.criticalMultiplier}` : "Não cadastrado"}
+						value={
+							definition.criticalThreshold && definition.criticalMultiplier
+								? `${definition.criticalThreshold}/x${definition.criticalMultiplier}`
+								: "Não cadastrado"
+						}
 					/>
 					<RpgStatChip label="Alcance" value={definition.rangeText || "—"} />
 					<RpgStatChip label="Tipo" value={definition.damageType || "—"} />
 				</div>
 			) : null}
-			<ItemModifications characterId={item.entry.characterId} entryId={item.entry.id} />
+			<ItemModifications characterId={characterId} entryId={item.entry.id} />
 			<div className="flex flex-wrap items-center gap-3">
 				<RpgButton
 					secondary
@@ -159,11 +193,13 @@ export function InventoryCard({
 						{item.linkedAttackCount > 0 ? "Ataque vinculado" : "Criar ataque"}
 					</RpgButton>
 				) : null}
-				<RpgButton secondary disabled={pending} onClick={onEditDefinition}>
-					{definition.source.kind === "official"
-						? "Duplicar como homebrew"
-						: "Editar homebrew"}
-				</RpgButton>
+				{can("homebrew") && (
+					<RpgButton secondary disabled={pending} onClick={onEditDefinition}>
+						{definition.source.kind === "official"
+							? "Duplicar como homebrew"
+							: "Editar homebrew"}
+					</RpgButton>
+				)}
 				<RpgButton danger disabled={pending} onClick={onRemove}>
 					Remover da ficha
 				</RpgButton>

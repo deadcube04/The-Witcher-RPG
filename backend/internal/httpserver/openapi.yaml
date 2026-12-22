@@ -2,12 +2,323 @@ openapi: 3.1.0
 info:
   title: Nexus RPG — API local
   version: 1.0.0
-  description: As operações usam o perfil local configurado no backend. As rotas /admin exigem o papel ADMIN. O botão
+  description: As operações usam o SSO do Keycloak e cookie de sessão. Escritas exigem Origin e X-Nexus igual a 1. As rotas /admin exigem o papel ADMIN. O botão
     Try it out envia requisições reais, inclusive alterações e exclusões. Os corpos JSON aceitam até 1 MiB e rejeitam
     campos desconhecidos. Cada resposta inclui X-Request-ID.
 servers:
   - {url: /, description: Backend local}
 paths:
+  /api/v1/admin/features:
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/admin/permissions:
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/admin/permissions/USER:
+    put:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/admin/users:
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+    post:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/admin/users/{id}:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+    patch:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/admin/users/{id}/character-sheets:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/admin/users/{id}/character-sheets/{characterId}:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/admin/users/{id}/character-sheets/{characterId}/attacks:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/admin/users/{id}/character-sheets/{characterId}/inventory:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/admin/users/{id}/character-sheets/{characterId}/inventory/{entryId}/modifications:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+      - {in: path, name: entryId, required: true, schema: {type: string}}
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/admin/users/{id}/character-sheets/{characterId}/powers:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/admin/users/{id}/character-sheets/{characterId}/rituals:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/admin/users/{id}/character-sheets/{characterId}/skills:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/admin/users/{id}/character-sheets/{characterId}/supplement-reference:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/admin/users/{id}/reset-credential:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+    post:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/admin/users/{id}/revoke-sessions:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+    post:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/auth/backchannel-logout:
+    post:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/auth/callback:
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/auth/login:
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/auth/logout:
+    post:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/auth/session:
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/campaigns/{id}/character-sheets:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/campaigns/{id}/character-sheets/{characterId}:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+    patch:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/campaigns/{id}/character-sheets/{characterId}/attacks:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+    post:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/campaigns/{id}/character-sheets/{characterId}/attacks/from-inventory:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+    post:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/campaigns/{id}/character-sheets/{characterId}/attacks/{entryId}:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+      - {in: path, name: entryId, required: true, schema: {type: string}}
+    patch:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+    delete:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/campaigns/{id}/character-sheets/{characterId}/inventory:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+    post:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/campaigns/{id}/character-sheets/{characterId}/inventory/{entryId}:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+      - {in: path, name: entryId, required: true, schema: {type: string}}
+    patch:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+    delete:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/campaigns/{id}/character-sheets/{characterId}/inventory/{entryId}/modifications:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+      - {in: path, name: entryId, required: true, schema: {type: string}}
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/campaigns/{id}/character-sheets/{characterId}/inventory/{entryId}/modifications/{modificationId}:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+      - {in: path, name: entryId, required: true, schema: {type: string}}
+      - {in: path, name: modificationId, required: true, schema: {type: string}}
+    put:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/campaigns/{id}/character-sheets/{characterId}/powers:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/campaigns/{id}/character-sheets/{characterId}/powers/{powerId}:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+      - {in: path, name: powerId, required: true, schema: {type: string}}
+    put:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/campaigns/{id}/character-sheets/{characterId}/rituals:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+    post:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/campaigns/{id}/character-sheets/{characterId}/rituals/{entryId}:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+      - {in: path, name: entryId, required: true, schema: {type: string}}
+    patch:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+    delete:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/campaigns/{id}/character-sheets/{characterId}/skills:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+    put:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/campaigns/{id}/character-sheets/{characterId}/supplement-reference:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
+  /api/v1/media/images/{key}:
+    parameters:
+      - {in: path, name: key, required: true, schema: {type: string}}
+    get:
+      responses:
+        "2XX": {description: Operação concluída}
+        "403": {description: Acesso negado}
 
   /api/health:
     get:

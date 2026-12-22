@@ -1,3 +1,4 @@
+import { current } from "@/shared/api/session";
 import type { ZodType } from "zod";
 import { apiErrorSchema, type ErrorCode } from "@/shared/contracts/api-error";
 
@@ -28,13 +29,7 @@ export class ApiError extends Error {
 	}
 }
 export function apiURL(path: string) {
-	const origin = window.location.origin;
-	return new URL(
-		"/api/v1" + path,
-		window.location.protocol === "https:"
-			? origin
-			: import.meta.env.VITE_API_BASE_URL || origin,
-	);
+	return new URL("/api/v1" + path, window.location.origin);
 }
 export async function request<T>(
 	path: string,
@@ -43,7 +38,10 @@ export async function request<T>(
 ): Promise<T> {
 	const response = await fetch(apiURL(path), {
 		...init,
+		credentials: "same-origin",
 		headers: {
+			"X-Nexus": "1",
+			"X-Nexus-User": current()?.id ?? "",
 			Accept: "application/json",
 			...(init.body && !(init.body instanceof FormData)
 				? { "Content-Type": "application/json" }
@@ -51,6 +49,9 @@ export async function request<T>(
 			...init.headers,
 		},
 	});
+	if (response.status === 401) window.location.replace("/login?error=expired");
+	if (response.status === 403 && location.pathname !== "/403")
+		window.location.replace("/403");
 	const payload: unknown =
 		response.status === 204
 			? undefined

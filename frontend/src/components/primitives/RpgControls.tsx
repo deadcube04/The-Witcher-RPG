@@ -64,7 +64,13 @@ type FieldProps = {
 	hint?: string;
 	children: (id: string) => ReactNode;
 };
-export function RpgField({ label, labelAccessory, error, hint, children }: FieldProps) {
+export function RpgField({
+	label,
+	labelAccessory,
+	error,
+	hint,
+	children,
+}: FieldProps) {
 	const id = useId();
 	return (
 		<div className="min-w-0 space-y-2">
@@ -108,14 +114,20 @@ export function RpgInput({
 	hint,
 	appearance,
 }: InputProps) {
-	const inputClasses = appearance === "paper-title"
-		? "rounded-none! border-x-0! border-t-0! border-b-(--ink)! bg-transparent! px-0! font-serif! text-xl! font-bold! focus-visible:outline-2!"
-		: appearance === "paper"
-			? "rounded-none!"
-			: "rounded-lg!";
+	const inputClasses =
+		appearance === "paper-title"
+			? "rounded-none! border-x-0! border-t-0! border-b-(--ink)! bg-transparent! px-0! font-serif! text-xl! font-bold! focus-visible:outline-2!"
+			: appearance === "paper"
+				? "rounded-none!"
+				: "rounded-lg!";
 
 	return (
-	<RpgField label={label} labelAccessory={labelAccessory} error={error} hint={hint}>
+		<RpgField
+			label={label}
+			labelAccessory={labelAccessory}
+			error={error}
+			hint={hint}
+		>
 			{(id) =>
 				multiline ? (
 					<Input.TextArea
@@ -383,11 +395,13 @@ export function RpgAttributeNumber({
 
 export function RpgCheckbox({
 	label,
+	compact,
 	checked,
 	onChange,
 	disabled,
 }: {
 	label: string;
+	compact?: boolean;
 	checked: boolean;
 	onChange: (checked: boolean) => void;
 	disabled?: boolean;
@@ -397,9 +411,11 @@ export function RpgCheckbox({
 			checked={checked}
 			disabled={disabled}
 			onChange={(event) => onChange(event.target.checked)}
-			className="text-(--ink)!"
+			className={
+				compact ? "min-h-11! min-w-11! justify-center!" : "text-(--ink)!"
+			}
 		>
-			{label}
+			{compact ? <span className="sr-only">{label}</span> : label}
 		</Checkbox>
 	);
 }

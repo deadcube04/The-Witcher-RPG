@@ -1,3 +1,4 @@
+import { can } from "@/shared/api/access";
 import { useState } from "react";
 import { PiSwordThin } from "react-icons/pi";
 import { RpgExpandableCard } from "@/components/data-display/RpgExpandableCard";
@@ -41,15 +42,22 @@ export function AttackCard({
 				<div className="grid grid-cols-3 gap-2">
 					<RpgStatChip
 						label="Ataque"
-						value={attack.test ? `${attack.test.diceCount}d20 · ${attack.test.keep === "highest" ? "maior" : "menor"} ${attack.test.bonus >= 0 ? "+" : ""}${attack.test.bonus}` : definition.testExpression ?? "Não cadastrado"}
+						value={
+							attack.test
+								? `${attack.test.diceCount}d20 · ${attack.test.keep === "highest" ? "maior" : "menor"} ${attack.test.bonus >= 0 ? "+" : ""}${attack.test.bonus}`
+								: (definition.testExpression ?? "Não cadastrado")
+						}
 						onActivate={
-							attack.test ? onTestRoll : definition.testExpression && parseDiceExpression(definition.testExpression)
-								? () =>
-										onRoll(
-											`Ataque · ${definition.name}`,
-											definition.testExpression ?? "",
-										)
-								: undefined
+							attack.test
+								? onTestRoll
+								: definition.testExpression &&
+										parseDiceExpression(definition.testExpression)
+									? () =>
+											onRoll(
+												`Ataque · ${definition.name}`,
+												definition.testExpression ?? "",
+											)
+									: undefined
 						}
 					/>
 					<RpgStatChip
@@ -67,7 +75,11 @@ export function AttackCard({
 					/>
 					<RpgStatChip
 						label="Crítico"
-						value={definition.criticalThreshold && definition.criticalMultiplier ? `${definition.criticalThreshold}/x${definition.criticalMultiplier}` : "Não cadastrado"}
+						value={
+							definition.criticalThreshold && definition.criticalMultiplier
+								? `${definition.criticalThreshold}/x${definition.criticalMultiplier}`
+								: "Não cadastrado"
+						}
 					/>
 				</div>
 			}
@@ -109,11 +121,13 @@ export function AttackCard({
 				disabled={pending}
 			/>
 			<div className="flex flex-wrap gap-3 border-t border-(--edge) pt-4">
-				<RpgButton secondary disabled={pending} onClick={onEditDefinition}>
-					{definition.source.kind === "official"
-						? "Duplicar como homebrew"
-						: "Editar homebrew"}
-				</RpgButton>
+				{can("homebrew") && (
+					<RpgButton secondary disabled={pending} onClick={onEditDefinition}>
+						{definition.source.kind === "official"
+							? "Duplicar como homebrew"
+							: "Editar homebrew"}
+					</RpgButton>
+				)}
 				<RpgButton danger disabled={pending} onClick={onRemove}>
 					Remover da ficha
 				</RpgButton>

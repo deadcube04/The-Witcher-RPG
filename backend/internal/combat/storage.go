@@ -39,7 +39,10 @@ func (r *Repository) saveSheet(ctx context.Context, p *Participant, old map[stri
 	if !changed {
 		return false, nil
 	}
-	err := once(db.Exec("UPDATE core.character_sheet SET revision=revision+1 WHERE character_id=? AND owner_user_id=? AND revision=?", p.ReferenceID, r.owner, p.Revision))
+	err := once(db.Exec("UPDATE core.character_sheet SET revision=revision+1 WHERE character_id=? AND EXISTS(SELECT FROM core.rpg_character c JOIN core.campaign m ON m.id=c.campaign_id WHERE c.id=character_id AND m.owner_user_id=?) AND revision=?", p.ReferenceID, r.owner, p.Revision))
+	if err == nil {
+		err = db.Exec("INSERT INTO public.audit_logs(actor,event,target) VALUES(?,'master.combat',?)", r.owner, p.ReferenceID).Error
+	}
 	p.Revision++
 	return true, err
 }

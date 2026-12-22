@@ -1,3 +1,4 @@
+import { storageKeyFor } from "@/shared/api/access";
 import { z } from "zod";
 import type { CampaignSelection } from "@/shared/contracts/campaign";
 import type { SupplementSettings } from "@/shared/contracts/campaign";
@@ -19,7 +20,24 @@ const draftSchema = z.strictObject({
 	sheetMode: z.enum(["", "guided", "free"]),
 	classes: selectionSchema,
 	origins: selectionSchema,
-	supplement: z.strictObject({ id: z.uuid(), categories: z.array(z.enum(["survivor", "trails", "powers", "rituals", "items", "modifications", "threats"])), ruleIds: z.array(z.uuid()) }).nullable().default(null),
+	supplement: z
+		.strictObject({
+			id: z.uuid(),
+			categories: z.array(
+				z.enum([
+					"survivor",
+					"trails",
+					"powers",
+					"rituals",
+					"items",
+					"modifications",
+					"threats",
+				]),
+			),
+			ruleIds: z.array(z.uuid()),
+		})
+		.nullable()
+		.default(null),
 	uploadedCoverUrl: z.string(),
 });
 
@@ -38,33 +56,51 @@ export type CampaignDraft = {
 
 export function newCampaignDraft(systemId: string): CampaignDraft {
 	return {
-		id: crypto.randomUUID(), step: "core", systemId, name: "", description: "",
-		sheetMode: "", classes: { mode: "all", allowedIds: [] },
-		origins: { mode: "all", allowedIds: [] }, supplement: null, uploadedCoverUrl: "",
+		id: crypto.randomUUID(),
+		step: "core",
+		systemId,
+		name: "",
+		description: "",
+		sheetMode: "",
+		classes: { mode: "all", allowedIds: [] },
+		origins: { mode: "all", allowedIds: [] },
+		supplement: null,
+		uploadedCoverUrl: "",
 	};
 }
 
 export function readCampaignDraft(): CampaignDraft | null {
 	try {
-		const raw = sessionStorage.getItem(storageKey);
+		const raw = sessionStorage.getItem(storageKeyFor(storageKey));
 		if (!raw) return null;
 		const parsed = draftSchema.safeParse(JSON.parse(raw));
 		return parsed.success ? parsed.data : null;
-	} catch { return null; }
+	} catch {
+		return null;
+	}
 }
 
 export function saveCampaignDraft(draft: CampaignDraft): void {
-	try { sessionStorage.setItem(storageKey, JSON.stringify(draft)); } catch { /* Storage may be unavailable. */ }
+	try {
+		sessionStorage.setItem(storageKeyFor(storageKey), JSON.stringify(draft));
+	} catch {
+		/* Storage may be unavailable. */
+	}
 }
 
 export function clearCampaignDraft(): void {
-	try { sessionStorage.removeItem(storageKey); } catch { /* Storage may be unavailable. */ }
+	try {
+		sessionStorage.removeItem(storageKeyFor(storageKey));
+	} catch {
+		/* Storage may be unavailable. */
+	}
 }
 
 function openCoverStore(): Promise<IDBDatabase> {
 	return new Promise((resolve, reject) => {
 		const request = indexedDB.open(databaseName, 1);
-		request.onupgradeneeded = () => request.result.createObjectStore(objectStore);
+		request.onupgradeneeded = () =>
+			request.result.createObjectStore(objectStore);
 		request.onsuccess = () => resolve(request.result);
 		request.onerror = () => reject(request.error);
 	});
@@ -74,14 +110,23 @@ export async function readDraftCover(id: string): Promise<Blob | null> {
 	const db = await openCoverStore();
 	try {
 		return await new Promise<Blob | null>((resolve, reject) => {
-			const request = db.transaction(objectStore, "readonly").objectStore(objectStore).get(id);
-			request.onsuccess = () => resolve(request.result instanceof Blob ? request.result : null);
+			const request = db
+				.transaction(objectStore, "readonly")
+				.objectStore(objectStore)
+				.get(id);
+			request.onsuccess = () =>
+				resolve(request.result instanceof Blob ? request.result : null);
 			request.onerror = () => reject(request.error);
 		});
-	} finally { db.close(); }
+	} finally {
+		db.close();
+	}
 }
 
-export async function saveDraftCover(id: string, cover: Blob | null): Promise<void> {
+export async function saveDraftCover(
+	id: string,
+	cover: Blob | null,
+): Promise<void> {
 	const db = await openCoverStore();
 	try {
 		await new Promise<void>((resolve, reject) => {
@@ -91,5 +136,7 @@ export async function saveDraftCover(id: string, cover: Blob | null): Promise<vo
 			transaction.oncomplete = () => resolve();
 			transaction.onerror = () => reject(transaction.error);
 		});
-	} finally { db.close(); }
+	} finally {
+		db.close();
+	}
 }

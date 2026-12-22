@@ -1,3 +1,4 @@
+import { can } from "@/shared/api/access";
 import { systemArt } from "@/shared/lib/system-art";
 import { Portrait } from "@/components/media/RpgImage";
 import { Link } from "@tanstack/react-router";
@@ -23,9 +24,11 @@ export function CharacterList({
 		return (
 			<RpgEmptyState title="Nenhuma ficha encontrada">
 				<p>Ajuste os filtros ou dê vida a um novo personagem.</p>
-				<Link to="/characters/new" className="underline">
-					Criar ficha
-				</Link>
+				{can("sheets") && (
+					<Link to="/characters/new" className="underline">
+						Criar ficha
+					</Link>
+				)}
 			</RpgEmptyState>
 		);
 	const [featured, ...remaining] = [...characters].sort((a, b) =>
@@ -102,7 +105,9 @@ export function CharacterList({
 									>
 										<PiPencilSimpleThin />
 									</Link>
-									<CharacterDeleteAction character={sheet} />
+									{!sheet.campaignId && (
+										<CharacterDeleteAction character={sheet} />
+									)}
 									<PiArrowRightThin
 										aria-hidden="true"
 										className="hidden sm:block"

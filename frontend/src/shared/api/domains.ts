@@ -1,6 +1,16 @@
+import { sheetPath, catalogScope } from "@/shared/api/sheet-path";
 import { z } from "zod";
-import { type CampaignInput, campaignSchema, ordemCampaignSettingsSchema } from "@/shared/contracts/campaign";
-import { supplementSchema, reviewIssueSchema, reviewCandidateSchema, supplementReferenceSchema } from "@/shared/contracts/supplement";
+import {
+	type CampaignInput,
+	campaignSchema,
+	ordemCampaignSettingsSchema,
+} from "@/shared/contracts/campaign";
+import {
+	supplementSchema,
+	reviewIssueSchema,
+	reviewCandidateSchema,
+	supplementReferenceSchema,
+} from "@/shared/contracts/supplement";
 import { supplementPowerSchema } from "@/shared/contracts/supplement-power";
 import { supplementModificationSchema } from "@/shared/contracts/supplement-modification";
 import {
@@ -35,9 +45,24 @@ import {
 } from "@/shared/contracts/ordem-ritual";
 import { request } from "@/shared/api/client";
 import { characterOptionsSchema } from "@/shared/contracts/character-options";
-import { characterSkillSchema, type CharacterSkillUpdate } from "@/shared/contracts/character-skill";
-import { errorGroupSchema, errorOccurrenceSchema, errorPageSchema, retentionRulesSchema, type ErrorFilter, type RetentionRule } from "@/shared/contracts/application-error";
-import { bestiaryDetailSchema, bestiaryOptionsSchema, bestiaryPageSchema, type BestiaryFilters } from "@/shared/contracts/bestiary";
+import {
+	characterSkillSchema,
+	type CharacterSkillUpdate,
+} from "@/shared/contracts/character-skill";
+import {
+	errorGroupSchema,
+	errorOccurrenceSchema,
+	errorPageSchema,
+	retentionRulesSchema,
+	type ErrorFilter,
+	type RetentionRule,
+} from "@/shared/contracts/application-error";
+import {
+	bestiaryDetailSchema,
+	bestiaryOptionsSchema,
+	bestiaryPageSchema,
+	type BestiaryFilters,
+} from "@/shared/contracts/bestiary";
 
 function withSearch(
 	path: string,
@@ -60,14 +85,62 @@ export const userApi = {
 		}),
 };
 export const errorAdminApi = {
-	groups: (filter: ErrorFilter, signal?: AbortSignal) => request(withSearch("/admin/errors/groups", Object.fromEntries(Object.entries(filter).map(([key, value]) => [key, value === undefined ? undefined : String(value)]))), errorPageSchema(errorGroupSchema), { signal }),
-	occurrences: (filter: ErrorFilter, signal?: AbortSignal) => request(withSearch("/admin/errors/occurrences", Object.fromEntries(Object.entries(filter).map(([key, value]) => [key, value === undefined ? undefined : String(value)]))), errorPageSchema(errorOccurrenceSchema), { signal }),
-	occurrence: (id: string, signal?: AbortSignal) => request(`/admin/errors/occurrences/${encodeURIComponent(id)}`, errorOccurrenceSchema, { signal }),
-	setGroupState: (id: string, state: "open" | "resolved") => request(`/admin/errors/groups/${encodeURIComponent(id)}`, z.undefined(), { method: "PATCH", body: JSON.stringify({ state }) }),
-	updateOccurrences: (ids: string[], expiresAt: string | null) => request("/admin/errors/occurrences", z.undefined(), { method: "PATCH", body: JSON.stringify({ ids, expiresAt }) }),
-	deleteOccurrences: (ids: string[]) => request("/admin/errors/occurrences", z.undefined(), { method: "DELETE", body: JSON.stringify({ ids }) }),
-	retention: (signal?: AbortSignal) => request("/admin/errors/retention", retentionRulesSchema, { signal }),
-	updateRetention: (rules: RetentionRule[]) => request("/admin/errors/retention", z.undefined(), { method: "PUT", body: JSON.stringify({ rules }) }),
+	groups: (filter: ErrorFilter, signal?: AbortSignal) =>
+		request(
+			withSearch(
+				"/admin/errors/groups",
+				Object.fromEntries(
+					Object.entries(filter).map(([key, value]) => [
+						key,
+						value === undefined ? undefined : String(value),
+					]),
+				),
+			),
+			errorPageSchema(errorGroupSchema),
+			{ signal },
+		),
+	occurrences: (filter: ErrorFilter, signal?: AbortSignal) =>
+		request(
+			withSearch(
+				"/admin/errors/occurrences",
+				Object.fromEntries(
+					Object.entries(filter).map(([key, value]) => [
+						key,
+						value === undefined ? undefined : String(value),
+					]),
+				),
+			),
+			errorPageSchema(errorOccurrenceSchema),
+			{ signal },
+		),
+	occurrence: (id: string, signal?: AbortSignal) =>
+		request(
+			`/admin/errors/occurrences/${encodeURIComponent(id)}`,
+			errorOccurrenceSchema,
+			{ signal },
+		),
+	setGroupState: (id: string, state: "open" | "resolved") =>
+		request(`/admin/errors/groups/${encodeURIComponent(id)}`, z.undefined(), {
+			method: "PATCH",
+			body: JSON.stringify({ state }),
+		}),
+	updateOccurrences: (ids: string[], expiresAt: string | null) =>
+		request("/admin/errors/occurrences", z.undefined(), {
+			method: "PATCH",
+			body: JSON.stringify({ ids, expiresAt }),
+		}),
+	deleteOccurrences: (ids: string[]) =>
+		request("/admin/errors/occurrences", z.undefined(), {
+			method: "DELETE",
+			body: JSON.stringify({ ids }),
+		}),
+	retention: (signal?: AbortSignal) =>
+		request("/admin/errors/retention", retentionRulesSchema, { signal }),
+	updateRetention: (rules: RetentionRule[]) =>
+		request("/admin/errors/retention", z.undefined(), {
+			method: "PUT",
+			body: JSON.stringify({ rules }),
+		}),
 };
 export const preferencesApi = {
 	get: (signal?: AbortSignal) =>
@@ -92,35 +165,129 @@ export const campaignApi = {
 			method: "POST",
 			body: JSON.stringify(input),
 		}),
-	updateSettings: (id: string, settings: z.infer<typeof ordemCampaignSettingsSchema>) =>
-		request(`/campaigns/${encodeURIComponent(id)}/settings`, campaignSchema, { method: "PATCH", body: JSON.stringify(settings) }),
+	updateSettings: (
+		id: string,
+		settings: z.infer<typeof ordemCampaignSettingsSchema>,
+	) =>
+		request(`/campaigns/${encodeURIComponent(id)}/settings`, campaignSchema, {
+			method: "PATCH",
+			body: JSON.stringify(settings),
+		}),
 	remove: (id: string) =>
 		request(`/campaigns/${encodeURIComponent(id)}`, z.undefined(), {
 			method: "DELETE",
 		}),
 };
 export const supplementApi = {
-	list: (signal?: AbortSignal) => request("/ordem/supplements", z.array(supplementSchema), { signal }),
+	list: (signal?: AbortSignal) =>
+		request("/ordem/supplements", z.array(supplementSchema), { signal }),
 };
 export const supplementReviewApi = {
-	linkTarget: (supplementId: string, issueId: string, input: { targetKind: string; targetId: string; fieldName: string }) => request(`/admin/supplements/${encodeURIComponent(supplementId)}/issues/${encodeURIComponent(issueId)}/target`, z.undefined(), { method: "PUT", body: JSON.stringify(input) }),
-	issues: (supplementId: string, state: "open" | "resolved", signal?: AbortSignal) => request(withSearch(`/admin/supplements/${encodeURIComponent(supplementId)}/issues`, { state }), z.array(reviewIssueSchema), { signal }),
-	source: (supplementId: string, issueId: string, signal?: AbortSignal) => request(`/admin/supplements/${encodeURIComponent(supplementId)}/issues/${encodeURIComponent(issueId)}/source`, z.strictObject({ pdfPage: z.number().int(), sourceFile: z.string(), rawText: z.string(), sha256: z.string() }), { signal }),
-	candidates: (supplementId: string, issueId: string, signal?: AbortSignal) => request(`/admin/supplements/${encodeURIComponent(supplementId)}/issues/${encodeURIComponent(issueId)}/candidates`, z.array(reviewCandidateSchema), { signal }),
-	currentValue: (supplementId: string, kind: string, targetId: string, field: string, signal?: AbortSignal) => request(withSearch(`/admin/supplements/${encodeURIComponent(supplementId)}/targets/${encodeURIComponent(kind)}/${encodeURIComponent(targetId)}`, { field }), z.strictObject({ value: z.string() }), { signal }),
-	resolve: (supplementId: string, issueId: string, input: { targetKind: string; targetId: string; fieldName: string; expectedValue: string; newValue: string; justification: string }) => request(`/admin/supplements/${encodeURIComponent(supplementId)}/issues/${encodeURIComponent(issueId)}/resolve`, z.undefined(), { method: "POST", body: JSON.stringify(input) }),
+	linkTarget: (
+		supplementId: string,
+		issueId: string,
+		input: { targetKind: string; targetId: string; fieldName: string },
+	) =>
+		request(
+			`/admin/supplements/${encodeURIComponent(supplementId)}/issues/${encodeURIComponent(issueId)}/target`,
+			z.undefined(),
+			{ method: "PUT", body: JSON.stringify(input) },
+		),
+	issues: (
+		supplementId: string,
+		state: "open" | "resolved",
+		signal?: AbortSignal,
+	) =>
+		request(
+			withSearch(
+				`/admin/supplements/${encodeURIComponent(supplementId)}/issues`,
+				{ state },
+			),
+			z.array(reviewIssueSchema),
+			{ signal },
+		),
+	source: (supplementId: string, issueId: string, signal?: AbortSignal) =>
+		request(
+			`/admin/supplements/${encodeURIComponent(supplementId)}/issues/${encodeURIComponent(issueId)}/source`,
+			z.strictObject({
+				pdfPage: z.number().int(),
+				sourceFile: z.string(),
+				rawText: z.string(),
+				sha256: z.string(),
+			}),
+			{ signal },
+		),
+	candidates: (supplementId: string, issueId: string, signal?: AbortSignal) =>
+		request(
+			`/admin/supplements/${encodeURIComponent(supplementId)}/issues/${encodeURIComponent(issueId)}/candidates`,
+			z.array(reviewCandidateSchema),
+			{ signal },
+		),
+	currentValue: (
+		supplementId: string,
+		kind: string,
+		targetId: string,
+		field: string,
+		signal?: AbortSignal,
+	) =>
+		request(
+			withSearch(
+				`/admin/supplements/${encodeURIComponent(supplementId)}/targets/${encodeURIComponent(kind)}/${encodeURIComponent(targetId)}`,
+				{ field },
+			),
+			z.strictObject({ value: z.string() }),
+			{ signal },
+		),
+	resolve: (
+		supplementId: string,
+		issueId: string,
+		input: {
+			targetKind: string;
+			targetId: string;
+			fieldName: string;
+			expectedValue: string;
+			newValue: string;
+			justification: string;
+		},
+	) =>
+		request(
+			`/admin/supplements/${encodeURIComponent(supplementId)}/issues/${encodeURIComponent(issueId)}/resolve`,
+			z.undefined(),
+			{ method: "POST", body: JSON.stringify(input) },
+		),
 };
 export const characterApi = {
-	supplementReference: (id: string, signal?: AbortSignal) => request(`/character-sheets/${encodeURIComponent(id)}/supplement-reference`, supplementReferenceSchema, { signal }),
-	powers: (id: string, signal?: AbortSignal) => request(`/character-sheets/${encodeURIComponent(id)}/powers`, z.array(supplementPowerSchema), { signal }),
-	setPower: (id: string, powerId: string, selected: boolean) => request(`/character-sheets/${encodeURIComponent(id)}/powers/${encodeURIComponent(powerId)}`, z.undefined(), { method: "PUT", body: JSON.stringify({ selected }) }),
-	options: (signal?: AbortSignal) => request("/ordem/character-options", characterOptionsSchema, { signal }),
-	skills: (id: string, signal?: AbortSignal) => request(`/character-sheets/${encodeURIComponent(id)}/skills`, z.array(characterSkillSchema), { signal }),
-	updateSkills: (id: string, updates: CharacterSkillUpdate[]) => request(`/character-sheets/${encodeURIComponent(id)}/skills`, z.array(characterSkillSchema), { method: "PUT", body: JSON.stringify(updates) }),
+	supplementReference: (id: string, signal?: AbortSignal) =>
+		request(
+			`${sheetPath(id)}/supplement-reference`,
+			supplementReferenceSchema,
+			{ signal },
+		),
+	powers: (id: string, signal?: AbortSignal) =>
+		request(`${sheetPath(id)}/powers`, z.array(supplementPowerSchema), {
+			signal,
+		}),
+	setPower: (id: string, powerId: string, selected: boolean) =>
+		request(
+			`${sheetPath(id)}/powers/${encodeURIComponent(powerId)}`,
+			z.undefined(),
+			{ method: "PUT", body: JSON.stringify({ selected }) },
+		),
+	options: (signal?: AbortSignal) =>
+		request("/ordem/character-options", characterOptionsSchema, { signal }),
+	skills: (id: string, signal?: AbortSignal) =>
+		request(`${sheetPath(id)}/skills`, z.array(characterSkillSchema), {
+			signal,
+		}),
+	updateSkills: (id: string, updates: CharacterSkillUpdate[]) =>
+		request(`${sheetPath(id)}/skills`, z.array(characterSkillSchema), {
+			method: "PUT",
+			body: JSON.stringify(updates),
+		}),
 	list: (signal?: AbortSignal) =>
 		request("/character-sheets", z.array(characterSchema), { signal }),
 	get: (id: string, signal?: AbortSignal) =>
-		request(`/character-sheets/${encodeURIComponent(id)}`, characterSchema, {
+		request(`${sheetPath(id)}`, characterSchema, {
 			signal,
 		}),
 	create: (input: CharacterInput) =>
@@ -128,35 +295,62 @@ export const characterApi = {
 			method: "POST",
 			body: JSON.stringify(input),
 		}),
-	update: (id: string, input: Partial<CharacterInput> & { expectedRevision: number }) =>
-		request(`/character-sheets/${encodeURIComponent(id)}`, characterSchema, {
+	update: (
+		id: string,
+		input: Partial<CharacterInput> & { expectedRevision: number },
+	) =>
+		request(`${sheetPath(id)}`, characterSchema, {
 			method: "PATCH",
 			body: JSON.stringify(input),
 		}),
 	remove: (id: string) =>
-		request(`/character-sheets/${encodeURIComponent(id)}`, z.undefined(), {
+		request(`${sheetPath(id)}`, z.undefined(), {
 			method: "DELETE",
 		}),
 };
 
 export const inventoryApi = {
-	modifications: (characterId: string, entryId: string, signal?: AbortSignal) => request(`/character-sheets/${encodeURIComponent(characterId)}/inventory/${encodeURIComponent(entryId)}/modifications`, z.array(supplementModificationSchema), { signal }),
-	setModification: (characterId: string, entryId: string, modificationId: string, selected: boolean) => request(`/character-sheets/${encodeURIComponent(characterId)}/inventory/${encodeURIComponent(entryId)}/modifications/${encodeURIComponent(modificationId)}`, z.undefined(), { method: "PUT", body: JSON.stringify({ selected }) }),
-	catalog: (query = "", kind?: InventoryKind, signal?: AbortSignal, characterId?: string) =>
+	modifications: (characterId: string, entryId: string, signal?: AbortSignal) =>
 		request(
-			withSearch("/ordem/catalog/inventory", { query, kind, characterId }),
+			`${sheetPath(characterId)}/inventory/${encodeURIComponent(entryId)}/modifications`,
+			z.array(supplementModificationSchema),
+			{ signal },
+		),
+	setModification: (
+		characterId: string,
+		entryId: string,
+		modificationId: string,
+		selected: boolean,
+	) =>
+		request(
+			`${sheetPath(characterId)}/inventory/${encodeURIComponent(entryId)}/modifications/${encodeURIComponent(modificationId)}`,
+			z.undefined(),
+			{ method: "PUT", body: JSON.stringify({ selected }) },
+		),
+	catalog: (
+		query = "",
+		kind?: InventoryKind,
+		signal?: AbortSignal,
+		characterId?: string,
+	) =>
+		request(
+			withSearch("/ordem/catalog/inventory", {
+				query,
+				kind,
+				...catalogScope(characterId),
+			}),
 			z.array(ordemInventoryDefinitionSchema),
 			{ signal },
 		),
 	list: (characterId: string, signal?: AbortSignal) =>
 		request(
-			`/character-sheets/${encodeURIComponent(characterId)}/inventory`,
+			`${sheetPath(characterId)}/inventory`,
 			z.array(characterInventoryItemSchema),
 			{ signal },
 		),
 	add: (characterId: string, definitionId: string) =>
 		request(
-			`/character-sheets/${encodeURIComponent(characterId)}/inventory`,
+			`${sheetPath(characterId)}/inventory`,
 			characterInventoryEntrySchema,
 			{
 				method: "POST",
@@ -169,7 +363,7 @@ export const inventoryApi = {
 		input: InventoryEntryPatch,
 	) =>
 		request(
-			`/character-sheets/${encodeURIComponent(characterId)}/inventory/${encodeURIComponent(entryId)}`,
+			`${sheetPath(characterId)}/inventory/${encodeURIComponent(entryId)}`,
 			characterInventoryEntrySchema,
 			{ method: "PATCH", body: JSON.stringify(input) },
 		),
@@ -180,7 +374,7 @@ export const inventoryApi = {
 	) =>
 		request(
 			withSearch(
-				`/character-sheets/${encodeURIComponent(characterId)}/inventory/${encodeURIComponent(entryId)}`,
+				`${sheetPath(characterId)}/inventory/${encodeURIComponent(entryId)}`,
 				{ attackPolicy },
 			),
 			z.undefined(),
@@ -206,33 +400,45 @@ export const inventoryApi = {
 };
 
 export const ritualApi = {
-	catalog: (query = "", element?: string, signal?: AbortSignal, characterId?: string) =>
+	catalog: (
+		query = "",
+		element?: string,
+		signal?: AbortSignal,
+		characterId?: string,
+	) =>
 		request(
-			withSearch("/ordem/catalog/rituals", { query, element, characterId }),
+			withSearch("/ordem/catalog/rituals", {
+				query,
+				element,
+				...catalogScope(characterId),
+			}),
 			z.array(ordemRitualDefinitionSchema),
 			{ signal },
 		),
 	list: (characterId: string, signal?: AbortSignal) =>
 		request(
-			`/character-sheets/${encodeURIComponent(characterId)}/rituals`,
+			`${sheetPath(characterId)}/rituals`,
 			z.array(characterRitualSchema),
 			{ signal },
 		),
 	add: (characterId: string, definitionId: string) =>
+		request(`${sheetPath(characterId)}/rituals`, characterRitualEntrySchema, {
+			method: "POST",
+			body: JSON.stringify({ definitionId }),
+		}),
+	updateEntry: (
+		characterId: string,
+		entryId: string,
+		input: { definitionId?: string; notes?: string },
+	) =>
 		request(
-			`/character-sheets/${encodeURIComponent(characterId)}/rituals`,
-			characterRitualEntrySchema,
-			{ method: "POST", body: JSON.stringify({ definitionId }) },
-		),
-	updateEntry: (characterId: string, entryId: string, input: { definitionId?: string; notes?: string }) =>
-		request(
-			`/character-sheets/${encodeURIComponent(characterId)}/rituals/${encodeURIComponent(entryId)}`,
+			`${sheetPath(characterId)}/rituals/${encodeURIComponent(entryId)}`,
 			characterRitualEntrySchema,
 			{ method: "PATCH", body: JSON.stringify(input) },
 		),
 	removeEntry: (characterId: string, entryId: string) =>
 		request(
-			`/character-sheets/${encodeURIComponent(characterId)}/rituals/${encodeURIComponent(entryId)}`,
+			`${sheetPath(characterId)}/rituals/${encodeURIComponent(entryId)}`,
 			z.undefined(),
 			{ method: "DELETE" },
 		),
@@ -256,42 +462,55 @@ export const ritualApi = {
 };
 
 export const attackApi = {
-	catalog: (query = "", source?: string, signal?: AbortSignal, characterId?: string) =>
+	catalog: (
+		query = "",
+		source?: string,
+		signal?: AbortSignal,
+		characterId?: string,
+	) =>
 		request(
-			withSearch("/ordem/catalog/attacks", { query, source, characterId }),
+			withSearch("/ordem/catalog/attacks", {
+				query,
+				source,
+				...catalogScope(characterId),
+			}),
 			z.array(ordemAttackDefinitionSchema),
 			{ signal },
 		),
 	list: (characterId: string, signal?: AbortSignal) =>
 		request(
-			`/character-sheets/${encodeURIComponent(characterId)}/attacks`,
+			`${sheetPath(characterId)}/attacks`,
 			z.array(characterAttackSchema),
 			{ signal },
 		),
 	add: (characterId: string, definitionId: string) =>
-		request(
-			`/character-sheets/${encodeURIComponent(characterId)}/attacks`,
-			characterAttackEntrySchema,
-			{
-				method: "POST",
-				body: JSON.stringify({ definitionId, sourceInventoryEntryId: null }),
-			},
-		),
+		request(`${sheetPath(characterId)}/attacks`, characterAttackEntrySchema, {
+			method: "POST",
+			body: JSON.stringify({ definitionId, sourceInventoryEntryId: null }),
+		}),
 	addFromInventory: (characterId: string, inventoryEntryId: string) =>
 		request(
-			`/character-sheets/${encodeURIComponent(characterId)}/attacks/from-inventory`,
+			`${sheetPath(characterId)}/attacks/from-inventory`,
 			characterAttackEntrySchema,
 			{ method: "POST", body: JSON.stringify({ inventoryEntryId }) },
 		),
-	updateEntry: (characterId: string, entryId: string, input: { definitionId?: string; notes?: string; sourceInventoryEntryId?: string | null }) =>
+	updateEntry: (
+		characterId: string,
+		entryId: string,
+		input: {
+			definitionId?: string;
+			notes?: string;
+			sourceInventoryEntryId?: string | null;
+		},
+	) =>
 		request(
-			`/character-sheets/${encodeURIComponent(characterId)}/attacks/${encodeURIComponent(entryId)}`,
+			`${sheetPath(characterId)}/attacks/${encodeURIComponent(entryId)}`,
 			characterAttackEntrySchema,
 			{ method: "PATCH", body: JSON.stringify(input) },
 		),
 	removeEntry: (characterId: string, entryId: string) =>
 		request(
-			`/character-sheets/${encodeURIComponent(characterId)}/attacks/${encodeURIComponent(entryId)}`,
+			`${sheetPath(characterId)}/attacks/${encodeURIComponent(entryId)}`,
 			z.undefined(),
 			{ method: "DELETE" },
 		),

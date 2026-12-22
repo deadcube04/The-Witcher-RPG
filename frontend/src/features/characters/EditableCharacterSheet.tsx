@@ -1,3 +1,4 @@
+import { can } from "@/shared/api/access";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDebouncer } from "@tanstack/react-pacer";
@@ -24,6 +25,7 @@ import type { AutoSaveStatus } from "@/features/characters/useAutoSaveIndicator"
 
 type Props = {
 	character: CharacterSheet;
+	sheetKey: string;
 	campaignReference: ReactNode;
 };
 
@@ -46,19 +48,21 @@ function createDraft(character: CharacterSheet): CharacterInput {
 
 export function EditableCharacterSheet({
 	character,
+	sheetKey,
 	campaignReference,
 }: Props) {
 	const [draft, setDraft] = useState<CharacterInput>(() =>
 		createDraft(character),
 	);
 	const queryClient = useQueryClient();
-	const scene = useQuery(activeQuery).data?.scene;
+	const scene = useQuery({ ...activeQuery, enabled: can("combat") }).data
+		?.scene;
 	const offline = useCombatSync(
 		scene?.participants.some((p) => p.referenceId === character.id)
 			? scene
 			: null,
 	);
-	const skillsQuery = useQuery(queries.skills(character.id));
+	const skillsQuery = useQuery(queries.skills(sheetKey));
 	const [skills, setSkills] = useState<CharacterSkill[]>([]);
 	const [status, setStatus] = useState<AutoSaveStatus>("saved");
 	const draftRef = useRef(draft);
@@ -95,7 +99,7 @@ export function EditableCharacterSheet({
 			queueRef.current = queueRef.current.then(async () => {
 				try {
 					if (queued !== generation.current) return;
-					const saved = await characterApi.update(character.id, {
+					const saved = await characterApi.update(sheetKey, {
 						...snapshot,
 						expectedRevision: revision.current,
 					});
@@ -108,13 +112,13 @@ export function EditableCharacterSheet({
 						setConflict(false);
 					}
 
-					queryClient.setQueryData(keys.character(character.id), saved);
+					queryClient.setQueryData(keys.character(sheetKey), saved);
 					void queryClient.invalidateQueries({ queryKey: keys.characters });
 					void queryClient.invalidateQueries({
-						queryKey: keys.skills(character.id),
+						queryKey: keys.skills(sheetKey),
 					});
 					void queryClient.invalidateQueries({
-						queryKey: keys.attacks(character.id),
+						queryKey: keys.attacks(sheetKey),
 					});
 					if (version === versionRef.current) setStatus("saved");
 				} catch (error: unknown) {
@@ -122,7 +126,7 @@ export function EditableCharacterSheet({
 					if (error instanceof ApiError && error.code === "CONFLICT") {
 						setConflict(true);
 						void queryClient.invalidateQueries({
-							queryKey: keys.character(character.id),
+							queryKey: keys.character(sheetKey),
 						});
 					}
 					if (version === versionRef.current) setStatus("error");
@@ -138,7 +142,7 @@ export function EditableCharacterSheet({
 			queueRef.current = queueRef.current.then(async () => {
 				try {
 					const saved = await characterApi.updateSkills(
-						character.id,
+						sheetKey,
 						snapshot.map((skill) => ({
 							id: skill.id,
 							attributeId: skill.attributeId,
@@ -146,9 +150,9 @@ export function EditableCharacterSheet({
 							otherBonus: skill.otherBonus,
 						})),
 					);
-					queryClient.setQueryData(keys.skills(character.id), saved);
+					queryClient.setQueryData(keys.skills(sheetKey), saved);
 					void queryClient.invalidateQueries({
-						queryKey: keys.attacks(character.id),
+						queryKey: keys.attacks(sheetKey),
 					});
 					if (version === versionRef.current) setStatus("saved");
 				} catch {
@@ -190,7 +194,7 @@ export function EditableCharacterSheet({
 	const panels = (
 		<CharacterPanels
 			character={draft}
-			characterId={character.id}
+			characterId={sheetKey}
 			skills={skills.length > 0 ? skills : (skillsQuery.data ?? [])}
 			skillsStatus={
 				skillsQuery.isPending
@@ -212,13 +216,17 @@ export function EditableCharacterSheet({
 					className="min-w-0 text-sm font-semibold text-(--accent)"
 				>
 					<ol className="flex min-w-0 items-center gap-2">
-						<li className="shrink-0">
-							<Link
-								to="/characters"
-								className="inline-flex min-h-11 items-center hover:underline focus-visible:outline-2 focus-visible:outline-(--accent)"
-							>
-								Fichas
-							</Link>
+						<li className="max-w-32 truncate sm:max-w-56">
+							{sheetKey !== character.id ? (
+								campaignReference
+							) : (
+								<Link
+									to="/characters"
+									className="inline-flex min-h-11 items-center hover:underline focus-visible:outline-2 focus-visible:outline-(--accent)"
+								>
+									Fichas
+								</Link>
+							)}
 						</li>
 						<li aria-hidden="true" className="opacity-50">
 							/
@@ -234,7 +242,9 @@ export function EditableCharacterSheet({
 				</nav>
 				<div className="flex shrink-0 items-center gap-1 sm:gap-2">
 					<AutoSaveIndicator status={status} />
-					<CharacterDeleteAction character={character} />
+					{!character.campaignId && (
+						<CharacterDeleteAction character={character} />
+					)}
 				</div>
 			</header>
 			{offline && (
@@ -249,7 +259,7 @@ export function EditableCharacterSheet({
 						onClick={async () => {
 							const fresh = await queryClient
 								.fetchQuery({
-									...queries.character(character.id),
+									...queries.character(sheetKey),
 									staleTime: 0,
 								})
 								.catch(() => undefined);

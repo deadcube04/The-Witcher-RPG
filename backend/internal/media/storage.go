@@ -5,9 +5,9 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/url"
 	"os"
 	"strings"
@@ -51,7 +51,7 @@ func New(ctx context.Context) (*Storage, error) {
 	return &Storage{client: client, bucket: bucket, publicURL: public}, nil
 }
 
-// Provision grants anonymous GetObject only; bucket listing and writes require credentials.
+// Provision removes legacy anonymous access.
 func (s *Storage) Provision(ctx context.Context) error {
 	_, err := s.client.HeadBucket(ctx, &s3.HeadBucketInput{Bucket: &s.bucket})
 	if err != nil {
@@ -63,11 +63,7 @@ func (s *Storage) Provision(ctx context.Context) error {
 			return fmt.Errorf("create bucket: %w", err)
 		}
 	}
-	policy, err := json.Marshal(map[string]any{"Version": "2012-10-17", "Statement": []any{map[string]any{"Effect": "Allow", "Principal": map[string]string{"AWS": "*"}, "Action": []string{"s3:GetObject"}, "Resource": []string{"arn:aws:s3:::" + s.bucket + "/*"}}}})
-	if err != nil {
-		return fmt.Errorf("encode bucket policy: %w", err)
-	}
-	_, err = s.client.PutBucketPolicy(ctx, &s3.PutBucketPolicyInput{Bucket: &s.bucket, Policy: aws.String(string(policy))})
+	_, err = s.client.DeleteBucketPolicy(ctx, &s3.DeleteBucketPolicyInput{Bucket: &s.bucket})
 	if err != nil {
 		return fmt.Errorf("configure bucket access: %w", err)
 	}
@@ -84,7 +80,7 @@ func (s *Storage) PutImage(ctx context.Context, prefix string, data []byte) (str
 	key := prefix + "/" + hash + "." + format
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	_, err = s.client.PutObject(ctx, &s3.PutObjectInput{Bucket: &s.bucket, Key: &key, Body: bytes.NewReader(data), ContentType: aws.String("image/" + format), CacheControl: aws.String("public, max-age=31536000, immutable")})
+	_, err = s.client.PutObject(ctx, &s3.PutObjectInput{Bucket: &s.bucket, Key: &key, Body: bytes.NewReader(data), ContentType: aws.String("image/" + format), CacheControl: aws.String("private, no-store")})
 	if err != nil {
 		return "", "", fmt.Errorf("store image: %w", err)
 	}
@@ -115,4 +111,20 @@ func (s *Storage) ValidateAssociation(ctx context.Context, raw, userID, purpose 
 		return fmt.Errorf("verify uploaded image: %w", err)
 	}
 	return nil
+}
+
+func (s *Storage) URL(key string) string { return s.publicURL + "/" + key }
+func (s *Storage) Read(ctx context.Context, key string) ([]byte, string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	result, err := s.client.GetObject(ctx, &s3.GetObjectInput{Bucket: &s.bucket, Key: &key})
+	if err != nil {
+		return nil, "", err
+	}
+	data, err := io.ReadAll(io.LimitReader(result.Body, MaxBytes+1))
+	if err = errors.Join(err, result.Body.Close()); err != nil {
+		return nil, "", err
+	}
+	format, err := ValidateImage(data)
+	return data, "image/" + format, err
 }

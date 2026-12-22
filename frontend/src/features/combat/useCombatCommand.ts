@@ -1,3 +1,4 @@
+import { storageKeyFor } from "@/shared/api/access";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { confirmationSchema } from "@/shared/contracts/combat";
 import { useRef, useState } from "react";
@@ -14,7 +15,9 @@ import type {
 export type Send = (intent: Intent, key?: string, done?: () => void) => void;
 function recover(key: string): Confirmation | null {
 	try {
-		const raw: unknown = JSON.parse(sessionStorage.getItem(key) ?? "null");
+		const raw: unknown = JSON.parse(
+			sessionStorage.getItem(storageKeyFor(key)) ?? "null",
+		);
 		const parsed = confirmationSchema.safeParse(raw);
 		return parsed.success ? parsed.data : null;
 	} catch {
@@ -23,8 +26,9 @@ function recover(key: string): Confirmation | null {
 }
 function remember(key: string, input: Confirmation | null) {
 	try {
-		if (input) sessionStorage.setItem(key, JSON.stringify(input));
-		else sessionStorage.removeItem(key);
+		if (input)
+			sessionStorage.setItem(storageKeyFor(key), JSON.stringify(input));
+		else sessionStorage.removeItem(storageKeyFor(key));
 	} catch {
 		/* Private browsing can restrict storage. The current tab retains the receipt key. */
 	}

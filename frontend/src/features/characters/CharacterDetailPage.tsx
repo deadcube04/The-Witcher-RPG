@@ -1,3 +1,4 @@
+import { sheetRef } from "@/shared/api/sheet-path";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { useEffect } from "react";
@@ -7,19 +8,23 @@ import { rememberAccess } from "@/shared/lib/recent-access";
 import { EditableCharacterSheet } from "@/features/characters/EditableCharacterSheet";
 
 export function CharacterDetailPage() {
-	const { characterId = "" } = useParams({ strict: false });
-	const character = useQuery(queries.character(characterId));
+	const { characterId = "", campaignId } = useParams({ strict: false });
+	const ref = campaignId ? sheetRef(characterId, campaignId) : characterId;
+	const character = useQuery({
+		...queries.character(ref),
+		refetchInterval: 5000,
+	});
 	const campaigns = useQuery(queries.campaigns);
 	useEffect(() => {
-		if (character.data)
+		if (character.data && !campaignId)
 			rememberAccess({
 				kind: "characters",
 				id: character.data.id,
 				name: character.data.name,
 			});
-	}, [character.data]);
+	}, [character.data, campaignId]);
 	if (character.isPending || campaigns.isPending) return <RpgSkeleton />;
-	if (character.isError && !character.data)
+	if (character.isError && (!character.data || campaignId))
 		return (
 			<RpgErrorState
 				error={character.error}
@@ -45,7 +50,8 @@ export function CharacterDetailPage() {
 	) : null;
 	return (
 		<EditableCharacterSheet
-			key={item.id}
+			key={ref}
+			sheetKey={ref}
 			character={item}
 			campaignReference={campaignReference}
 		/>

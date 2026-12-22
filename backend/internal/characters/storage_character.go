@@ -29,8 +29,11 @@ type characterRow struct {
 }
 
 func (s *Repository) CharacterIDs(ctx context.Context) ([]string, error) {
+	return s.allowedIDs(ctx, true, true)
+}
+func (s *Repository) allowedIDs(ctx context.Context, standalone, linked bool) ([]string, error) {
 	var ids []string
-	err := s.DB.WithContext(ctx).Table("core.rpg_character AS c").Select("c.id").Joins("JOIN core.character_sheet AS sh ON sh.character_id = c.id").Where("sh.owner_user_id = ? AND c.character_type = 'PLAYER'", s.UserID).Order("c.updated_at DESC").Scan(&ids).Error
+	err := s.DB.WithContext(ctx).Table("core.rpg_character AS c").Select("c.id").Joins("JOIN core.character_sheet AS sh ON sh.character_id = c.id").Where("sh.owner_user_id = ? AND c.character_type = 'PLAYER'", s.UserID).Where("(c.campaign_id IS NULL AND ?) OR (c.campaign_id IS NOT NULL AND ?)", standalone, linked).Order("c.updated_at DESC").Scan(&ids).Error
 	return ids, err
 }
 

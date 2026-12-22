@@ -114,7 +114,7 @@ func (r *Repository) hydrate(ctx context.Context, s *Scene, lock bool) error {
 		Revision int64
 	}
 	query := `SELECT sh.character_id AS id,sh.revision FROM core.character_sheet sh JOIN core.rpg_character c ON c.id=sh.character_id
- WHERE sh.owner_user_id=? AND c.campaign_id=? AND c.rpg_system_id=? AND c.character_type='PLAYER' AND c.id IN ? ORDER BY sh.character_id`
+ JOIN core.campaign m ON m.id=c.campaign_id WHERE m.owner_user_id=? AND c.campaign_id=? AND c.rpg_system_id=? AND c.character_type='PLAYER' AND c.id IN ? ORDER BY sh.character_id`
 	if lock {
 		query += " FOR UPDATE OF sh"
 	}

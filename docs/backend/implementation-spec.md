@@ -62,7 +62,7 @@ Usar `gin.New()` com recovery, request ID, logs estruturados, limites de body e 
 
 Migrations SQL versionadas com Goose v3.28.0 partem do schema existente e rodam como comando separado. Elas devem criar campanha e vínculo da ficha; ajustes de recurso e atributo por perícia; metadados de homebrew e de entradas; detalhes de tier de ritual; definições de ataque; vínculos de ataque à entrada de inventário. Usar FKs e índices para integridade, inclusive igualdade de sistema entre campanha/ficha, definição/entrada e item/ataque. A migração de username amplia a restrição para corresponder ao formulário, preservando valores atuais. Criar The Witcher como preview sem alterar os sistemas já cadastrados.
 
-O usuário local é escolhido por `LOCAL_USER_ID`, validado no startup como ativo e não excluído. `GET /me/preferences` retorna padrão derivado de Ordem, tema nulo e barra lateral recolhida quando a linha ainda não existe; `PATCH` cria/atualiza a linha. Apenas fichas `PLAYER` ligadas a `core.character_sheet` e ao usuário local aparecem nas listas. Nenhuma credencial é gravada em arquivo versionado ou em variável `VITE_*`.
+A sessão Keycloak identifica uma conta ativa com vínculo por emissor e subject. `GET /me/preferences` retorna padrão derivado de Ordem, tema nulo e barra lateral recolhida quando a linha ainda não existe; `PATCH` cria/atualiza a linha. Apenas fichas `PLAYER` ligadas a `core.character_sheet` e ao usuário local aparecem nas listas. Nenhuma credencial é gravada em arquivo versionado ou em variável `VITE_*`.
 
 ## Contratos HTTP
 
@@ -95,7 +95,7 @@ O servidor valida a carga, força o proprietário para o usuário local, resolve
 
 ## Operação, validação e documentação
 
-Criar `backend/.env.example` e `frontend/.env.example`, ignorar os `.env` reais e carregar o arquivo local sem sobrescrever variáveis já exportadas. Configuração mínima: `DATABASE_URL`, `LOCAL_USER_ID`, `HTTP_ADDR=127.0.0.1:8080`, `CORS_ALLOWED_ORIGINS` com as origens exatas do Vite, `VITE_API_BASE_URL` e modo de API. A credencial informada nesta conversa não deve aparecer em Markdown, logs ou arquivos versionados. Antes de migrations no banco real, produzir backup local e conferir sua legibilidade; registrar versão Goose e contagens antes/depois.
+Criar `backend/.env.example` e `frontend/.env.example`, ignorar os `.env` reais e carregar o arquivo local sem sobrescrever variáveis já exportadas. Consulte a [configuração de SSO e mídia](local-setup.md). A credencial informada nesta conversa não deve aparecer em Markdown, logs ou arquivos versionados. Antes de migrations no banco real, produzir backup local e conferir sua legibilidade; registrar versão Goose e contagens antes/depois.
 
 Validar por `gofmt`, `goimports`, `go build`, `go vet`, `staticcheck`, `govulncheck`, typecheck, lint e build do frontend, além de conferência manual de contrato, CORS, erros, persistência, cálculos, importação repetida e preservação das ameaças/catálogos. As regras deste repositório proíbem criar ou executar testes automatizados sem novo pedido explícito do usuário.
 

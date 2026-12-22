@@ -1,3 +1,4 @@
+import { allowed, client, sessionQuery } from "@/shared/api/access";
 import {
 	createRootRoute,
 	createRoute,
@@ -9,7 +10,14 @@ import {
 	type RouteComponent,
 	type RouterHistory,
 } from "@tanstack/react-router";
-import { AppShell } from "@/app/layout/AppShell";
+import {
+	SessionLayout,
+	LoginPage,
+	ForbiddenPage,
+} from "@/features/access/AccessPages";
+new BroadcastChannel("nexus-account").addEventListener("message", () =>
+	location.replace("/login"),
+);
 import { RpgSkeleton } from "@/components/feedback/RemoteState";
 import { combatSearch } from "@/shared/contracts/combat";
 import { HomePage } from "@/features/home/HomePage";
@@ -92,7 +100,7 @@ const SupplementReviewPage = lazyRouteComponent(
 );
 
 const rootRoute = createRootRoute({
-	component: AppShell,
+	component: SessionLayout,
 	notFoundComponent: () => (
 		<section className="grid min-h-[60dvh] place-items-center rounded-3xl border border-dashed border-(--edge) bg-(--surface)/50 p-8 text-center">
 			<div>
@@ -136,6 +144,14 @@ const rootRoute = createRootRoute({
 	),
 });
 const paths = [
+	"/login",
+	"/403",
+	"/admin/users",
+	"/admin/permissions",
+	"/admin/users/$userId/characters",
+	"/admin/users/$userId/characters/$characterId",
+	"/campaigns/$campaignId/characters/$characterId",
+
 	classesPath,
 	"/encyclopedia",
 	"/",
@@ -158,6 +174,26 @@ const paths = [
 	"/bestiary/$threatId",
 ] as const;
 const pages: Record<(typeof paths)[number], RouteComponent> = {
+	"/login": LoginPage,
+	"/403": ForbiddenPage,
+	"/admin/users": lazyRouteComponent(
+		() => import("@/features/access/UsersPage"),
+		"UsersPage",
+	),
+	"/admin/permissions": lazyRouteComponent(
+		() => import("@/features/access/PermissionsPage"),
+		"PermissionsPage",
+	),
+	"/admin/users/$userId/characters": lazyRouteComponent(
+		() => import("@/features/access/PlayerSheets"),
+		"PlayerSheets",
+	),
+	"/admin/users/$userId/characters/$characterId": lazyRouteComponent(
+		() => import("@/features/access/SheetReview"),
+		"SheetReview",
+	),
+	"/campaigns/$campaignId/characters/$characterId": CharacterDetailPage,
+
 	[classesPath]: ClassesPage,
 	"/encyclopedia": EncyclopediaPage,
 	"/": HomePage,
@@ -185,7 +221,15 @@ const routes = paths.map((path) =>
 		getParentRoute: () => rootRoute,
 		path,
 		component: pages[path],
-		beforeLoad: ({ params, search }) => {
+		beforeLoad: async ({ params, search }) => {
+			if (path === "/login") return;
+			const auth = await client.fetchQuery(sessionQuery).catch(() => {
+				throw redirect({ href: "/login?error=provider", replace: true });
+			});
+			if (!auth) throw redirect({ to: "/login", replace: true });
+			if (!allowed(path)) throw redirect({ to: "/403", replace: true });
+			if ("userId" in params && !idSchema.safeParse(params.userId).success)
+				throw notFound();
 			if (
 				path === "/encyclopedia" &&
 				"category" in search &&

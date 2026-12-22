@@ -1,3 +1,4 @@
+import { roster, can } from "@/shared/api/access";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import {
@@ -7,7 +8,7 @@ import {
 	PiCheckBold,
 	PiUsers,
 } from "react-icons/pi";
-import { queries, keys } from "@/shared/api/queries";
+import { keys } from "@/shared/api/queries";
 import { bestiaryApi } from "@/shared/api/domains";
 import {
 	RpgButton,
@@ -214,10 +215,11 @@ function NPCPicker({ add }: Pick<Props, "add">) {
 	);
 }
 export function ParticipantPicker({ campaignId, used, add, single }: Props) {
-	const sheets = useQuery(queries.characters);
-	const agents = sheets.data?.filter((c) => c.campaignId === campaignId);
+	const sheets = useQuery(roster(campaignId));
+	const agents = sheets.data;
 	const [tab, choose] = useState<string>();
-	const active = tab ?? (agents?.length ? "Agentes" : "Ameaças");
+	const active =
+		tab ?? (agents?.length || !can("bestiary") ? "Agentes" : "Ameaças");
 	return (
 		<section className="min-w-0 space-y-4 rounded-xl border border-(--edge)/65 bg-(--surface) p-4 @min-[48rem]:p-5">
 			<h2 className="flex items-center gap-2 font-serif text-2xl font-semibold">
@@ -225,17 +227,19 @@ export function ParticipantPicker({ campaignId, used, add, single }: Props) {
 				Participantes
 			</h2>
 			<div className="grid grid-cols-3 rounded-lg bg-(--canvas) p-1">
-				{["Agentes", "Ameaças", "NPC"].map((t) => (
-					<button
-						key={t}
-						type="button"
-						className="min-h-11 rounded-md text-sm font-semibold text-(--muted) hover:text-(--ink) aria-pressed:bg-(--surface-raised) aria-pressed:text-(--accent)"
-						aria-pressed={active === t}
-						onClick={() => choose(t)}
-					>
-						{t}
-					</button>
-				))}
+				{["Agentes", "Ameaças", "NPC"]
+					.filter((t) => t !== "Ameaças" || can("bestiary"))
+					.map((t) => (
+						<button
+							key={t}
+							type="button"
+							className="min-h-11 rounded-md text-sm font-semibold text-(--muted) hover:text-(--ink) aria-pressed:bg-(--surface-raised) aria-pressed:text-(--accent)"
+							aria-pressed={active === t}
+							onClick={() => choose(t)}
+						>
+							{t}
+						</button>
+					))}
 			</div>
 			{active === "Agentes" ? (
 				sheets.isPending ? (
@@ -244,7 +248,7 @@ export function ParticipantPicker({ campaignId, used, add, single }: Props) {
 					<RpgButton secondary onClick={() => void sheets.refetch()}>
 						Recarregar fichas
 					</RpgButton>
-				) : !agents?.length ? (
+				) : !agents?.length || !can("bestiary") ? (
 					<p className="text-sm text-(--muted)">
 						Vincule uma ficha à campanha ou adicione uma ameaça ou NPC.
 					</p>
@@ -273,11 +277,7 @@ export function ParticipantPicker({ campaignId, used, add, single }: Props) {
 									<span className="min-w-0 flex-1 font-semibold wrap-anywhere">
 										{c.name}
 									</span>
-									{c.systemData.kind === "ordem-paranormal" && (
-										<span className="font-mono text-xs text-(--muted)">
-											{c.systemData.resources.health.current} PV
-										</span>
-									)}
+									<span className="text-sm text-(--muted)">{c.owner}</span>
 									{included ? (
 										<PiCheckBold aria-label="Incluído" />
 									) : (

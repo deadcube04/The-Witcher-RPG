@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"net/http"
+	"strings"
 
 	"RPG-manager/backend/internal/domain"
 
@@ -19,7 +20,8 @@ func (a *API) characterOptions(c *gin.Context) {
 	c.JSON(200, value)
 }
 func (a *API) listCharacters(c *gin.Context) {
-	value, err := a.characters.List(c.Request.Context())
+	p := principal(c)
+	value, err := a.characters.ListAllowed(c.Request.Context(), p.Can("sheets"), p.Can("linked"))
 	if err != nil {
 		a.failure(c, err, "CHARACTER_NOT_FOUND")
 		return
@@ -43,6 +45,11 @@ func (a *API) createCharacter(c *gin.Context) {
 	var in domain.CharacterInput
 	if c.ShouldBindJSON(&in) != nil || !validCharacterInputIDs(in) {
 		writeError(c, 400, "INVALID_REQUEST")
+		return
+	}
+	p := principal(c)
+	if in.CampaignID == nil && !p.Can("sheets") || in.CampaignID != nil && (!p.Can("linked") || !p.Can("campaigns")) {
+		writeError(c, 403, "FORBIDDEN")
 		return
 	}
 	value, err := a.characters.Create(c.Request.Context(), in)
@@ -108,6 +115,11 @@ func (a *API) patchCharacter(c *gin.Context) {
 			writeError(c, 400, "INVALID_REQUEST")
 			return
 		}
+	}
+	// Preserve the original reference when a client normalizes the old MinIO port.
+	const legacy = "http://127.0.0.1:9000/rpg-media/"
+	if a.media != nil && strings.HasPrefix(current.ImageURL, legacy) && in.ImageURL == a.media.URL(strings.TrimPrefix(current.ImageURL, legacy)) {
+		in.ImageURL = current.ImageURL
 	}
 	if in.ExpectedRevision < 1 || !validCharacterInputIDs(in) {
 		writeError(c, 400, "INVALID_REQUEST")

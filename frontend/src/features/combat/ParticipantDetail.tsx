@@ -1,3 +1,9 @@
+import { useParams } from "@tanstack/react-router";
+function useAgentRef(id: string) {
+	const { campaignId = "" } = useParams({ strict: false });
+	return sheetRef(id, campaignId);
+}
+import { sheetRef } from "@/shared/api/sheet-path";
 import { useQuery } from "@tanstack/react-query";
 import { PiSwordThin, PiSparkleThin } from "react-icons/pi";
 import { RpgSheetTabs } from "@/components/navigation/RpgSheetTabs";
@@ -81,8 +87,9 @@ function Ritual({
 	);
 }
 function AgentActions({ p, open, disabled }: Props) {
-	const attacks = useQuery(queries.attacks(p.referenceId));
-	const skills = useQuery(queries.skills(p.referenceId));
+	const ref = useAgentRef(p.referenceId);
+	const attacks = useQuery(queries.attacks(ref));
+	const skills = useQuery(queries.skills(ref));
 	if (attacks.isPending) return <p>Carregando ataques…</p>;
 	if (attacks.isError || skills.isError)
 		return (
@@ -151,7 +158,7 @@ function AgentActions({ p, open, disabled }: Props) {
 	);
 }
 function AgentRituals(props: Props) {
-	const rituals = useQuery(queries.rituals(props.p.referenceId));
+	const rituals = useQuery(queries.rituals(useAgentRef(props.p.referenceId)));
 	if (rituals.isPending) return <p>Carregando rituais…</p>;
 	if (rituals.isError)
 		return (
@@ -175,7 +182,7 @@ export function ParticipantDetail({
 }: Props & { send: Send }) {
 	const agent = p.kind === "agent";
 	const sheet = useQuery({
-		...queries.character(p.referenceId),
+		...queries.character(useAgentRef(p.referenceId)),
 		enabled: agent,
 	});
 	const threat = useQuery(

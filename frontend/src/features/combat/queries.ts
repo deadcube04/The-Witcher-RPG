@@ -1,3 +1,4 @@
+import { can } from "@/shared/api/access";
 import { queryOptions } from "@tanstack/react-query";
 import { combatApi } from "@/shared/api/combat";
 import { bestiaryApi } from "@/shared/api/domains";
@@ -20,7 +21,7 @@ export const threatQuery = (id: string) =>
 	queryOptions({
 		queryKey: keys.bestiaryEntry(id, {}),
 		queryFn: ({ signal }) => bestiaryApi.get(id, {}, signal),
-		enabled: !!id,
+		enabled: !!id && can("bestiary"),
 		staleTime: 60000,
 	});
 export function command(

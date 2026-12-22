@@ -10,6 +10,7 @@ import {
 import { RpgImage } from "@/components/media/RpgImage";
 import { Link } from "@tanstack/react-router";
 
+import { Security } from "@/features/access/AccessPages";
 export function ProfilePage() {
 	const user = useQuery(queries.user);
 	if (user.isPending) return <RpgSkeleton />;
@@ -31,7 +32,11 @@ export function ProfilePage() {
 				<aside className="rounded-3xl border border-(--edge)/60 bg-(--surface-raised) p-7 lg:sticky lg:top-24">
 					<ArchiveEyebrow>Seu perfil no NEXUS</ArchiveEyebrow>
 					<div className="my-8 grid place-items-center">
-						<RpgImage src={user.data.avatarUrl} alt="Foto de perfil" className="size-36 rounded-full" />
+						<RpgImage
+							src={user.data.avatarUrl}
+							alt="Foto de perfil"
+							className="size-36 rounded-full"
+						/>
 					</div>
 					<p className="font-serif text-3xl">{user.data.name}</p>
 					<p className="mt-2 font-mono text-xs text-(--muted)">
@@ -39,6 +44,7 @@ export function ProfilePage() {
 					</p>
 				</aside>
 			</div>
+			<Security />
 			{user.data.role === "ADMIN" && (
 				<section className="mt-8 rounded-3xl border border-(--edge)/60 bg-(--surface) p-6 md:p-8">
 					<ArchiveEyebrow>Área restrita</ArchiveEyebrow>

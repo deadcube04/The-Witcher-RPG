@@ -22,17 +22,6 @@ func NewRepository(db *gorm.DB, userID string) *Repository {
 	return &Repository{DB: db, UserID: userID}
 }
 
-func (r *Repository) ValidateLocalUser(ctx context.Context) error {
-	var count int64
-	if err := r.DB.WithContext(ctx).Table("public.users").Where("id = ? AND status = 'ACTIVE' AND deleted_at IS NULL", r.UserID).Count(&count).Error; err != nil {
-		return fmt.Errorf("validate local user: %w", err)
-	}
-	if count != 1 {
-		return errors.New("LOCAL_USER_ID must identify one active user")
-	}
-	return nil
-}
-
 func (r *Repository) Profile(ctx context.Context) (domain.Profile, error) {
 	var row struct {
 		ID, Name, Username string

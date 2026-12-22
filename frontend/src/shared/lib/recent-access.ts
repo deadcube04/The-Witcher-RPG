@@ -1,3 +1,4 @@
+import { storageKeyFor } from "@/shared/api/access";
 import { z } from "zod";
 
 const recentSchema = z.object({
@@ -8,7 +9,10 @@ const recentSchema = z.object({
 export type RecentAccess = z.infer<typeof recentSchema>;
 export function rememberAccess(access: RecentAccess): void {
 	try {
-		localStorage.setItem("rpg-manager:recent", JSON.stringify(access));
+		localStorage.setItem(
+			storageKeyFor("rpg-manager:recent"),
+			JSON.stringify(access),
+		);
 	} catch {
 		/* Retomada é opcional, sem bloquear o conteúdo. */
 	}
@@ -16,7 +20,7 @@ export function rememberAccess(access: RecentAccess): void {
 export function readRecentAccess(): RecentAccess | null {
 	try {
 		const raw: unknown = JSON.parse(
-			localStorage.getItem("rpg-manager:recent") ?? "null",
+			localStorage.getItem(storageKeyFor("rpg-manager:recent")) ?? "null",
 		);
 		const parsed = recentSchema.safeParse(raw);
 		return parsed.success ? parsed.data : null;

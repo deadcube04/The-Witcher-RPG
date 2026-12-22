@@ -1,3 +1,4 @@
+import { can } from "@/shared/api/access";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { RpgErrorState, RpgSkeleton } from "@/components/feedback/RemoteState";
@@ -45,12 +46,14 @@ export function CharactersPage() {
 				title="Personagens"
 				description="Busque por nome ou filtre por sistema e campanha."
 				actions={
-					<Link
-						to="/characters/new"
-						className="inline-flex min-h-11 items-center rounded-lg bg-(--accent) px-6 text-sm font-bold text-(--on-accent) hover:brightness-110"
-					>
-						Nova ficha
-					</Link>
+					can("sheets") && (
+						<Link
+							to="/characters/new"
+							className="inline-flex min-h-11 items-center rounded-lg bg-(--accent) px-6 text-sm font-bold text-(--on-accent) hover:brightness-110"
+						>
+							Nova ficha
+						</Link>
+					)
 				}
 			/>
 			<CharacterFilters

@@ -1,3 +1,4 @@
+import { sheetRef } from "@/shared/api/sheet-path";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { apiURL } from "@/shared/api/client";
@@ -41,6 +42,10 @@ export function useCombatSync(scene?: Scene | null) {
 				void client.invalidateQueries({ queryKey: ["combat", "events", id] });
 			}
 			for (const sheet of sheets) {
+				if (scene?.campaignId)
+					void client.invalidateQueries({
+						queryKey: keys.character(sheetRef(sheet.id, scene.campaignId)),
+					});
 				const key = keys.character(sheet.id);
 				const saved = client.getQueryData<CharacterSheet>(key);
 				if (saved && saved.revision < sheet.revision)
@@ -64,6 +69,6 @@ export function useCombatSync(scene?: Scene | null) {
 			void client.invalidateQueries({ queryKey: sceneQuery(id).queryKey });
 		};
 		return () => stream.close();
-	}, [id, client]);
+	}, [id, client, scene?.campaignId]);
 	return !!id && offline;
 }

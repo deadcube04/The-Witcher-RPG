@@ -1,6 +1,8 @@
 package httpserver
 
 import (
+	"RPG-manager/backend/internal/access"
+	"context"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -16,7 +18,9 @@ import (
 func swaggerRouter(t *testing.T) *gin.Engine {
 	t.Helper()
 	h, err := New(Dependencies{
-		Logger: slog.New(slog.DiscardHandler),
+		Session: func(context.Context, string) (access.Principal, error) {
+			return access.Principal{User: access.User{Role: "ADMIN"}}, nil
+		}, Logger: slog.New(slog.DiscardHandler),
 		Errors: observability.NewService(nil),
 	}, []string{"http://localhost:5173"})
 	if err != nil {
@@ -65,7 +69,7 @@ func TestOpenAPICoversRoutes(t *testing.T) {
 		}
 		parts := strings.Split(route.Path, "/")
 		for i, part := range parts {
-			if name, ok := strings.CutPrefix(part, ":"); ok {
+			if name, ok := strings.CutPrefix(strings.Replace(part, "*", ":", 1), ":"); ok {
 				parts[i] = "{" + name + "}"
 			}
 		}

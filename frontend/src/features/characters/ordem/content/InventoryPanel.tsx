@@ -210,6 +210,7 @@ export function InventoryPanel({ characterId }: { characterId: string }) {
 								exit={reduced ? undefined : { opacity: 0, x: 16 }}
 							>
 								<InventoryCard
+									characterId={characterId}
 									item={item}
 									expanded={expandedId === item.entry.id}
 									pending={pending}
