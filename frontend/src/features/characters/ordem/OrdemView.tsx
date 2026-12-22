@@ -2,21 +2,10 @@ import { RpgResourceBar } from "@/components/data-display/RpgResourceBar";
 import type { SheetViewProps } from "@/features/characters/registry";
 import { OrdemAttributeDiagram } from "@/features/characters/ordem/OrdemAttributeDiagram";
 
-const resourceFields = [
-	{ key: "health", label: "Vida", abbreviation: "PV", tone: "health" },
-	{ key: "sanity", label: "Sanidade", abbreviation: "SAN", tone: "sanity" },
-	{ key: "effort", label: "Esforço", abbreviation: "PE", tone: "effort" },
-	{
-		key: "determination",
-		label: "Determinação",
-		abbreviation: "PD",
-		tone: "effort",
-	},
-] as const;
-
+import { sheetResources } from "@/features/characters/ordem/fields";
 export function OrdemView({ value, onChange }: SheetViewProps) {
 	if (value.kind !== "ordem-paranormal") return null;
-	const fields = resourceFields.filter(({ key }) =>
+	const fields = sheetResources.filter(({ key }) =>
 		value.resources.determination
 			? key === "health" || key === "determination"
 			: key !== "determination",

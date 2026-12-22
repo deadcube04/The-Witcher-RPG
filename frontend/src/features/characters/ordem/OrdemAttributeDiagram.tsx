@@ -1,3 +1,6 @@
+import { useId } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { PiMinus, PiPlus } from "react-icons/pi";
 import { RpgAttributeNumber } from "@/components/primitives/RpgControls";
 import { attributeFields } from "@/features/characters/ordem/fields";
 import type { OrdemData } from "@/shared/contracts/character-sheet";
@@ -15,51 +18,115 @@ const positions = {
 export function OrdemAttributeDiagram({
 	value,
 	onChange,
+	variant = "sheet",
 }: {
 	value: Attributes;
+	variant?: "sheet" | "compact" | "creation" | "preview";
 	onChange?: (value: Attributes) => void;
 }) {
+	const title = useId();
+	const reduced = useReducedMotion();
+	const compact = variant === "compact";
+	const preview = variant === "preview";
+	const creation = variant === "creation";
 	return (
 		<section
-			aria-labelledby="agent-sheet-attributes"
-			className="relative mx-auto w-full max-w-88"
+			aria-labelledby={title}
+			className={`relative mx-auto w-full ${compact ? "max-w-52" : creation ? "max-w-104" : "max-w-88"}`}
 		>
 			<div
 				aria-hidden="true"
 				className="pointer-events-none absolute inset-x-[18%] top-[14%] bottom-[11%] rounded-full border border-(--edge) before:absolute before:inset-3 before:rounded-full before:border before:border-(--edge)/60 before:content-['']"
 			/>
 			<h2
-				id="agent-sheet-attributes"
-				className="absolute top-[45%] left-1/2 z-10 -translate-x-1/2 bg-(--ink) px-2 py-1.5 font-serif text-[0.6875rem] font-bold tracking-wide text-(--surface) uppercase sm:text-xs"
+				id={title}
+				className={
+					compact
+						? "sr-only"
+						: "absolute top-[45%] left-1/2 z-10 -translate-x-1/2 bg-(--ink) px-1 py-1.5 @max-[16rem]:sr-only font-serif text-[0.6875rem] font-bold tracking-wide text-(--surface) uppercase sm:text-xs"
+				}
 			>
 				Atributos
 			</h2>
-			<dl className="relative grid grid-cols-6 grid-rows-[5.625rem_5.625rem_6.25rem]">
+			<dl
+				className={`relative grid grid-cols-6 ${compact ? "auto-rows-[clamp(2.85rem,15cqw,4rem)]" : creation ? "auto-rows-[clamp(6.125rem,31cqw,7rem)]" : preview ? "auto-rows-[clamp(4.5rem,28cqw,6rem)]" : "grid-rows-[5.625rem_5.625rem_6.25rem]"}`}
+			>
 				{attributeFields.map(({ key, label, abbreviation }) => (
 					<div
 						key={key}
-						className={`relative isolate col-span-2 flex h-25 min-w-0 flex-col items-center justify-center text-center ${positions[key]}`}
+						className={`relative isolate col-span-2 flex ${compact || creation || preview ? "h-full" : "h-25"} min-w-0 flex-col items-center justify-center text-center ${positions[key]}`}
 					>
-						<div
+						<motion.div
+							key={value[key]}
+							initial={reduced || variant === "sheet" ? false : { scale: 0.97 }}
+							animate={
+								reduced || variant === "sheet"
+									? undefined
+									: { scale: [0.97, 1.055, 1] }
+							}
+							transition={{ duration: 0.25 }}
 							aria-hidden="true"
 							className="pointer-events-none absolute inset-0 -z-10 bg-(--ink) [clip-path:polygon(50%_0,96%_24%,96%_76%,50%_100%,4%_76%,4%_24%)] after:absolute after:inset-0.5 after:bg-(--surface) after:[clip-path:inherit] after:content-['']"
 						/>
-						<dt className="font-serif text-lg leading-none font-black">
+						<dt
+							className={`font-serif leading-none font-black ${compact ? "text-[0.65rem]" : preview ? "text-sm" : "text-lg"}`}
+						>
 							<abbr title={label} className="no-underline">
 								{abbreviation}
 							</abbr>
 						</dt>
-						<dd className="flex h-11 items-center justify-center">
-							{onChange ? (
+						<dd
+							className={`flex items-center justify-center ${compact ? "" : preview ? "h-8" : "h-11"}`}
+						>
+							{onChange && !creation ? (
 								<RpgAttributeNumber
 									label={label}
 									value={value[key]}
 									onChange={(next) => onChange({ ...value, [key]: next })}
 								/>
 							) : (
-								<span className="font-mono text-2xl font-semibold tabular-nums">
-									{value[key]}
-								</span>
+								<>
+									{creation && onChange && (
+										<button
+											type="button"
+											disabled={value[key] <= 0}
+											className="grid h-11 w-8 place-items-center text-xl hover:text-(--accent) disabled:opacity-35"
+											aria-label={`Diminuir ${label}`}
+											onClick={() =>
+												onChange({ ...value, [key]: value[key] - 1 })
+											}
+										>
+											<PiMinus />
+										</button>
+									)}
+									<motion.span
+										key={value[key]}
+										initial={
+											reduced || variant === "sheet"
+												? false
+												: { opacity: 0.4, y: 3 }
+										}
+										animate={{ opacity: 1, y: 0 }}
+										transition={{ duration: 0.2 }}
+										className={`font-mono font-semibold tabular-nums ${compact ? "text-base leading-none" : "text-2xl"}`}
+										aria-live={creation ? "polite" : undefined}
+									>
+										{value[key]}
+									</motion.span>
+									{creation && onChange && (
+										<button
+											type="button"
+											disabled={value[key] >= 5}
+											className="grid h-11 w-8 place-items-center text-xl hover:text-(--accent) disabled:opacity-35"
+											aria-label={`Aumentar ${label}`}
+											onClick={() =>
+												onChange({ ...value, [key]: value[key] + 1 })
+											}
+										>
+											<PiPlus />
+										</button>
+									)}
+								</>
 							)}
 						</dd>
 					</div>

@@ -1,3 +1,4 @@
+import { agentStats } from "@/features/characters/ordem/fields";
 import { useQuery } from "@tanstack/react-query";
 import { RpgInlineSelect } from "@/components/primitives/RpgControls";
 import type { OrdemData } from "@/shared/contracts/character-sheet";
@@ -24,21 +25,16 @@ export function OrdemHeaderStats({
 	onChange?: (value: OrdemData) => void;
 }) {
 	const options = useQuery(queries.characterOptions);
-	const nexOptions = (value.progressionMode === "nex" ? options.data?.nex ?? [] : [{ value: 0 }, ...(options.data?.nex ?? [])]).map((entry) => ({
+	const nexOptions = (
+		value.progressionMode === "nex"
+			? (options.data?.nex ?? [])
+			: [{ value: 0 }, ...(options.data?.nex ?? [])]
+	).map((entry) => ({
 		value: String(entry.value),
 		label: `${entry.value}%`,
 	}));
 	const stats = [
-		[value.progressionMode === "survivor" ? "Estágio" : "NEX", value.progressionMode === "survivor" ? String(value.survivorStage ?? 1) : `${value.nex}%`],
-		[
-			"Classe",
-			value.progressionMode === "survivor" ? "Sobrevivente" : options.data?.classes.find((entry) => entry.id === value.classId)?.name ?? "Não definida",
-		],
-		[
-			"Origem",
-			options.data?.origins.find((entry) => entry.id === value.originId)
-				?.name ?? "Não definida",
-		],
+		...agentStats(value, options.data),
 		["Crédito", value.creditLimit ?? "Não definido"],
 		["Deslocamento", "9m / 6q"],
 	] as const;

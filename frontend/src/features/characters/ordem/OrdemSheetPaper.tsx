@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { RpgVisualProvider } from "@/components/primitives/RpgVisualProvider";
 import type { ResolvedTheme } from "@/features/themes/definitions";
 
@@ -26,22 +26,35 @@ const paperTheme = {
 	},
 } satisfies ResolvedTheme;
 
-export function OrdemSheetPaper({ children }: { children: ReactNode }) {
+export function OrdemSheetPaper({
+	children,
+	preview = false,
+}: {
+	children: ReactNode;
+	preview?: boolean;
+}) {
+	const title = useId();
 	return (
 		<RpgVisualProvider theme={paperTheme}>
 			<article
-				aria-labelledby="agent-sheet-title"
+				aria-labelledby={title}
 				data-ordem-sheet
-				className={`@container relative isolate min-w-0 border border-(--ink) bg-(--surface) p-3 text-(--ink) before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[url('/textures/ordem-paper.jpg')] before:bg-cover before:bg-top before:opacity-65 before:saturate-55 before:shadow-[inset_0_0_3.5rem_#73533555] selection:bg-(--ink) selection:text-(--surface) sm:p-5 ${paperTheme.classes}`}
+				className={`@container relative isolate min-w-0 border border-(--ink) bg-(--surface) p-3 text-(--ink) before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[url('/textures/ordem-paper.jpg')] before:bg-cover before:bg-top before:opacity-65 before:saturate-55 before:shadow-[inset_0_0_3.5rem_#73533555] selection:bg-(--ink) selection:text-(--surface) ${preview ? "@min-[50rem]:p-4" : "sm:p-5"} ${paperTheme.classes}`}
 			>
-				<div className="border-y-2 border-(--ink) px-1 py-3 sm:px-2 sm:py-4">
+				<div
+					className={
+						preview
+							? "border-y-2 border-(--ink) py-2 text-center"
+							: "border-y-2 border-(--ink) px-1 py-3 sm:px-2 sm:py-4"
+					}
+				>
 					<h1
-						id="agent-sheet-title"
-						className="font-serif text-3xl leading-none font-black tracking-tight uppercase sm:text-5xl"
+						id={title}
+						className={`font-serif leading-none font-black tracking-tight uppercase ${preview ? "text-[clamp(1.45rem,8cqw,3.25rem)]" : "text-3xl sm:text-5xl"}`}
 					>
 						Ficha de agente
 					</h1>
-					<p className="mt-2 text-xs leading-tight font-semibold tracking-widest uppercase">
+					<p className="mt-1 text-xs leading-tight font-semibold tracking-widest uppercase">
 						Ordem Paranormal RPG
 					</p>
 				</div>

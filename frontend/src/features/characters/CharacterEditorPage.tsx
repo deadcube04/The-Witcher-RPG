@@ -1,3 +1,5 @@
+import { CharacterCreation } from "@/features/characters/creation/CharacterCreation";
+import { creationApi, type Draft } from "@/features/characters/creation/model";
 import { can } from "@/shared/api/access";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
@@ -28,6 +30,10 @@ export function CharacterEditorPage() {
 		...queries.character(characterId),
 		enabled: !!characterId,
 	});
+	const creation = useDomainMutation(
+		(draft: Draft) => creationApi.complete(draft),
+		[keys.characters, keys.campaigns],
+	);
 	const mutation = useDomainMutation(
 		({ input, revision }: { input: CharacterInput; revision?: number }) => {
 			if (!characterId) return characterApi.create(input);
@@ -101,6 +107,24 @@ export function CharacterEditorPage() {
 				campaign?.id ?? null,
 				definition.createData(),
 			);
+	if (!characterId)
+		return (
+			<CharacterCreation
+				key={`${initial.systemId}:${initial.campaignId}`}
+				initial={initial}
+				systems={systems.data.filter((s) => s.status === "available")}
+				campaigns={can("linked") ? campaigns.data : []}
+				systemLocked={!!campaign}
+				pending={creation.isPending}
+				error={creation.error}
+				onSave={async (draft) => {
+					const saved = await creation
+						.mutateAsync(draft)
+						.catch(() => undefined);
+					return saved?.id;
+				}}
+			/>
+		);
 	return (
 		<>
 			<Link

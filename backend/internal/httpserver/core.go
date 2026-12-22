@@ -38,6 +38,8 @@ func (a *API) register(r *gin.RouterGroup) {
 	r.DELETE("/campaigns/:id", a.route("campaigns", (*API).deleteCampaign))
 	r.GET("/ordem/character-options", a.route("catalog", (*API).characterOptions))
 	r.GET("/character-sheets", a.route("personal", (*API).listCharacters))
+	r.POST("/character-sheets/creation-context", a.route("personal", (*API).characterCreationContext))
+	r.POST("/character-sheets/creation", a.route("personal", (*API).completeCharacterCreation))
 	r.POST("/character-sheets", a.route("personal", (*API).createCharacter))
 	a.registerSheet(r, "GET", "", (*API).getCharacter)
 	a.registerSheet(r, "PATCH", "", (*API).patchCharacter)
