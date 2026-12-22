@@ -1845,7 +1845,7 @@ components:
       in: path
       schema:
         type: string
-        enum: [weapons, rituals, origins, trails, classes, modifications, powers, equipment, cursed-items, rules]
+        enum: [elements, weapons, rituals, origins, trails, classes, modifications, powers, equipment, cursed-items, rules]
       required: true
     EncyclopediaId:
       name: id

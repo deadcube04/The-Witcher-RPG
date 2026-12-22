@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const categories = [
+	"elements",
 	"weapons",
 	"rituals",
 	"origins",
@@ -25,6 +26,7 @@ export const encyclopediaSearchSchema = z.object({
 });
 export type EncyclopediaSearch = z.infer<typeof encyclopediaSearchSchema>;
 export const categoryLabels: Record<EncyclopediaCategory, string> = {
+	elements: "Elementos",
 	weapons: "Armas",
 	rituals: "Rituais",
 	origins: "Origens",
@@ -46,6 +48,7 @@ const referenceSchema = z.object({
 });
 export type EncyclopediaReference = z.infer<typeof referenceSchema>;
 const attributesSchema = z.discriminatedUnion("category", [
+	z.object({ category: z.literal("elements") }),
 	z.object({
 		category: z.literal("weapons"),
 		inventoryCategory: number,
@@ -140,6 +143,7 @@ const progression = z.array(
 	}),
 );
 const detailsSchema = z.discriminatedUnion("category", [
+	z.object({ category: z.literal("elements"), properties }),
 	z.object({ category: z.literal("weapons"), properties }),
 	z.object({ category: z.literal("equipment"), properties }),
 	z.object({ category: z.literal("cursed-items"), properties }),

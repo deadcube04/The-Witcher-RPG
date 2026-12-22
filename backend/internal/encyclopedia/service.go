@@ -26,7 +26,7 @@ func NewService(repo Repository) *Service { return &Service{repo: repo} }
 
 func ValidCategory(category string) bool {
 	switch category {
-	case "weapons", "rituals", "origins", "trails", "classes", "modifications", "powers", "equipment", "cursed-items", "rules":
+	case "elements", "weapons", "rituals", "origins", "trails", "classes", "modifications", "powers", "equipment", "cursed-items", "rules":
 		return true
 	default:
 		return false

@@ -396,7 +396,7 @@ func TestBestiary(t *testing.T) {
 func TestEncyclopedia(t *testing.T) {
 	sc, ctx := scope(t)
 	s := encyclopedia.NewService(encyclopedia.NewRepository(sc))
-	for _, category := range []string{"weapons", "rituals", "origins", "trails", "classes", "modifications", "powers", "equipment", "cursed-items", "rules"} {
+	for _, category := range []string{"elements", "weapons", "rituals", "origins", "trails", "classes", "modifications", "powers", "equipment", "cursed-items", "rules"} {
 		t.Run(category, func(t *testing.T) {
 			in := encyclopedia.ListInput{Category: category, Limit: 1}
 			page, err := s.List(ctx, in)
@@ -518,5 +518,42 @@ func TestObservability(t *testing.T) {
 	_, err = s.CleanupExpired(ctx, 0)
 	if err == nil {
 		t.Fatal("invalid cleanup batch accepted")
+	}
+}
+
+func TestEncyclopediaElements(t *testing.T) {
+	sc, ctx := scope(t)
+	s := encyclopedia.NewService(encyclopedia.NewRepository(sc))
+	page, err := s.List(ctx, encyclopedia.ListInput{Category: "elements"})
+	must(t, err)
+	expected := map[string]bool{"Sangue": false, "Morte": false, "Conhecimento": false, "Energia": false, "Medo": false}
+	if len(page.Items) != len(expected) || !page.CategoryHasEntries || page.NextCursor != nil {
+		t.Fatalf("unexpected elements page: %+v", page)
+	}
+	for _, item := range page.Items {
+		if _, ok := expected[item.Name]; !ok {
+			t.Fatalf("unexpected element: %s", item.Name)
+		}
+		expected[item.Name] = true
+		detail, err := s.Detail(ctx, "elements", item.ID)
+		must(t, err)
+		if item.Summary == nil || *item.Summary == "" || detail.Description == nil || *detail.Description == "" || len(detail.References) == 0 || item.Provenance != "official" {
+			t.Fatalf("incomplete element: %+v", detail)
+		}
+	}
+	for name, found := range expected {
+		if !found {
+			t.Fatalf("missing element: %s", name)
+		}
+	}
+	filtered, err := s.List(ctx, encyclopedia.ListInput{Category: "elements", Query: "Sangue"})
+	must(t, err)
+	if len(filtered.Items) != 1 || filtered.Items[0].Name != "Sangue" {
+		t.Fatalf("unexpected search: %+v", filtered)
+	}
+	homebrew, err := s.List(ctx, encyclopedia.ListInput{Category: "elements", Provenance: "homebrew"})
+	must(t, err)
+	if len(homebrew.Items) != 0 {
+		t.Fatal("official elements returned as homebrew")
 	}
 }
