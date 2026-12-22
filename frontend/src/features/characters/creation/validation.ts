@@ -1,0 +1,139 @@
+import type { Supplement } from "@/shared/contracts/supplement";
+import { expandSupplementRuleIds } from "@/shared/lib/supplement-rules";
+import type { CharacterInput } from "@/shared/contracts/character-sheet";
+import type { Campaign } from "@/shared/contracts/campaign";
+import type {
+	CreationContext,
+	Draft,
+} from "@/features/characters/creation/model";
+export function normalizeInput(
+	input: CharacterInput,
+	campaign?: Campaign,
+	supplements?: Supplement[],
+): CharacterInput {
+	const d = input.systemData;
+	if (d.kind !== "ordem-paranormal") return input;
+	const active = campaign
+		? campaign.settings.supplement?.id
+		: input.supplementId;
+	const supplement = supplements?.find((s) => s.id === active);
+	const rules = expandSupplementRuleIds(
+		supplement?.rules ?? [],
+		campaign?.settings.supplement?.ruleIds ?? input.supplementRuleIds,
+	);
+	const enabled = (slug: string) =>
+		supplement?.rules.some((r) => r.slug === slug && rules.includes(r.id));
+	const reset =
+		!active ||
+		(supplements !== undefined &&
+			((d.progressionMode === "patent" &&
+				(!enabled("evolucao-por-patentes") ||
+					!enabled("jogando-sem-sanidade"))) ||
+				(d.progressionMode === "level-nex" &&
+					!enabled("nex-experiencia-p100-separando-nivel-e-nex")) ||
+				(d.progressionMode === "survivor" &&
+					(!supplement?.survivor ||
+						(campaign &&
+							!campaign.settings.supplement?.categories.includes(
+								"survivor",
+							))))));
+	const classId =
+		campaign &&
+		campaign.settings.classes.mode === "selected" &&
+		!campaign.settings.classes.allowedIds.includes(d.classId ?? "")
+			? null
+			: d.classId;
+	const originId =
+		campaign &&
+		campaign.settings.origins.mode === "selected" &&
+		!campaign.settings.origins.allowedIds.includes(d.originId ?? "")
+			? null
+			: d.originId;
+	return {
+		...input,
+		systemData: {
+			...d,
+			classId,
+			originId,
+			trailId: classId === d.classId ? d.trailId : null,
+			...(d.progressionMode === "survivor" && supplement?.survivor
+				? {
+						survivorClassId: supplement.survivor.id,
+						survivorTrailId:
+							(d.survivorStage ?? 1) >= 2 &&
+							supplement.survivor.trails.some((t) => t.id === d.survivorTrailId)
+								? d.survivorTrailId
+								: null,
+					}
+				: {}),
+			...(reset && d.progressionMode !== "nex"
+				? {
+						progressionMode: "nex",
+						nex: 5,
+						level: null,
+						patent: null,
+						survivorClassId: null,
+						survivorStage: null,
+						survivorTrailId: null,
+					}
+				: {}),
+			resources: {
+				...d.resources,
+				...(!active ? { determination: null } : {}),
+			},
+		},
+	};
+}
+export function reconcileDraft(draft: Draft, context: CreationContext): Draft {
+	const d = draft.input.systemData;
+	const input =
+		d.kind === "ordem-paranormal"
+			? {
+					...draft.input,
+					systemData: {
+						...d,
+						classId:
+							d.classId &&
+							context.options.classes.some((c) => c.id === d.classId)
+								? d.classId
+								: null,
+						originId:
+							d.originId &&
+							context.options.origins.some((c) => c.id === d.originId)
+								? d.originId
+								: null,
+						trailId:
+							d.trailId &&
+							context.options.trails.some(
+								(t) => t.id === d.trailId && t.classId === d.classId,
+							)
+								? d.trailId
+								: null,
+					},
+				}
+			: draft.input;
+	return {
+		...draft,
+		input,
+		selections: {
+			skills: draft.selections.skills.filter(
+				(s) =>
+					context.options.skills.some((o) => o.id === s.id) &&
+					context.options.attributes.some((o) => o.id === s.attributeId) &&
+					(!s.trainingLevelId ||
+						context.options.trainingLevels.some(
+							(o) => o.id === s.trainingLevelId,
+						)),
+			),
+			powers: draft.selections.powers.filter((id) =>
+				context.powers.some((p) => p.id === id),
+			),
+			rituals: draft.selections.rituals.filter((id) =>
+				context.rituals.some((p) => p.id === id),
+			),
+			items: draft.selections.items.filter((i) =>
+				context.items.some((p) => p.id === i.id),
+			),
+		},
+	};
+}

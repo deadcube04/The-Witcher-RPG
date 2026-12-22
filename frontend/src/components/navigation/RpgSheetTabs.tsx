@@ -11,6 +11,8 @@ export type SheetTab = {
 
 type Props = {
 	items: SheetTab[];
+	activeKey?: string;
+	onChange?: (key: string) => void;
 	secondary?: boolean;
 	paper?: boolean;
 };
@@ -26,9 +28,17 @@ const paperClasses =
 const paperFocusClasses =
 	"[&_.ant-tabs-tab-btn:focus-visible]:outline-2! [&_.ant-tabs-tab-btn:focus-visible]:outline-offset-1! [&_.ant-tabs-tab:not(.ant-tabs-tab-active)_.ant-tabs-tab-btn:focus-visible]:outline-(--surface)! [&_.ant-tabs-tab.ant-tabs-tab-active_.ant-tabs-tab-btn:focus-visible]:outline-(--ink)! [&_.ant-tabs-nav-more:focus-visible]:outline-2! [&_.ant-tabs-nav-more:focus-visible]:-outline-offset-2! [&_.ant-tabs-nav-more:focus-visible]:outline-(--surface)!";
 
-export function RpgSheetTabs({ items, secondary = false, paper = false }: Props) {
+export function RpgSheetTabs({
+	items,
+	activeKey,
+	onChange,
+	secondary = false,
+	paper = false,
+}: Props) {
 	return (
 		<Tabs
+			activeKey={activeKey}
+			onChange={onChange}
 			defaultActiveKey={items[0]?.key}
 			animated={false}
 			destroyOnHidden={false}
@@ -36,7 +46,7 @@ export function RpgSheetTabs({ items, secondary = false, paper = false }: Props)
 			items={items.map(({ key, label, icon, children }) => ({
 				key,
 				label: (
-					<span className="inline-flex items-center gap-2 whitespace-nowrap">
+					<span className="inline-flex items-center gap-2 whitespace-nowrap max-[400px]:whitespace-normal">
 						{icon && (
 							<span aria-hidden="true" className="text-lg">
 								{icon}
