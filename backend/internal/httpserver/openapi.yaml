@@ -8,6 +8,52 @@ info:
 servers:
   - {url: /, description: Backend local}
 paths:
+  /api/v1/campaign-invites/resolve:
+    post:
+      summary: Validate an active campaign invite and authorize creating own sheets
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code]
+              properties:
+                code: {type: string, minLength: 22, maxLength: 22}
+      responses:
+        "200":
+          description: Campaign found
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Campaign'}
+        "400": {description: Invalid code}
+        "403": {description: Linked sheets permission required}
+        "404": {description: Unknown or archived campaign}
+  /api/v1/character-campaigns:
+    get:
+      summary: Active campaigns owned by or explicitly invited to the player
+      responses:
+        "200":
+          description: Campaigns available to create sheets
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Campaign'}}
+        "403": {description: Linked sheets permission required}
+  /api/v1/character-sheets/creation-context:
+    post:
+      summary: Resolve allowed character creation choices
+      responses:
+        "200": {description: Creation context}
+        "400": {description: Invalid input}
+        "403": {description: Missing permission}
+  /api/v1/character-sheets/creation:
+    post:
+      summary: Atomically create character and selected content using a creationId
+      responses:
+        "201": {description: Created character}
+        "400": {description: Invalid input}
+        "403": {description: Missing permission}
   /api/v1/admin/features:
     get:
       responses:
@@ -2274,6 +2320,7 @@ components:
       type: object
       additionalProperties: false
       properties:
+        inviteCode: {type: string, minLength: 22, maxLength: 22, pattern: '^[A-Za-z0-9_-]{22}$'}
         id: {type: string, format: uuid}
         ownerId: {type: string, format: uuid}
         systemId: {type: string, format: uuid}
@@ -2418,7 +2465,7 @@ components:
         trails: {type: array, items: {$ref: '#/components/schemas/TrailOption'}}
         attributes: {type: array, items: {$ref: '#/components/schemas/Option'}}
         resources: {type: array, items: {$ref: '#/components/schemas/Option'}}
-        skills: {type: array, items: {$ref: '#/components/schemas/Option'}}
+        skills: {type: array, items: {$ref: '#/components/schemas/SkillOption'}}
         nex: {type: array, items: {$ref: '#/components/schemas/NEXOption'}}
         trainingLevels: {type: array, items: {$ref: '#/components/schemas/TrainingOption'}}
 
@@ -3246,6 +3293,13 @@ components:
       properties: {name: {type: string}}
       required: [name]
 
+    SkillOption:
+      allOf:
+        - $ref: '#/components/schemas/Option'
+        - type: object
+          required: [baseAttributeId]
+          properties:
+            baseAttributeId: {type: string, format: uuid, nullable: true}
     Option:
       type: object
       additionalProperties: false

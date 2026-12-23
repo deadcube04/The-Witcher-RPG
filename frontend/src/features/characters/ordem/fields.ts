@@ -18,7 +18,7 @@ export const sheetResources = [
 		key: "determination",
 		label: "Determinação",
 		abbreviation: "PD",
-		tone: "effort",
+		tone: "determination",
 	},
 ] as const;
 

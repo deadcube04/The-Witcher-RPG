@@ -23,8 +23,14 @@ import (
 	"RPG-manager/backend/internal/systems"
 )
 
-func api(t *testing.T, sc *dbscope.Scope) http.Handler {
+func api(t *testing.T, sc *dbscope.Scope, overrides ...map[string]bool) http.Handler {
 	t.Helper()
+	permissions := map[string]bool{"basic": true, "sheets": true, "linked": true, "encyclopedia": true, "bestiary": true, "campaigns": true, "homebrew": true, "import": true}
+	for _, override := range overrides {
+		for key, allowed := range override {
+			permissions[key] = allowed
+		}
+	}
 	sys := systems.NewService(systems.NewRepository(sc.DB))
 	handler, err := httpserver.New(httpserver.Dependencies{
 		Store: sc, Session: func(ctx context.Context, _ string) (access.Principal, error) {
@@ -34,7 +40,7 @@ func api(t *testing.T, sc *dbscope.Scope) http.Handler {
 				u.Role = "USER"
 				err = nil
 			}
-			return access.Principal{User: access.User{ID: sc.UserID, Role: u.Role}, Permissions: map[string]bool{"basic": true, "sheets": true, "linked": true, "encyclopedia": true, "bestiary": true, "campaigns": true, "homebrew": true, "import": true}}, err
+			return access.Principal{User: access.User{ID: sc.UserID, Role: u.Role}, Permissions: permissions}, err
 		}, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Systems: sys, Bestiary: bestiary.NewService(bestiary.NewRepository(sc.DB)), Errors: observability.NewService(observability.NewGORMRepository(sc.DB)),
 	}, []string{"http://localhost:5173"})
 	must(t, err)

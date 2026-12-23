@@ -1,6 +1,6 @@
 import { can } from "@/shared/api/access";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { NewCharacterAction } from "@/features/characters/NewCharacterAction";
 import { RpgErrorState, RpgSkeleton } from "@/components/feedback/RemoteState";
 import { PageHeader } from "@/components/navigation/PageHeader";
 import { queries } from "@/shared/api/queries";
@@ -45,16 +45,7 @@ export function CharactersPage() {
 				eyebrow="03 / fichas"
 				title="Personagens"
 				description="Busque por nome ou filtre por sistema e campanha."
-				actions={
-					can("sheets") && (
-						<Link
-							to="/characters/new"
-							className="inline-flex min-h-11 items-center rounded-lg bg-(--accent) px-6 text-sm font-bold text-(--on-accent) hover:brightness-110"
-						>
-							Nova ficha
-						</Link>
-					)
-				}
+				actions={(can("sheets") || can("linked")) && <NewCharacterAction />}
 			/>
 			<CharacterFilters
 				filters={filters}

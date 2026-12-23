@@ -23,12 +23,12 @@ func NewRepository(db *gorm.DB, userID string) *Repository {
 }
 
 type campaignRow struct {
-	ID, RpgSystemID, Name, Description, CoverImageURL, SheetMode, Status string
-	ClassMode, OriginMode                                                *string
-	CreatedAt, UpdatedAt                                                 time.Time
+	ID, OwnerUserID, InviteCode, RpgSystemID, Name, Description, CoverImageURL, SheetMode, Status string
+	ClassMode, OriginMode                                                                         *string
+	CreatedAt, UpdatedAt                                                                          time.Time
 }
 
-const campaignColumns = "c.id, c.rpg_system_id, c.name, c.description, c.cover_image_url, c.sheet_mode, c.status, c.created_at, c.updated_at, s.class_mode, s.origin_mode"
+const campaignColumns = "c.id, c.owner_user_id, c.invite_code, c.rpg_system_id, c.name, c.description, c.cover_image_url, c.sheet_mode, c.status, c.created_at, c.updated_at, s.class_mode, s.origin_mode"
 
 func (r *Repository) Campaigns(ctx context.Context) ([]domain.Campaign, error) {
 	var rows []campaignRow
@@ -57,7 +57,7 @@ func (r *Repository) mapCampaign(row campaignRow) domain.Campaign {
 	if row.OriginMode != nil {
 		settings.Origins.Mode = *row.OriginMode
 	}
-	return domain.Campaign{ID: row.ID, OwnerID: r.UserID, SystemID: row.RpgSystemID, Name: row.Name, Description: row.Description, CoverImageURL: row.CoverImageURL, SheetMode: row.SheetMode, Settings: settings, Status: row.Status, CreatedAt: row.CreatedAt.UTC(), UpdatedAt: row.UpdatedAt.UTC()}
+	return domain.Campaign{ID: row.ID, OwnerID: row.OwnerUserID, InviteCode: row.InviteCode, SystemID: row.RpgSystemID, Name: row.Name, Description: row.Description, CoverImageURL: row.CoverImageURL, SheetMode: row.SheetMode, Settings: settings, Status: row.Status, CreatedAt: row.CreatedAt.UTC(), UpdatedAt: row.UpdatedAt.UTC()}
 }
 
 func (r *Repository) Campaign(ctx context.Context, id string) (domain.Campaign, error) {

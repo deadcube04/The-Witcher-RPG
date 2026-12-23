@@ -29,6 +29,7 @@ export const campaignInputSchema = z.strictObject({
 
 export const campaignSchema = campaignInputSchema.extend({
 	...entityMetadata,
+	inviteCode: z.string().regex(/^[A-Za-z0-9_-]{22}$/),
 	status: z.enum(["active", "archived"]),
 });
 

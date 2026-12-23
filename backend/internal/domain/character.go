@@ -91,7 +91,7 @@ type CharacterOptions struct {
 	Trails         []TrailOption    `json:"trails"`
 	Attributes     []Option         `json:"attributes"`
 	Resources      []Option         `json:"resources"`
-	Skills         []Option         `json:"skills"`
+	Skills         []SkillOption    `json:"skills"`
 	NEX            []NEXOption      `json:"nex"`
 	TrainingLevels []TrainingOption `json:"trainingLevels"`
 }
@@ -106,6 +106,10 @@ type Option struct {
 	Slug         string  `json:"slug"`
 	Name         string  `json:"name"`
 	SupplementID *string `json:"supplementId"`
+}
+type SkillOption struct {
+	Option
+	BaseAttributeID *string `json:"baseAttributeId"`
 }
 type NEXOption struct {
 	Value   int `json:"value"`

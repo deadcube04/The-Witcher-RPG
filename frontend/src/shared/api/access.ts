@@ -26,7 +26,7 @@ export function allowed(path: string) {
 					: "campaigns",
 		);
 	if (path.startsWith("/characters"))
-		return can("sheets") || (path !== "/characters/new" && can("linked"));
+		return can("sheets") || can("linked");
 	if (path.startsWith("/encyclopedia")) return can("encyclopedia");
 	if (path.startsWith("/bestiary")) return can("bestiary");
 	return false;

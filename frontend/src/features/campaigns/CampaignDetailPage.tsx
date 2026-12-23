@@ -1,3 +1,4 @@
+import { CampaignInviteCode } from "@/features/campaigns/CampaignInviteCode";
 import { can } from "@/shared/api/access";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
@@ -79,6 +80,7 @@ export function CampaignDetailPage() {
 					</div>
 				</div>
 			</MediaFrame>
+			<CampaignInviteCode key={item.id} code={item.inviteCode} />
 			<CampaignRulesEditor campaign={item} />
 			<div className="grid gap-6 @min-[44rem]:grid-cols-[minmax(0,0.75fr)_minmax(20rem,1.25fr)]">
 				<div>

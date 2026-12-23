@@ -41,8 +41,17 @@ function Skills({
 		<div className="space-y-4">
 			<RpgInput label="Buscar perícia" value={search} onChange={setSearch} />
 			{!available.length && <p>Nenhuma perícia encontrada.</p>}
-			{available.map(({ id, name }) => {
-				const selected = skills.find((s) => s.id === id);
+			{available.map(({ id, name, baseAttributeId }) => {
+				const selected =
+					skills.find((s) => s.id === id) ??
+					(baseAttributeId
+						? {
+								id,
+								attributeId: baseAttributeId,
+								trainingLevelId: null,
+								otherBonus: 0,
+							}
+						: undefined);
 				const others = skills.filter((s) => s.id !== id);
 				const change = (patch: Partial<Selections["skills"][number]>) => {
 					const attributeId = patch.attributeId ?? selected?.attributeId;
@@ -108,7 +117,7 @@ function Skills({
 									className="min-h-11 self-end text-sm underline"
 									onClick={() => onSkills(others)}
 								>
-									Limpar perícia
+									Restaurar padrão
 								</button>
 							</>
 						)}

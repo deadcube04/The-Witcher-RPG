@@ -225,7 +225,7 @@ func (s *Repository) OriginExists(ctx context.Context, id, systemID string) (boo
 
 func (s *Repository) CampaignMatches(ctx context.Context, id, systemID string) (bool, error) {
 	var count int64
-	err := s.DB.WithContext(ctx).Table("core.campaign").Where("id = ? AND owner_user_id = ? AND rpg_system_id = ?", id, s.UserID, systemID).Count(&count).Error
+	err := s.DB.WithContext(ctx).Table("core.campaign").Where("id = ? AND status = 'active' AND rpg_system_id = ? AND (owner_user_id = ? OR EXISTS (SELECT FROM core.campaign_invite_access a WHERE a.campaign_id=core.campaign.id AND a.user_id=?))", id, systemID, s.UserID, s.UserID).Count(&count).Error
 	return count == 1, err
 }
 
@@ -256,11 +256,11 @@ func (s *Repository) CampaignAllows(ctx context.Context, campaignID, classID str
 }
 
 func (s *Repository) CharacterOptions(ctx context.Context, systemID string) (domain.CharacterOptions, error) {
-	out := domain.CharacterOptions{Classes: []domain.Option{}, Origins: []domain.Option{}, Trails: []domain.TrailOption{}, Attributes: []domain.Option{}, Resources: []domain.Option{}, Skills: []domain.Option{}, NEX: []domain.NEXOption{}, TrainingLevels: []domain.TrainingOption{}}
+	out := domain.CharacterOptions{Classes: []domain.Option{}, Origins: []domain.Option{}, Trails: []domain.TrailOption{}, Attributes: []domain.Option{}, Resources: []domain.Option{}, Skills: []domain.SkillOption{}, NEX: []domain.NEXOption{}, TrainingLevels: []domain.TrainingOption{}}
 	for _, pair := range []struct {
 		table  string
 		target *[]domain.Option
-	}{{"core.class_definition", &out.Classes}, {"core.origin_definition", &out.Origins}, {"core.attribute_definition", &out.Attributes}, {"core.resource_definition", &out.Resources}, {"core.skill_definition", &out.Skills}} {
+	}{{"core.class_definition", &out.Classes}, {"core.origin_definition", &out.Origins}, {"core.attribute_definition", &out.Attributes}, {"core.resource_definition", &out.Resources}} {
 		columns := "id, slug, name, supplement_id"
 		if pair.table != "core.origin_definition" {
 			columns = "id, slug, name, NULL::uuid AS supplement_id"
@@ -268,6 +268,9 @@ func (s *Repository) CharacterOptions(ctx context.Context, systemID string) (dom
 		if err := s.DB.WithContext(ctx).Table(pair.table).Select(columns).Where("rpg_system_id = ?", systemID).Order("name").Find(pair.target).Error; err != nil {
 			return out, err
 		}
+	}
+	if err := s.DB.WithContext(ctx).Table("core.skill_definition").Select("id, slug, name, NULL::uuid AS supplement_id, base_attribute_id").Where("rpg_system_id = ?", systemID).Order("name").Scan(&out.Skills).Error; err != nil {
+		return out, err
 	}
 	if err := s.DB.WithContext(ctx).Table("core.archetype_definition").Select("id, name, class_id, supplement_id").Where("rpg_system_id=?", systemID).Order("name").Scan(&out.Trails).Error; err != nil {
 		return out, err

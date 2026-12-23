@@ -82,6 +82,11 @@ export const keys = {
 		] as const,
 };
 export const queries = {
+	characterCampaigns: queryOptions({
+		queryKey: ["character-campaigns"],
+		queryFn: ({ signal }) =>
+			can("linked") ? campaignApi.forCharacters(signal) : Promise.resolve([]),
+	}),
 	user: queryOptions({
 		queryKey: keys.user,
 		queryFn: ({ signal }) => userApi.get(signal),

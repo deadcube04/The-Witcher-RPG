@@ -1,8 +1,14 @@
+import { CharacterInviteModal } from "@/features/characters/CharacterInviteModal";
 import { CharacterCreation } from "@/features/characters/creation/CharacterCreation";
 import { creationApi, type Draft } from "@/features/characters/creation/model";
 import { can } from "@/shared/api/access";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import {
+	Link,
+	useNavigate,
+	useParams,
+	useSearch,
+} from "@tanstack/react-router";
 import { RpgErrorState, RpgSkeleton } from "@/components/feedback/RemoteState";
 import { PageHeader } from "@/components/navigation/PageHeader";
 import { ApiError } from "@/shared/api/client";
@@ -22,9 +28,10 @@ import { RpgImage } from "@/components/media/RpgImage";
 export function CharacterEditorPage() {
 	const { characterId = "" } = useParams({ strict: false });
 	const { filters } = useListFilters();
+	const search = useSearch({ strict: false });
 	const navigate = useNavigate();
 	const systems = useQuery(queries.systems);
-	const campaigns = useQuery(queries.campaigns);
+	const campaigns = useQuery(queries.characterCampaigns);
 	const preferences = useQuery(queries.preferences);
 	const character = useQuery({
 		...queries.character(characterId),
@@ -70,6 +77,26 @@ export function CharacterEditorPage() {
 			/>
 		);
 	if (!systems.data || !campaigns.data || !preferences.data) return null;
+	if (!characterId && search.creation !== "ready")
+		return (
+			<CharacterInviteModal
+				open
+				onClose={() => {
+					void navigate({ to: "/characters" });
+				}}
+				onContinue={(selected) => {
+					void navigate({
+						to: "/characters/new",
+						search: {
+							creation: "ready",
+							campaignId: selected?.id ?? "",
+							systemId: selected?.systemId ?? "",
+						},
+						replace: true,
+					});
+				}}
+			/>
+		);
 	const campaign = campaigns.data.find(
 		(entry) => entry.id === filters.campaignId,
 	);

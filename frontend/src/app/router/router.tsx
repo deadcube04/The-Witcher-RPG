@@ -266,6 +266,7 @@ const routes = paths.map((path) =>
 								: typeof search.q === "string"
 									? search.q
 									: "",
+						creation: search.creation === "ready" ? "ready" : "",
 						systemId:
 							typeof search.systemId === "string" ? search.systemId : "",
 						campaignId:

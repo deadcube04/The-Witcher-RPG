@@ -27,6 +27,7 @@ type System struct {
 }
 
 type Campaign struct {
+	InviteCode    string           `json:"inviteCode"`
 	ID            string           `json:"id"`
 	OwnerID       string           `json:"ownerId"`
 	SystemID      string           `json:"systemId"`

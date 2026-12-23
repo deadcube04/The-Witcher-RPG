@@ -31,6 +31,8 @@ func (a *API) register(r *gin.RouterGroup) {
 	r.GET("/ordem/supplements", a.route("basic", (*API).listSupplements))
 	r.GET("/ordem/encyclopedia/:category", a.route("encyclopedia", (*API).listEncyclopedia))
 	r.GET("/ordem/encyclopedia/:category/:id", a.route("encyclopedia", (*API).getEncyclopediaDetail))
+	r.POST("/campaign-invites/resolve", a.route("linked", (*API).resolveCampaignInvite))
+	r.GET("/character-campaigns", a.route("linked", (*API).characterCampaigns))
 	r.GET("/campaigns", a.route("campaigns", (*API).listCampaigns))
 	r.POST("/campaigns", a.route("campaigns", (*API).createCampaign))
 	r.GET("/campaigns/:id", a.route("campaigns", (*API).getCampaign))

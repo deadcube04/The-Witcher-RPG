@@ -1,4 +1,4 @@
-import { CharacterAssociation } from "@/features/characters/CharacterAssociation";
+import { RpgSelect } from "@/components/primitives/RpgControls";
 import { OrdemIdentity } from "@/features/characters/ordem/OrdemIdentity";
 import { PhotoField } from "@/features/media/PhotoField";
 import { RpgInput } from "@/components/primitives/RpgControls";
@@ -10,7 +10,6 @@ import type { Campaign } from "@/shared/contracts/campaign";
 export function CreationIdentity({
 	input,
 	systems,
-	campaigns,
 	campaign,
 	locked,
 	update,
@@ -63,26 +62,19 @@ export function CreationIdentity({
 					Campanha · <strong>{campaign.name}</strong>
 				</p>
 			) : (
-				<CharacterAssociation
-					systemId={input.systemId}
-					campaignId={input.campaignId}
-					campaigns={campaigns}
-					systems={systems}
+				<RpgSelect
+					label="Sistema da ficha avulsa"
+					value={input.systemId}
 					disabled={locked}
-					systemLocked={locked}
-					onSystemChange={(systemId) =>
+					options={systems.map((system) => ({
+						value: system.id,
+						label: system.name,
+					}))}
+					onChange={(systemId) =>
 						update({
 							...input,
 							systemId,
 							campaignId: null,
-							supplementId: null,
-							supplementRuleIds: [],
-						})
-					}
-					onCampaignChange={(campaignId) =>
-						update({
-							...input,
-							campaignId,
 							supplementId: null,
 							supplementRuleIds: [],
 						})

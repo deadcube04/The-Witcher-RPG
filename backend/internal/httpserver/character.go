@@ -48,7 +48,7 @@ func (a *API) createCharacter(c *gin.Context) {
 		return
 	}
 	p := principal(c)
-	if in.CampaignID == nil && !p.Can("sheets") || in.CampaignID != nil && (!p.Can("linked") || !p.Can("campaigns")) {
+	if in.CampaignID == nil && !p.Can("sheets") || in.CampaignID != nil && !p.Can("linked") {
 		writeError(c, 403, "FORBIDDEN")
 		return
 	}

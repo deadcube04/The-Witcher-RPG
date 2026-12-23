@@ -156,6 +156,14 @@ export const systemsApi = {
 		request("/rpg-systems", z.array(systemSchema), { signal }),
 };
 export const campaignApi = {
+	resolveInvite: (code: string, signal?: AbortSignal) =>
+		request("/campaign-invites/resolve", campaignSchema, {
+			method: "POST",
+			body: JSON.stringify({ code }),
+			signal,
+		}),
+	forCharacters: (signal?: AbortSignal) =>
+		request("/character-campaigns", z.array(campaignSchema), { signal }),
 	list: (signal?: AbortSignal) =>
 		request("/campaigns", z.array(campaignSchema), { signal }),
 	get: (id: string, signal?: AbortSignal) =>

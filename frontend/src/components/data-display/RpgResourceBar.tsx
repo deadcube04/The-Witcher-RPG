@@ -10,17 +10,19 @@ type Props = ResourceValue & {
 	editable?: boolean;
 };
 
-type ResourceTone = "health" | "sanity" | "effort";
+type ResourceTone = "health" | "sanity" | "effort" | "determination";
 
 const colors = {
 	health: "bg-[#8e2c31]",
 	sanity: "bg-[#59426d]",
 	effort: "bg-[#805020]",
+	determination: "bg-[#1040F0]",
 } satisfies Record<ResourceTone, string>;
 const temporaryColors = {
 	health: "bg-[#7f1d1d]",
 	sanity: "bg-[#581c87]",
 	effort: "bg-[#9a4a00]",
+	determination: "bg-blue-800",
 } satisfies Record<ResourceTone, string>;
 const steps = [-5, -1, 1, 5] as const;
 

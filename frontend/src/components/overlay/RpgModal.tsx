@@ -1,5 +1,5 @@
 import { Modal } from "antd";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 
 export function RpgModal({
 	open,
@@ -10,6 +10,7 @@ export function RpgModal({
 	footer = null,
 	pending = false,
 	afterClose,
+	focusFirstField = false,
 }: {
 	open: boolean;
 	title: string;
@@ -19,7 +20,9 @@ export function RpgModal({
 	footer?: ReactNode;
 	pending?: boolean;
 	afterClose?: () => void;
+	focusFirstField?: boolean;
 }) {
+	const content = useRef<HTMLDivElement>(null);
 	return (
 		<Modal
 			open={open}
@@ -34,9 +37,17 @@ export function RpgModal({
 			onCancel={pending ? undefined : onClose}
 			afterOpenChange={(nextOpen) => {
 				if (!nextOpen) afterClose?.();
+				if (nextOpen && focusFirstField)
+					content.current
+						?.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+							"input:not([disabled]), textarea:not([disabled])",
+						)
+						?.focus();
 			}}
 		>
-			<div className="max-h-[72vh] overflow-y-auto py-4 pr-1">{children}</div>
+			<div ref={content} className="max-h-[72vh] overflow-y-auto py-4 pr-1">
+				{children}
+			</div>
 		</Modal>
 	);
 }
