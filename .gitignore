@@ -61,3 +61,7 @@ Thumbs.db
 *.tar.gz
 
 docs/data/*
+
+host.env
+*.dump
+*.age

@@ -24,7 +24,7 @@ func (s *Service) manage(ctx context.Context, method, suffix string, body, out a
 	if err != nil {
 		return "", err
 	}
-	base := strings.Replace(s.issuer, "/realms/", "/admin/realms/", 1) + "/users"
+	base := strings.Replace(s.transportIssuer(), "/realms/", "/admin/realms/", 1) + "/users"
 	req, err := http.NewRequestWithContext(ctx, method, base+suffix, bytes.NewReader(data))
 	if err != nil {
 		return "", err

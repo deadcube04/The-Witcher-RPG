@@ -1,0 +1,42 @@
+{
+ admin off
+ log {
+  level ERROR
+  exclude http.log.error
+ }
+ auto_https off
+}
+:13000 {
+ @wrong not host {$HOST_DNS}
+ respond @wrong 400
+ header {
+  Strict-Transport-Security "max-age=31536000"
+  Referrer-Policy "no-referrer"
+  X-Content-Type-Options "nosniff"
+ }
+ route {
+  respond /api/v1/auth/backchannel-logout 404
+  @identity path /realms/rpg-manager/.well-known/openid-configuration /realms/rpg-manager/protocol/openid-connect/auth /realms/rpg-manager/protocol/openid-connect/logout /realms/rpg-manager/login-actions/* /resources/*
+  reverse_proxy @identity keycloak:8080 {
+   header_up Host {$HOST_DNS}
+   header_up X-Forwarded-Proto https
+   header_up X-Forwarded-Port 443
+   header_up X-Forwarded-Host {$HOST_DNS}
+   header_up -Forwarded
+  }
+  @private path /admin/realms* /admin/master* /realms/* /swagger* /openapi.yaml /metrics* /health*
+  respond @private 404
+  reverse_proxy /api/* api:8080 {
+   flush_interval -1
+   header_up Host {$HOST_DNS}
+   header_up X-Forwarded-Proto https
+   header_up X-Forwarded-Port 443
+   header_up -Forwarded
+  }
+  header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+  root * /srv
+  @navigation header Accept *text/html*
+  try_files @navigation {path} /index.html
+  file_server
+ }
+}

@@ -30,6 +30,7 @@ var ErrUnavailable = errors.New("identity provider unavailable")
 type Service struct {
 	repo                       *Repository
 	issuer, origin, management string
+	internalIssuer             string
 	oauth                      oauth2.Config
 	keys                       oidc.KeySet
 	seal                       cipher.AEAD
@@ -57,10 +58,25 @@ func New(ctx context.Context, repo *Repository) (*Service, error) {
 	}
 	h := &http.Client{Timeout: 8 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	issuer := kc + "/realms/rpg-manager"
-	base := issuer + "/protocol/openid-connect"
-	return &Service{repo: repo, origin: origin, issuer: issuer, management: management, http: h, seal: seal,
+	transport := kc
+	if internal := os.Getenv("KC_INTERNAL_ORIGIN"); internal != "" {
+		if internal != "http://keycloak:8080" || origin != kc || !strings.HasPrefix(kc, "https://") || !strings.HasSuffix(kc, ".ts.net") {
+			return nil, errors.New("invalid private identity transport")
+		}
+		transport = internal
+	}
+	internalIssuer := transport + "/realms/rpg-manager"
+	base := internalIssuer + "/protocol/openid-connect"
+	return &Service{repo: repo, origin: origin, issuer: issuer, internalIssuer: internalIssuer, management: management, http: h, seal: seal,
 		keys:  oidc.NewRemoteKeySet(oidc.ClientContext(ctx, h), base+"/certs"),
-		oauth: oauth2.Config{ClientID: client, ClientSecret: secret, Scopes: []string{"openid"}, RedirectURL: origin + "/api/v1/auth/callback", Endpoint: oauth2.Endpoint{AuthURL: base + "/auth", TokenURL: base + "/token", AuthStyle: oauth2.AuthStyleInHeader}}}, nil
+		oauth: oauth2.Config{ClientID: client, ClientSecret: secret, Scopes: []string{"openid"}, RedirectURL: origin + "/api/v1/auth/callback", Endpoint: oauth2.Endpoint{AuthURL: issuer + "/protocol/openid-connect/auth", TokenURL: base + "/token", AuthStyle: oauth2.AuthStyleInHeader}}}, nil
+}
+
+func (s *Service) transportIssuer() string {
+	if s.internalIssuer != "" {
+		return s.internalIssuer
+	}
+	return s.issuer
 }
 
 type flow struct {
@@ -69,7 +85,7 @@ type flow struct {
 }
 
 func (s *Service) Login(ctx context.Context) (string, string, error) {
-	req, err := http.NewRequestWithContext(ctx, "GET", s.issuer+"/.well-known/openid-configuration", nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", s.transportIssuer()+"/.well-known/openid-configuration", nil)
 	if err != nil {
 		return "", "", err
 	}
@@ -197,7 +213,7 @@ func (s *Service) Logout(ctx context.Context, key string) error {
 		return err
 	}
 	form := url.Values{"client_id": {client}, "client_secret": {s.oauth.ClientSecret}, "refresh_token": {t.RefreshToken}}
-	req, err := http.NewRequestWithContext(ctx, "POST", s.issuer+"/protocol/openid-connect/logout", strings.NewReader(form.Encode()))
+	req, err := http.NewRequestWithContext(ctx, "POST", s.transportIssuer()+"/protocol/openid-connect/logout", strings.NewReader(form.Encode()))
 	if err != nil {
 		return err
 	}

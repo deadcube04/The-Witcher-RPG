@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"os"
 	"runtime/debug"
 	"strings"
 	"time"
@@ -155,7 +156,7 @@ func requestLog(logger *slog.Logger, service *observability.Service) gin.Handler
 		}
 		attrs := []any{"request_id", id, "method", c.Request.Method, "route", route, "status", status, "duration_ms", time.Since(start).Milliseconds()}
 		logger.Log(c.Request.Context(), level, "http request", attrs...)
-		if strings.HasPrefix(route, "/api/v1/auth/") || strings.HasPrefix(route, "/api/v1/admin/users") || status == 401 || status < 400 || status == statusClientClosedRequest {
+		if os.Getenv("KC_INTERNAL_ORIGIN") != "" || strings.HasPrefix(route, "/api/v1/auth/") || strings.HasPrefix(route, "/api/v1/admin/users") || status == 401 || status < 400 || status == statusClientClosedRequest {
 			return
 		}
 		requestBody, requestBodyErr := captureJSONBytes(bodyCapture.body.Bytes(), bodyCapture.truncated)
@@ -193,6 +194,25 @@ func recoverRequest(logger *slog.Logger) gin.RecoveryFunc {
 }
 
 func localRequest(allowed map[string]bool) gin.HandlerFunc {
+	if os.Getenv("KC_INTERNAL_ORIGIN") != "" {
+		public := os.Getenv("NEXUS_ORIGIN")
+		return func(c *gin.Context) {
+			host, path := c.Request.Host, c.FullPath()
+			health := host == "127.0.0.1:8080" && path == "/api/ready"
+			logout := host == "api:8080" && path == "/api/v1/auth/backchannel-logout"
+			if !health && !logout && ("https://"+host != public || !allowed[public] || path == "/api/v1/auth/backchannel-logout") {
+				writeError(c, 400, "INVALID_REQUEST")
+				c.Abort()
+				return
+			}
+			if origin := c.GetHeader("Origin"); origin != "" && origin != public {
+				writeError(c, 403, "INVALID_REQUEST")
+				c.Abort()
+				return
+			}
+			c.Next()
+		}
+	}
 	return func(c *gin.Context) {
 		host := c.Request.Host
 		if !(c.FullPath() == "/api/v1/auth/backchannel-logout" && host == "host.docker.internal:8080") && !strings.HasPrefix(host, "127.0.0.1:") && !strings.HasPrefix(host, "localhost:") {

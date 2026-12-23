@@ -1,0 +1,147 @@
+name: rpg-host
+x-owner: &owner
+  nexus.owner: ${INSTANCE:?}
+x-service: &service
+  labels: *owner
+  networks: [private]
+  pull_policy: never
+  mem_limit: 768m
+  security_opt: ["no-new-privileges:true"]
+x-db: &db
+  <<: *service
+  image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+  pull_policy: missing
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+    interval: 3s
+    retries: 30
+x-auth: &auth
+  NEXUS_ORIGIN: https://${HOST_DNS:?}
+  KC_ORIGIN: https://${HOST_DNS:?}
+  OIDC_SECRET: ${OIDC_SECRET:?}
+  MANAGEMENT_SECRET: ${MANAGEMENT_SECRET:?}
+x-media: &media
+  S3_ENDPOINT: http://minio:9000
+  S3_PUBLIC_URL: http://minio:9000/rpg-media
+  S3_REGION: us-east-1
+  S3_BUCKET: rpg-media
+x-app: &app
+  <<: [*auth, *media]
+  DATABASE_URL: postgres://nexus:${APP_PASSWORD:?}@db:5432/nexus?sslmode=disable
+  KC_INTERNAL_ORIGIN: http://keycloak:8080
+  SESSION_KEY: ${SESSION_KEY:?}
+  S3_ACCESS_KEY: nexusapi
+  S3_SECRET_KEY: ${S3_SECRET_KEY:?}
+  HTTP_ADDR: 0.0.0.0:8080
+  TABLE_ENABLED: "false"
+  CORS_ALLOWED_ORIGINS: https://${HOST_DNS:?}
+services:
+  db:
+    <<: *db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: nexus
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+      APP_PASSWORD: ${APP_PASSWORD:?}
+    volumes: ["app-data:/var/lib/postgresql"]
+  keycloak-db:
+    <<: *db
+    environment:
+      POSTGRES_USER: keycloak
+      POSTGRES_DB: keycloak
+      POSTGRES_PASSWORD: ${KC_DB_PASSWORD:?}
+    volumes: ["identity-data:/var/lib/postgresql"]
+  keycloak:
+    <<: *service
+    image: nexus-host-keycloak:${RELEASE:?}
+    mem_limit: 1536m
+    command: ["start","--import-realm","--http-enabled=true","--proxy-headers=xforwarded"]
+    depends_on:
+      keycloak-db: {condition: service_healthy}
+    environment:
+      <<: *auth
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD:?}
+      KC_BOOTSTRAP_ADMIN_USERNAME: bootstrap
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?}
+      KC_HOSTNAME: https://${HOST_DNS:?}
+      BACKCHANNEL_URL: http://api:8080/api/v1/auth/backchannel-logout
+  minio:
+    <<: *service
+    image: nexus-host-storage:${RELEASE:?}
+    mem_limit: 1536m
+    environment:
+      MINIO_ROOT_USER: nexusroot
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?}
+    volumes: ["media-data:/data"]
+    healthcheck:
+      test: ["CMD","wget","-qO-","http://127.0.0.1:9000/minio/health/live"]
+      interval: 3s
+      retries: 30
+  media-copy:
+    <<: *service
+    profiles: [jobs]
+    image: nexus-host-storage:${RELEASE:?}
+    volumes: ["media-data:/data"]
+    command: ["sleep","infinity"]
+  storage-init:
+    <<: *service
+    profiles: [jobs]
+    image: nexus-host-storage:${RELEASE:?}
+    command: ["sh","/opt/minio-init.sh"]
+    environment:
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?}
+      MEDIA_PASSWORD: ${MEDIA_PASSWORD:?}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?}
+  media-init:
+    <<: *service
+    profiles: [jobs]
+    image: nexus-host-api:${RELEASE:?}
+    command: ["media-init"]
+    environment:
+      <<: *media
+      S3_ACCESS_KEY: nexusinit
+      S3_SECRET_KEY: ${MEDIA_PASSWORD:?}
+  migrate:
+    <<: *service
+    profiles: [jobs]
+    image: nexus-host-api:${RELEASE:?}
+    entrypoint: ["migrate"]
+    environment:
+      DATABASE_URL: postgres://postgres:${DB_PASSWORD:?}@db:5432/nexus?sslmode=disable
+  api:
+    <<: *service
+    image: nexus-host-api:${RELEASE:?}
+    environment: *app
+    depends_on:
+      db: {condition: service_healthy}
+      minio: {condition: service_healthy}
+      keycloak: {condition: service_started}
+    healthcheck:
+      test: ["CMD","wget","-qO-","http://127.0.0.1:8080/api/ready"]
+      interval: 3s
+      retries: 30
+  web:
+    <<: *service
+    image: nexus-host-web:${RELEASE:?}
+    ports: ["127.0.0.1:13000:13000"]
+    networks: [private,edge]
+    environment:
+      HOST_DNS: ${HOST_DNS:?}
+    depends_on:
+      api: {condition: service_healthy}
+networks:
+  private:
+    internal: true
+    labels: *owner
+  edge:
+    labels: *owner
+volumes:
+  app-data:
+    labels: *owner
+  identity-data:
+    labels: *owner
+  media-data:
+    labels: *owner

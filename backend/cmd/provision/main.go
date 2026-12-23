@@ -40,6 +40,28 @@ func run() (result error) {
 	if err != nil {
 		return err
 	}
+	if len(os.Args) == 2 && os.Args[1] == "host-admin" {
+		if os.Getenv("KC_INTERNAL_ORIGIN") != "http://keycloak:8080" || db.Name() != "postgres" {
+			return errors.New("host mode required")
+		}
+		return db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+			if err := tx.Exec("SELECT pg_advisory_xact_lock(8176001)").Error; err != nil {
+				return err
+			}
+			var clean bool
+			if err := tx.Raw("SELECT current_database()='nexus' AND current_user='nexus' AND NOT EXISTS (SELECT FROM public.users)").Scan(&clean).Error; err != nil {
+				return err
+			}
+			if !clean {
+				return errors.New("not an empty host")
+			}
+			password, err := service.Create(ctx, "", "", access.Input{Name: "Anfitrião", Username: "nexusadmin", Role: "ADMIN", Status: "ACTIVE"})
+			if err != nil {
+				return err
+			}
+			return os.WriteFile("/tmp/first-admin.key", []byte(password), 0600)
+		})
+	}
 	if len(os.Args) == 2 && os.Args[1] == "finalize" {
 		return service.Finalize(ctx)
 	}

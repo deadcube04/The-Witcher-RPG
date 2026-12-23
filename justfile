@@ -24,3 +24,34 @@ test:
 # Suite completa, com PostgreSQL configurado e escritas revertidas.
 test-integration:
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/test-backend.ps1 -Integration
+
+# Private table (independent of dev)
+host-init:
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 init
+
+host-build sha:
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 build '{{sha}}'
+
+host-install sha:
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 install '{{sha}}'
+
+host-up:
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 up
+
+host-status:
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 status
+
+host-down:
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 down
+
+host-backup:
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 backup
+
+host-restore id:
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 restore '{{id}}'
+
+host-update sha:
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 update '{{sha}}'
+
+host-rollback:
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 rollback

@@ -7,3 +7,7 @@ Com o banco migrado e as dependências instaladas, execute `just up` e abra [Ent
 O projeto Compose `rpg-dev` mantém o Keycloak, seu PostgreSQL e o MinIO privado. O comando `just down` encerra os serviços e preserva os volumes. Os logs locais ficam em `local/dev/`.
 
 A [prontidão da API](http://localhost:8080/api/ready) é pública. O [Swagger](http://localhost:8080/swagger/) e a [especificação OpenAPI](http://localhost:8080/openapi.yaml) exigem uma sessão ADMIN. As escritas no Swagger alteram o ambiente em execução.
+
+## Mesa privada
+
+Para hospedar uma versão separada no mesmo PC, consulte [Hospedagem pelo Tailscale](docs/backend/host-tailscale.md). As receitas `host-*` usam configuração e volumes próprios.

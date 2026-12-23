@@ -44,8 +44,12 @@ func run(logger *slog.Logger) error {
 	if addr == "" {
 		addr = "127.0.0.1:8080"
 	}
-	if url == "" || !strings.HasPrefix(addr, "127.0.0.1:") {
-		return errors.New("DATABASE_URL and loopback HTTP_ADDR are required")
+	validAddr := strings.HasPrefix(addr, "127.0.0.1:")
+	if os.Getenv("KC_INTERNAL_ORIGIN") != "" {
+		validAddr = addr == "0.0.0.0:8080" && os.Getenv("TABLE_ENABLED") == "false" && os.Getenv("CORS_ALLOWED_ORIGINS") == os.Getenv("NEXUS_ORIGIN")
+	}
+	if url == "" || !validAddr {
+		return errors.New("DATABASE_URL and valid HTTP_ADDR are required")
 	}
 	db, err := gorm.Open(postgres.Open(url), &gorm.Config{TranslateError: true, Logger: observability.NewGORMLogger(logger)})
 	if err != nil {
