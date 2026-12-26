@@ -8,13 +8,13 @@
 }
 :13000 {
  @wrong not host {$HOST_DNS}
- respond @wrong 400
  header {
   Strict-Transport-Security "max-age=31536000"
   Referrer-Policy "no-referrer"
   X-Content-Type-Options "nosniff"
  }
  route {
+  respond @wrong 400
   respond /api/v1/auth/backchannel-logout 404
   @identity path /realms/rpg-manager/.well-known/openid-configuration /realms/rpg-manager/protocol/openid-connect/auth /realms/rpg-manager/protocol/openid-connect/logout /realms/rpg-manager/login-actions/* /resources/*
   reverse_proxy @identity keycloak:8080 {
