@@ -1,5 +1,10 @@
 param([Parameter(Mandatory)][string]$Action,[string]$Version)
 $ErrorActionPreference = 'Stop'
+# just may nest Windows PowerShell under PowerShell 7 with incompatible module paths.
+$env:PSModulePath = "$PSHOME\Modules"
+if (!(Get-Command tailscale.exe -ErrorAction SilentlyContinue)) {
+    $env:Path = "$env:ProgramFiles\Tailscale;$env:Path"
+}
 . "$PSScriptRoot/host-common.ps1"
 Assert-HostEnvironment ([Environment]::GetEnvironmentVariables())
 $root = Resolve-HostChild ([Environment]::GetFolderPath('LocalApplicationData')) 'NexusHost'
@@ -13,13 +18,13 @@ if ($Action -eq 'init') {
         Assert-HostPort 13000
         [void][IO.Directory]::CreateDirectory($root)
     }
-    $acl = Get-Acl $root
+    $acl = [IO.Directory]::GetAccessControl($root)
     $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User
     if ($acl.GetOwner([Security.Principal.SecurityIdentifier]) -ne $sid) { throw 'Invalid directory owner' }
     $acl.SetAccessRuleProtection($true,$false)
     foreach ($rule in @($acl.Access)) { $acl.RemoveAccessRuleSpecific($rule) }
     $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($sid,'FullControl','ContainerInherit,ObjectInherit','None','Allow'))
-    Set-Acl $root $acl
+    [IO.Directory]::SetAccessControl($root,$acl)
     $file = Resolve-HostChild $root 'host.env'
     if (Test-Path $file) {
         Assert-HostSettings (Read-HostSettings $file) $dns
