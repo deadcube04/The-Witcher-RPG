@@ -8,6 +8,10 @@ if (!(Get-Command tailscale.exe -ErrorAction SilentlyContinue)) {
 . "$PSScriptRoot/host-common.ps1"
 Assert-HostEnvironment ([Environment]::GetEnvironmentVariables())
 $root = Resolve-HostChild ([Environment]::GetFolderPath('LocalApplicationData')) 'NexusHost'
+$toolsPath = Resolve-HostChild $root 'bin'
+if (Test-Path -LiteralPath "$toolsPath/age.exe" -PathType Leaf) {
+    $env:Path = "$env:Path;$toolsPath"
+}
 if ($Action -eq 'init') {
     Invoke-Checked docker @('compose','version')
     Invoke-Checked docker @('info','--format','{{.OSType}}') | ForEach-Object { if ($_ -ne 'linux') { throw 'Use Docker Linux containers' } }

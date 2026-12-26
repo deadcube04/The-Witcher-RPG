@@ -1,5 +1,6 @@
 # The recovery key is external. The backup includes the private configuration, never the key.
 function Get-BackupConfig {
+    if (!(Test-Path -LiteralPath "$root/backup.json")) { throw 'Configure backup.json first. See docs/backend/host-tailscale.md' }
     $settings = Get-Content (Resolve-HostChild $root 'backup.json') -Raw | ConvertFrom-Json
     if ($settings.recipient -cnotmatch '^age1[a-z0-9]{58}$' -or !(Test-Path -LiteralPath $settings.destination -PathType Container)) { throw 'Check backup.json and external drive' }
     if (!(Get-Command age.exe -CommandType Application)) { throw 'Install age first' }
@@ -38,6 +39,10 @@ function Backup-HostTable {
     $dest = Resolve-HostChild "$root/backups" "$id.age"
     $external = Resolve-HostChild $settings.destination "$id.age"
     try {
+        if ($dest -eq $external) { throw 'Separate backup destination required' }
+        if (!(Test-Path -LiteralPath $settings.identity -PathType Leaf)) { throw 'Recovery key missing' }
+        $recipient = Invoke-Checked age-keygen.exe @('-y',$settings.identity)
+        if ($recipient -cne $settings.recipient) { throw 'Wrong recovery key' }
         Stop-HostTable
         Invoke-Compose @('up','-d','--wait','db','keycloak-db')
         foreach ($row in @('db postgres nexus app','keycloak-db keycloak keycloak identity')) {

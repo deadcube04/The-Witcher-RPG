@@ -56,13 +56,14 @@ function Install-HostTable {
 }
 function Show-HostStatus {
     Write-Output "Release: $current, URL: $origin"
-    Invoke-Compose @('ps','--format','table {{.Service}}\t{{.State}}\t{{.Health}}')
+    Invoke-Compose @('ps','--all','--format','table {{.Service}}\t{{.State}}\t{{.Status}}')
     try {
         Assert-HostSettings $cfg (Get-HostDNS)
         if (Test-HostServe) { Write-Output 'Serve active' } else { Write-Output 'Serve inactive' }
     } catch { Write-Warning 'Remote access unavailable or conflicting rule' }
     $last = Get-ChildItem "$root/backups" -Filter '*.age' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-    Write-Output "Last backup: $($last.Name)"
+    if ($last) { Write-Output "Last backup: $($last.Name) $($last.LastWriteTime)" }
+    else { Write-Output 'No verified backup yet' }
 }
 function Start-HostTable {
     Assert-HostSettings $cfg (Get-HostDNS)

@@ -8,7 +8,7 @@
 
 **Stack** — PowerShell, just, Docker Desktop, Caddy, Tailscale, Go, React/Vite, Bun, PostgreSQL, Keycloak e MinIO.
 
-**Especificação** — [Histórias e critérios de aceite](US.md). **Status** — Pronto para implementação. Nenhuma etapa operacional executada.
+**Especificação** — [Histórias e critérios de aceite](US.md). **Status** — Implementação local instalada. Homologação remota pendente.
 
 ## 1. Base e restrições globais
 
@@ -61,10 +61,10 @@ Todos os caminhos abaixo partem da raiz. Os comandos `host-*` serão criados. Os
 
 **US01/1,4 · US03/1 · Sem dependências** — Novos `scripts/host.ps1`, `infra/host/host.env.example` e `scripts/test-host.ps1`. Estender `justfile` e `.gitignore`.
 
-- [ ] Começar com verificações de recusa para variável herdada de dev, segredo ausente, porta ocupada, projeto incorreto, volume alheio e caminho que sai da pasta de host.
-- [ ] Implementar `just host-init` idempotente. Verificar Docker, Compose, espaço disponível, Tailscale conectado e H. Criar pasta privada com ACL do operador, gerar segredos exclusivos conforme o guia local e preservar os existentes.
-- [ ] Executar Compose em processo com ambiente filtrado, arquivo, diretório e projeto explícitos. Derivar URLs internas de valores fixos. Rejeitar referências a dev, incluindo arquivos externos, e validar nomes, rótulos e destino antes de migrar, restaurar ou parar. Usar `config --quiet` sem imprimir segredos.
-- [ ] Instalar cópia versionada do operador fora do Git. As receitas delegam a ela. Documentar chamada direta para branches sem receitas. Manter estado de versão ativa separado do candidato.
+- [x] Começar com verificações de recusa para variável herdada de dev, segredo ausente, porta ocupada, projeto incorreto, volume alheio e caminho que sai da pasta de host.
+- [x] Implementar `just host-init` idempotente. Verificar Docker, Compose, espaço disponível, Tailscale conectado e H. Criar pasta privada com ACL do operador, gerar segredos exclusivos conforme o guia local e preservar os existentes.
+- [x] Executar Compose em processo com ambiente filtrado, arquivo, diretório e projeto explícitos. Derivar URLs internas de valores fixos. Rejeitar referências a dev, incluindo arquivos externos, e validar nomes, rótulos e destino antes de migrar, restaurar ou parar. Usar `config --quiet` sem imprimir segredos.
+- [x] Instalar cópia versionada do operador fora do Git. As receitas delegam a ela. Documentar chamada direta para branches sem receitas. Manter estado de versão ativa separado do candidato.
 
 **Conferência** — `powershell.exe -NoProfile -File scripts/test-host.ps1` deve detectar todos os destinos inválidos sem tocar nos serviços. Repetir init mantém segredos e versão.
 
@@ -72,8 +72,8 @@ Todos os caminhos abaixo partem da raiz. Os comandos `host-*` serão criados. Os
 
 **US01/1,3 · US03/4 · Depende de T01** — Novos `compose.host.yaml`, `infra/host/{api,web,keycloak}.Dockerfile` e `infra/host/Caddyfile`. Compartilha `scripts/host.ps1`.
 
-- [ ] Implementar `just host-build <sha>`. Resolver commit local completo e exportar somente arquivos versionados necessários para contexto temporário por lista permitida. Excluir dumps, arquivos de ambiente, logs e segredos. Fixar dependências, imagens por digest e registrar IDs, SHA e configuração de release.
-- [ ] Compilar API, migrate, provision e media-init com a versão de `backend/go.mod`. Empacotar Vite com lockfile congelado e copiar somente dist para o servidor web. Embutir realm, tema, fontes e arte indicados em `compose.yaml`. Usar processos sem privilégios e verificar compatibilidade de permissões.
+- [x] Implementar `just host-build <sha>`. Resolver commit local completo e exportar somente arquivos versionados necessários para contexto temporário por lista permitida. Excluir dumps, arquivos de ambiente, logs e segredos. Fixar dependências, imagens por digest e registrar IDs, SHA e configuração de release.
+- [x] Compilar API, migrate, provision e media-init com a versão de `backend/go.mod`. Empacotar Vite com lockfile congelado e copiar somente dist para o servidor web. Embutir realm, tema, fontes e arte indicados em `compose.yaml`. Usar processos sem privilégios e verificar compatibilidade de permissões.
 - [ ] Criar serviços internos, redes por necessidade, verificações de prontidão e volumes persistentes exclusivos. Configurar API em `0.0.0.0:8080` dentro do contêiner, `TABLE_ENABLED=false`. Só Caddy publica a porta de loopback. Medir e limitar recursos para coexistir com dev.
 
 **Conferência** — Construir A, alterar o checkout e verificar que os IDs e arquivos de A continuam iguais. Inspecionar mounts e portas. Nenhum processo ou volume de dev deve ser necessário.
@@ -82,10 +82,10 @@ Todos os caminhos abaixo partem da raiz. Os comandos `host-*` serão criados. Os
 
 **US01/2,4 · Depende de T02** — Novos `infra/host/bootstrap/` e `infra/host/minio-policy.json`. Reusar `backend/cmd/migrate`, `backend/migrations/`, `backend/cmd/media-init` e `backend/internal/media/storage.go`.
 
-- [ ] Em banco descartável reproduzir os pré-requisitos. A primeira migration já referencia `core.users`, `core.rpg_system` e `core.rpg_character`. Inventariar também extensão, catálogo e premissas de contas das migrations seguintes. O guia local pressupõe dados anteriores.
-- [ ] Preparar base versionada de esquema e catálogo permitidos. Se a cadeia histórica exigir registros pessoais, gerar uma base limpa na revisão atual com histórico Goose correspondente a migrations comprovadamente aplicadas em preparação isolada. Comparar esquema, funções, chaves, sequências, catálogo e versões. Nunca apenas marcar migrations como executadas. Bloquear se faltar fonte validada.
-- [ ] Inicializar apenas volumes vazios. Separar usuário de migração do usuário de execução. Criar bucket privado e credenciais distintas para administração, inicialização e API. Configurar `S3_ENDPOINT` interno e referências de mídia compatíveis com `S3_PUBLIC_URL`. Servir imagens por `/api/v1/media/images/`.
-- [ ] Executar o binário `migrate up` como etapa explícita e `migrate check`. Verificar também a versão final esperada. Repetir sem duplicar catálogo ou sobrescrever objetos.
+- [x] Em banco descartável reproduzir os pré-requisitos. A primeira migration já referencia `core.users`, `core.rpg_system` e `core.rpg_character`. Inventariar também extensão, catálogo e premissas de contas das migrations seguintes. O guia local pressupõe dados anteriores.
+- [x] Preparar base versionada de esquema e catálogo permitidos. Se a cadeia histórica exigir registros pessoais, gerar uma base limpa na revisão atual com histórico Goose correspondente a migrations comprovadamente aplicadas em preparação isolada. Comparar esquema, funções, chaves, sequências, catálogo e versões. Nunca apenas marcar migrations como executadas. Bloquear se faltar fonte validada.
+- [x] Inicializar apenas volumes vazios. Separar usuário de migração do usuário de execução. Criar bucket privado e credenciais distintas para administração, inicialização e API. Configurar `S3_ENDPOINT` interno e referências de mídia compatíveis com `S3_PUBLIC_URL`. Servir imagens por `/api/v1/media/images/`.
+- [x] Executar o binário `migrate up` como etapa explícita e `migrate check`. Verificar também a versão final esperada. Repetir sem duplicar catálogo ou sobrescrever objetos.
 
 **Conferência** — Dois ciclos em destino descartável produzem o mesmo catálogo, zero contas pessoais, sessões e campanhas importadas, nenhum objeto de dev e acesso anônimo ao bucket negado.
 
@@ -93,11 +93,11 @@ Todos os caminhos abaixo partem da raiz. Os comandos `host-*` serão criados. Os
 
 **US01/2 · US02/1,4 · Depende de T03** — Alterar `backend/internal/access/{oidc,management}.go`, respectivos arquivos `_test.go`, `backend/cmd/provision/main.go`, `backend/internal/httpserver/router.go` e testes dessa área. Reusar `infra/keycloak/rpg-manager-realm.json`.
 
-- [ ] Escrever casos de regressão para o contrato da seção 3. Hoje `localRequest` recusa H, a gestão deriva URLs de `s.issuer` e o provisionador limita nomes legados. Demonstrar as falhas antes de alterar.
-- [ ] Em modo host aceitar somente H na borda da API e O nas origens de navegador. Preservar requisições legítimas sem Origin, controles de escrita e o modo local existente. Permitir Host interno apenas para prontidão e logout assinado nas rotas correspondentes. Restringir proxies confiáveis.
-- [ ] Separar transporte interno para descoberta, JWKS, troca e renovação de tokens, logout de servidor e Admin REST. Permitir apenas o destino interno definido no Compose. Sem a nova variável manter dev. Preservar autorização do navegador em O e validar emissor externo exato `O/realms/rpg-manager`, audiência, assinatura, estado, nonce e PKCE.
-- [ ] Configurar hostname HTTPS fixo, HTTP interno, cabeçalhos de proxy confiáveis e callback exato. Verificar clientes, logout e segredos no realm persistido. O import de inicialização só vale para realm ausente.
-- [ ] Criar modo explícito de primeiro ADMIN no provisionador usando `access.Service.Create`, restrito à mesa limpa, com bloqueio contra concorrência, senha temporária em destino privado e TOTP obrigatório. Recusar repetição. Manter fluxo legado separado. Criar jogadores USER por administração do Nexus.
+- [x] Escrever casos de regressão para o contrato da seção 3. Hoje `localRequest` recusa H, a gestão deriva URLs de `s.issuer` e o provisionador limita nomes legados. Demonstrar as falhas antes de alterar.
+- [x] Em modo host aceitar somente H na borda da API e O nas origens de navegador. Preservar requisições legítimas sem Origin, controles de escrita e o modo local existente. Permitir Host interno apenas para prontidão e logout assinado nas rotas correspondentes. Restringir proxies confiáveis.
+- [x] Separar transporte interno para descoberta, JWKS, troca e renovação de tokens, logout de servidor e Admin REST. Permitir apenas o destino interno definido no Compose. Sem a nova variável manter dev. Preservar autorização do navegador em O e validar emissor externo exato `O/realms/rpg-manager`, audiência, assinatura, estado, nonce e PKCE.
+- [x] Configurar hostname HTTPS fixo, HTTP interno, cabeçalhos de proxy confiáveis e callback exato. Verificar clientes, logout e segredos no realm persistido. O import de inicialização só vale para realm ausente.
+- [x] Criar modo explícito de primeiro ADMIN no provisionador usando `access.Service.Create`, restrito à mesa limpa, com bloqueio contra concorrência, senha temporária em destino privado e TOTP obrigatório. Recusar repetição. Manter fluxo legado separado. Criar jogadores USER por administração do Nexus.
 
 **Conferência** — Falham emissor de dev, Host arbitrário e logout sem assinatura. Exercitar criação, troca de senha, TOTP, suspensão e revogação reais em T06. Confirmar que dev continua autenticando.
 
@@ -105,10 +105,10 @@ Todos os caminhos abaixo partem da raiz. Os comandos `host-*` serão criados. Os
 
 **US01/1,3 · US02/1–3 · US03/1,4 · Depende de T04** — Completar `infra/host/Caddyfile`, `compose.host.yaml`, `scripts/host.ps1` e `justfile`.
 
-- [ ] Implementar as rotas da seção 3 em ordem, sem fallback para erros de API ou do provedor. Fixar cabeçalhos encaminhados para H, HTTPS e 443, descartando valores arbitrários. Configurar CSP compatível, HSTS e cookies seguros. Não registrar tokens, cookies, query de callback ou corpos. Verificar escopo dos cookies na origem compartilhada.
+- [x] Implementar as rotas da seção 3 em ordem, sem fallback para erros de API ou do provedor. Fixar cabeçalhos encaminhados para H, HTTPS e 443, descartando valores arbitrários. Configurar CSP compatível, HSTS e cookies seguros. Não registrar tokens, cookies, query de callback ou corpos. Verificar escopo dos cookies na origem compartilhada.
 - [ ] Preservar streaming SSE sem buffering, reconexão e tamanho de uploads aceito pela API. Avaliar limites por usuário atrás do proxy, evitando tratar o grupo inteiro como um único jogador.
-- [ ] Criar `just host-install <sha>` para a primeira instalação, com T03 e T04, e `just host-up` para a release ativa sem build, migração ou atualização implícita. Esperar serviços saudáveis, `/api/ready`, emissor correto e frontend antes de encaminhar tráfego.
-- [ ] Implementar `just host-status` com SHA, URL, saúde, publicação e último backup. `just host-down` desativa somente o encaminhamento próprio e para somente `rpg-host`, sem apagar volumes. Se Tailscale estiver indisponível, parar a borda e conferir encaminhamentos na retomada.
+- [x] Criar `just host-install <sha>` para a primeira instalação, com T03 e T04, e `just host-up` para a release ativa sem build, migração ou atualização implícita. Esperar serviços saudáveis, `/api/ready`, emissor correto e frontend antes de encaminhar tráfego.
+- [x] Implementar `just host-status` com SHA, URL, saúde, publicação e último backup. `just host-down` desativa somente o encaminhamento próprio e para somente `rpg-host`, sem apagar volumes. Se Tailscale estiver indisponível, parar a borda e conferir encaminhamentos na retomada.
 
 **Conferência** — Com dev ativo, subir, parar e reiniciar a mesa e repetir na ordem inversa. A versão permanece fixa. Confirmar que URLs inexistentes da API não retornam HTML e que os logs não têm segredos.
 
@@ -127,7 +127,7 @@ Todos os caminhos abaixo partem da raiz. Os comandos `host-*` serão criados. Os
 
 **US03/2–3 · Depende de T05** — Novo `scripts/host-backup.ps1`, integrado ao operador e ao guia.
 
-- [ ] Criar `just host-backup`. Abrir janela de manutenção, interromper escritores inclusive Keycloak e concluir uploads. Fazer dumps consistentes dos dois bancos, copiar objetos e metadados, registrar SHA, versões, digests, configuração e hashes. Guardar segredos cifrados e chave de recuperação separada.
+- [x] Criar `just host-backup`. Abrir janela de manutenção, interromper escritores inclusive Keycloak e concluir uploads. Fazer dumps consistentes dos dois bancos, copiar objetos e metadados, registrar SHA, versões, digests, configuração e hashes. Guardar segredos cifrados e chave de recuperação separada.
 - [ ] Validar integridade antes de marcar sucesso. Manter cópia criptografada em disco externo ou outro dispositivo. Propor periodicidade semanal, após sessões e antes de atualizar, mantendo quatro semanais e a última pré-atualização validada. Alertar sobre tarefa perdida ou disco cheio.
 - [ ] Criar `just host-restore <id>` apenas para projeto novo de recuperação, sem Serve ou portas compartilhadas. Verificar manifesto, compatibilidade e espaço. Restaurar a release correspondente, bancos, segredos e objetos. Isolar a rede de ensaio e simular H com resolução privada e certificado confiável para validar login sem redirecionar à mesa ativa.
 
@@ -137,9 +137,9 @@ Todos os caminhos abaixo partem da raiz. Os comandos `host-*` serão criados. Os
 
 **US01/3–4 · US03/2,4 · Depende de T06 e T07** — `scripts/host.ps1`, `justfile` e guia.
 
-- [ ] Criar `just host-update <sha>`. Preparar candidato sem tocar na release ativa. Suspender escritas, obter backup validado e manter bloqueio até terminar. Ensaiar migração em volumes novos restaurados, com rede isolada. Bloquear ativação em qualquer divergência.
+- [x] Criar `just host-update <sha>`. Preparar candidato sem tocar na release ativa. Suspender escritas, obter backup validado e manter bloqueio até terminar. Ensaiar migração em volumes novos restaurados, com rede isolada. Bloquear ativação em qualquer divergência.
 - [ ] Promover a pilha candidata com a antiga parada e preservada. Verificar saúde, autenticação, mídia e SSE antes de reabrir aos jogadores. Registrar SHA ativo e anterior. Evitar dois escritores sobre os mesmos volumes.
-- [ ] Criar `just host-rollback` para falha antes da reabertura, religando a pilha anterior com seus dados compatíveis. Após novas escritas, preservar ambas as versões e exigir reconciliação antes de voltar. Não aplicar downgrade cego, pois há migrations irreversíveis.
+- [x] Criar `just host-rollback` para falha antes da reabertura, religando a pilha anterior com seus dados compatíveis. Após novas escritas, preservar ambas as versões e exigir reconciliação antes de voltar. Não aplicar downgrade cego, pois há migrations irreversíveis.
 
 **Conferência** — Simular falha de migration, falha de prontidão e atualização bem-sucedida A → B. Nas falhas, A volta com a mesma ficha e imagem. Dev permanece acessível durante todo o processo.
 
@@ -147,7 +147,7 @@ Todos os caminhos abaixo partem da raiz. Os comandos `host-*` serão criados. Os
 
 **US01–US03 · Depende de T08** — Atualizar `README.md` e concluir `docs/backend/host-tailscale.md`.
 
-- [ ] Registrar pré-requisitos, primeira instalação, criação de contas, rotina de partida, parada, recuperação, acesso local ao operador, falta de internet, suspensão e volta após reboot. Separar cada comando de desenvolvimento dos comandos de mesa.
+- [x] Registrar pré-requisitos, primeira instalação, criação de contas, rotina de partida, parada, recuperação, acesso local ao operador, falta de internet, suspensão e volta após reboot. Separar cada comando de desenvolvimento dos comandos de mesa.
 - [ ] Executar a matriz abaixo em dados de ensaio. Registrar versão e resultados sem dados pessoais. Revisar S01–S06 e V01–V02 do parecer local quanto ao cenário privado, incluindo retenção de erros e duração de sessão ADMIN. Documentar riscos remanescentes. A validação privada não autoriza exposição pública.
 
 **Conferência** — Um operador consegue partir do guia, iniciar uma sessão, identificar a versão, restaurar uma cópia e encerrar somente a mesa.
@@ -176,4 +176,10 @@ Todos os caminhos abaixo partem da raiz. Os comandos `host-*` serão criados. Os
 3. Ao terminar, executar `just host-backup` e `just host-down`. Usar `just down` apenas para desligar dev.
 4. Publicar uma nova versão somente com `just host-update <sha>`.
 
-**Primeira entrega** — T01. A validação da base limpa em T03 é o ponto de decisão antes de cadastrar jogadores. Se houver campanhas reais no ambiente atual, preservar a origem e planejar uma importação seletiva com remapeamento de identidades e mídia.
+## 8. Registro da instalação local em 26/12/2026
+
+- A versão de aplicação `291f246` foi instalada em `rpg-host`. A configuração permaneceu idêntica após duas inicializações. A única publicação Docker é a entrada local em 127.0.0.1 na porta 13000.
+- O catálogo contém 95 ameaças após as migrations, nenhuma campanha e apenas o administrador inicial. A prontidão e o formulário de login responderam HTTP 200. O redirecionamento e o emissor OIDC apontaram para o DNS do Tailscale. O proxy recusou a administração de infraestrutura e o logout interno.
+- O ensaio de atualização em projetos descartáveis promoveu a candidata e retornou à versão anterior. A instalação real teve o backup cifrado copiado para outro disco e restaurado em projeto novo, com uma identidade recuperada, emissor confirmado e sem portas publicadas. A cópia de recuperação foi parada.
+- Os dois discos pertencem ao mesmo PC. Guardar uma cópia protegida da chave em outro local. Agendamento e retenção seguem manuais.
+- Antes da estreia, validar política de acesso e HTTPS, concluir primeiro login e TOTP, provar isolamento com os dois ambientes ativos e testar os fluxos de jogadores em rede externa. Sem esses ensaios, a homologação permanece aberta.
