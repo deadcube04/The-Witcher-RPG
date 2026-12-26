@@ -131,6 +131,12 @@ func (v Row) summary(category string) (Summary, error) {
 		s := string(runes)
 		summary = &s
 	}
+	if category == "elements" {
+		summary = nil
+		if phrase, ok := attrs["guidePhrase"].(string); ok && strings.TrimSpace(phrase) != "" {
+			summary = &phrase
+		}
+	}
 	return Summary{ID: v.ID, Category: category, Name: v.Name, Provenance: provenance, Summary: summary, References: v.references(), Attributes: attrs}, nil
 }
 func (r *GORMRepository) Detail(ctx context.Context, category, id string) (Detail, error) {

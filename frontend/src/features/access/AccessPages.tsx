@@ -1,3 +1,4 @@
+import { NotificationAction } from "@/shared/lib/notification-messages";
 import { useState } from "react";
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -87,6 +88,7 @@ export function ForbiddenPage() {
 export function Security() {
 	const { data } = useQuery(sessionQuery);
 	const logout = useMutation({
+		meta: { notificationAction: NotificationAction.Logout },
 		mutationFn: async () => {
 			const res = await fetch("/api/v1/auth/logout", {
 				method: "POST",

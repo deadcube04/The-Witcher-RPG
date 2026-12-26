@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"RPG-manager/backend/internal/domain"
+
 	"gorm.io/gorm"
 )
 
@@ -51,7 +52,7 @@ func (r *Repository) List(ctx context.Context) ([]domain.System, error) {
 
 func (r *Repository) Slug(ctx context.Context, id string) (string, error) {
 	var slug string
-	if err := r.DB.WithContext(ctx).Table("core.rpg_system").Select("slug").Where("id = ?", id).Scan(&slug).Error; err != nil {
+	if err := r.DB.WithContext(ctx).Table("core.rpg_system").Select("slug").Where("id = ? AND is_active = true AND slug = 'ordem-paranormal'", id).Scan(&slug).Error; err != nil {
 		return "", err
 	}
 	if slug == "" {
@@ -62,7 +63,7 @@ func (r *Repository) Slug(ctx context.Context, id string) (string, error) {
 
 func (r *Repository) OrdemID(ctx context.Context) (string, error) {
 	var id string
-	if err := r.DB.WithContext(ctx).Table("core.rpg_system").Select("id").Where("slug='ordem-paranormal'").Scan(&id).Error; err != nil {
+	if err := r.DB.WithContext(ctx).Table("core.rpg_system").Select("id").Where("slug='ordem-paranormal' AND is_active=true").Scan(&id).Error; err != nil {
 		return "", err
 	}
 	if id == "" {

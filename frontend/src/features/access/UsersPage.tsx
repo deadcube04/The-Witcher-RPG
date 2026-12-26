@@ -1,3 +1,4 @@
+import { NotificationAction } from "@/shared/lib/notification-messages";
 import { z } from "zod";
 import { useState } from "react";
 import { Link, useBlocker } from "@tanstack/react-router";
@@ -43,6 +44,7 @@ function AccountEditor({
 	close: () => void;
 }) {
 	const action = useMutation({
+		meta: { notificationAction: NotificationAction.AccountSave },
 		mutationFn: changeAccount,
 		gcTime: 0,
 		onSuccess: async () => {

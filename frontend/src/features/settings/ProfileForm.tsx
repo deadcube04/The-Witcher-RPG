@@ -1,3 +1,4 @@
+import { NotificationAction } from "@/shared/lib/notification-messages";
 import { useState } from "react";
 import { PhotoField } from "@/features/media/PhotoField";
 import { useForm } from "@tanstack/react-form";
@@ -11,7 +12,11 @@ import { fieldError } from "@/shared/lib/form-error";
 
 export function ProfileForm({ user }: { user: User }) {
 	const [photoBusy, setPhotoBusy] = useState(false);
-	const mutation = useDomainMutation(userApi.update, [keys.user]);
+	const mutation = useDomainMutation(
+		userApi.update,
+		[keys.user],
+		NotificationAction.ProfileSave,
+	);
 	const form = useForm({
 		defaultValues: {
 			name: user.name,

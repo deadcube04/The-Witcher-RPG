@@ -1,3 +1,4 @@
+import { NotificationAction } from "@/shared/lib/notification-messages";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -81,6 +82,7 @@ export function AttacksPanel({ characterId }: { characterId: string }) {
 	const add = useDomainMutation(
 		(definitionId: string) => attackApi.add(characterId, definitionId),
 		domains,
+		NotificationAction.AttackAdd,
 	);
 	const updateEntry = useDomainMutation(
 		(input: { entryId: string; definitionId?: string; notes?: string }) =>
@@ -89,18 +91,29 @@ export function AttacksPanel({ characterId }: { characterId: string }) {
 				notes: input.notes,
 			}),
 		[keys.attacks(characterId)],
+		NotificationAction.AttackSave,
 	);
 	const removeEntry = useDomainMutation(
 		(entryId: string) => attackApi.removeEntry(characterId, entryId),
 		[keys.attacks(characterId), keys.inventory(characterId)],
+		NotificationAction.AttackRemove,
 	);
-	const createHomebrew = useDomainMutation(attackApi.createHomebrew, domains);
+	const createHomebrew = useDomainMutation(
+		attackApi.createHomebrew,
+		domains,
+		NotificationAction.AttackHomebrewCreate,
+	);
 	const updateHomebrew = useDomainMutation(
 		(input: { id: string; value: OrdemAttackInput }) =>
 			attackApi.updateHomebrew(input.id, input.value),
 		domains,
+		NotificationAction.AttackHomebrewSave,
 	);
-	const removeHomebrew = useDomainMutation(attackApi.removeHomebrew, domains);
+	const removeHomebrew = useDomainMutation(
+		attackApi.removeHomebrew,
+		domains,
+		NotificationAction.AttackHomebrewDelete,
+	);
 	const pending =
 		add.isPending ||
 		updateEntry.isPending ||

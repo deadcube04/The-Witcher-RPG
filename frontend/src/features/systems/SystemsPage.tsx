@@ -1,3 +1,4 @@
+import { NotificationAction } from "@/shared/lib/notification-messages";
 import { useQuery } from "@tanstack/react-query";
 import {
 	ArchiveEyebrow,
@@ -16,9 +17,13 @@ import { keys, queries, useDomainMutation } from "@/shared/api/queries";
 import { systemArt } from "@/shared/lib/system-art";
 
 export function SystemsPage() {
-	const systems = useQuery(queries.systems);
+	const systems = useQuery(queries.systemCatalog);
 	const preferences = useQuery(queries.preferences);
-	const mutation = useDomainMutation(preferencesApi.update, [keys.preferences]);
+	const mutation = useDomainMutation(
+		preferencesApi.update,
+		[keys.preferences],
+		NotificationAction.SystemSelect,
+	);
 	if (systems.isPending || preferences.isPending) return <RpgSkeleton />;
 	if (systems.isError)
 		return (
@@ -36,15 +41,15 @@ export function SystemsPage() {
 		);
 	const active =
 		systems.data.find(
-			(system) => system.id === preferences.data.activeSystemId,
-		) ?? systems.data[0];
+			(system) => system.id === preferences.data.activeSystemId && system.status === "available",
+		) ?? systems.data.find((system) => system.slug === "ordem-paranormal" && system.status === "available");
 	const remaining = systems.data.filter((system) => system.id !== active?.id);
 	return (
 		<>
 			<PageHeader
-				eyebrow="04 / Universos"
+				eyebrow="Configurações / Sistemas"
 				title="Sistemas de jogo"
-				description="O universo ativo define o contexto de novos registros. Histórias existentes mantêm sua própria origem."
+				description="Ordem Paranormal é o sistema padrão. O sistema ativo define o contexto dos novos registros."
 			/>
 			<div className="grid gap-5 @min-[52rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
 				{active && (
@@ -93,12 +98,13 @@ export function SystemsPage() {
 								<p className="my-5 text-xs text-(--muted)">
 									{system.status === "available"
 										? "Ficha completa disponível"
-										: "Cadastro básico · ficha específica em breve"}
+										: "Sistema indisponível · seleção desabilitada"}
 								</p>
 								<RpgButton
 									secondary
-									disabled={mutation.isPending}
+									disabled={mutation.isPending || system.status !== "available"}
 									onClick={() => {
+										if (system.status !== "available") return;
 										const currentTheme = preferences.data.activeThemeId;
 										const activeThemeId =
 											currentTheme === null ||
@@ -111,7 +117,7 @@ export function SystemsPage() {
 										});
 									}}
 								>
-									Selecionar {system.name}
+									{system.status === "available" ? `Selecionar ${system.name}` : "Indisponível para seleção"}
 								</RpgButton>
 							</div>
 						</ArchivePanel>

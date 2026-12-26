@@ -1,3 +1,4 @@
+import { NotificationAction } from "@/shared/lib/notification-messages";
 import { storageKeyFor } from "@/shared/api/access";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { confirmationSchema } from "@/shared/contracts/combat";
@@ -41,6 +42,7 @@ export function useCombatCommand(campaignId: string) {
 		recovered ? { input: recovered } : null,
 	);
 	const mutation = useMutation({
+		meta: { notificationAction: NotificationAction.CombatAction },
 		mutationFn: combatApi.confirm,
 		retry: false,
 		onSuccess: async ({ scene, receipt }) => {

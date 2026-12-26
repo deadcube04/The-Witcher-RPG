@@ -1,3 +1,4 @@
+import { NotificationAction } from "@/shared/lib/notification-messages";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -82,33 +83,40 @@ export function InventoryPanel({ characterId }: { characterId: string }) {
 	const add = useDomainMutation(
 		(definitionId: string) => inventoryApi.add(characterId, definitionId),
 		domains,
+		NotificationAction.ItemAdd,
 	);
 	const updateEntry = useDomainMutation(
 		(input: { entryId: string; patch: InventoryEntryPatch }) =>
 			inventoryApi.updateEntry(characterId, input.entryId, input.patch),
 		[keys.inventory(characterId), keys.attacks(characterId)],
+		NotificationAction.ItemSave,
 	);
 	const removeEntry = useDomainMutation(
 		(input: { entryId: string; attackPolicy?: "detach" | "remove" }) =>
 			inventoryApi.removeEntry(characterId, input.entryId, input.attackPolicy),
 		[keys.inventory(characterId), keys.attacks(characterId)],
+		NotificationAction.ItemRemove,
 	);
 	const createHomebrew = useDomainMutation(
 		inventoryApi.createHomebrew,
 		domains,
+		NotificationAction.ItemHomebrewCreate,
 	);
 	const updateHomebrew = useDomainMutation(
 		(input: { id: string; value: OrdemInventoryInput }) =>
 			inventoryApi.updateHomebrew(input.id, input.value),
 		domains,
+		NotificationAction.ItemHomebrewSave,
 	);
 	const removeHomebrew = useDomainMutation(
 		inventoryApi.removeHomebrew,
 		domains,
+		NotificationAction.ItemHomebrewDelete,
 	);
 	const addAttack = useDomainMutation(
 		(entryId: string) => attackApi.addFromInventory(characterId, entryId),
 		[keys.attacks(characterId), keys.inventory(characterId)],
+		NotificationAction.AttackAdd,
 	);
 
 	const pending =

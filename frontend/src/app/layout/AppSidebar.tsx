@@ -4,7 +4,6 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
 import type { FocusEventHandler, MouseEventHandler } from "react";
 import {
-	PiBooksThin,
 	PiBookOpenThin,
 	PiGearThin,
 	PiHouseLineThin,
@@ -21,7 +20,6 @@ const navigation = [
 	{ to: "/campaigns", label: "Campanhas", Icon: PiSwordThin },
 	{ to: "/characters", label: "Fichas", Icon: PiScrollThin },
 
-	{ to: "/systems", label: "Sistemas", Icon: PiBooksThin },
 	{ to: "/encyclopedia", label: "Enciclopédia", Icon: PiBookOpenThin },
 	{ to: "/bestiary", label: "Bestiário", Icon: PiPawPrintThin },
 	{ to: "/settings", label: "Configurações", Icon: PiGearThin },
@@ -171,7 +169,7 @@ export function AppSidebar({
 							aria-current={
 								isNavigationItemActive(to, currentPath) ? "page" : undefined
 							}
-							className={`grid min-h-11 place-items-center rounded-lg py-1 text-[11px] focus-visible:outline-2 ${to === "/encyclopedia" || to === "/bestiary" || to === "/settings" ? "col-span-4" : "col-span-3"} ${isNavigationItemActive(to, currentPath) ? "bg-(--accent) text-(--on-accent)" : "text-(--muted)"}`}
+							className={`col-span-4 grid min-h-11 place-items-center rounded-lg py-1 text-[11px] focus-visible:outline-2 ${isNavigationItemActive(to, currentPath) ? "bg-(--accent) text-(--on-accent)" : "text-(--muted)"}`}
 						>
 							<Icon aria-hidden="true" className="size-5" />
 							<span>{label}</span>

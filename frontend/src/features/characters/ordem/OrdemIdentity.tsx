@@ -7,6 +7,7 @@ import {
 import { queries } from "@/shared/api/queries";
 import type { Campaign } from "@/shared/contracts/campaign";
 import type { OrdemData } from "@/shared/contracts/character-sheet";
+import { campaignProgression } from "@/shared/lib/campaign-progression";
 import {
 	expandSupplementRuleIds,
 	selectableSupplementRules,
@@ -80,6 +81,7 @@ export function OrdemIdentity({
 			});
 		onSupplementRulesChange?.(nextRuleIds);
 	};
+	const requiredProgression = campaignProgression(campaign, supplement);
 	const modes = [
 		{ value: "nex", label: "NEX tradicional" },
 		...(supplement && ruleEnabled("nex-experiencia-p100-separando-nivel-e-nex")
@@ -94,7 +96,7 @@ export function OrdemIdentity({
 		(!campaign || campaign.settings.supplement?.categories.includes("survivor"))
 			? [{ value: "survivor", label: "Sobrevivente" }]
 			: []),
-	];
+	].filter((mode) => !requiredProgression || mode.value === requiredProgression || mode.value === "survivor");
 	const classes = (options.data?.classes ?? []).filter(
 		(entry) =>
 			!campaign ||
@@ -181,9 +183,9 @@ export function OrdemIdentity({
 								Sobrevivendo ao Horror
 							</p>
 							<p className="mt-1 text-sm text-(--muted)">
-								A progressão e as opções abaixo seguem as regras liberadas para
-								esta ficha.
+								{campaign ? "As regras escolhidas pela campanha são obrigatórias para esta ficha." : "A progressão e as opções abaixo seguem as regras liberadas para esta ficha."}
 							</p>
+							{campaign && <ul className="mt-3 space-y-1 text-sm">{selectableSupplementRules(supplement.rules).filter((rule) => selectedRuleIds.includes(rule.id)).map((rule) => <li key={rule.id}>{rule.name} · obrigatória</li>)}</ul>}
 						</div>
 					)}
 				</>
@@ -457,7 +459,9 @@ export function OrdemIdentity({
 									onClick={() =>
 										onChange({
 											...value,
-											progressionMode: "nex",
+											progressionMode: requiredProgression ?? "nex",
+											level: requiredProgression === "level-nex" ? 1 : null,
+											patent: requiredProgression === "patent" ? "recruta" : null,
 											nex: 5,
 											classId: null,
 											survivorClassId: null,
@@ -466,7 +470,7 @@ export function OrdemIdentity({
 										})
 									}
 								>
-									Concluir sobrevivência e escolher classe no NEX 5%
+									Concluir sobrevivência e escolher classe
 								</button>
 							)}
 						</div>

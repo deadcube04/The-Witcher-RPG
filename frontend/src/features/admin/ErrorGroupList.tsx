@@ -1,3 +1,4 @@
+import { NotificationAction } from "@/shared/lib/notification-messages";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RpgButton } from "@/components/primitives/RpgControls";
 import {
@@ -19,6 +20,7 @@ export function ErrorGroupList({
 	const client = useQueryClient();
 	const result = useQuery(queries.adminErrorGroups(filter));
 	const state = useMutation({
+		meta: { notificationAction: NotificationAction.ErrorGroupResolve },
 		mutationFn: ({ id, next }: { id: string; next: "open" | "resolved" }) =>
 			errorAdminApi.setGroupState(id, next),
 		onSuccess: async () => {

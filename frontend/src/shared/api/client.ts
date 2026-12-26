@@ -8,7 +8,7 @@ const messages: Record<ErrorCode, string> = {
 	COMBAT_NOT_FOUND: "Combate não encontrado.",
 	CAMPAIGN_NOT_FOUND: "Campanha não encontrada.",
 	CAMPAIGN_OPTION_UNAVAILABLE:
-		"A classe ou origem não está disponível nesta campanha.",
+		"A ficha precisa seguir as classes, origens e regras obrigatórias da campanha.",
 	CHARACTER_NOT_FOUND: "Ficha não encontrada.",
 	RPG_SYSTEM_NOT_FOUND: "Sistema não encontrado.",
 	SYSTEM_MISMATCH: "A ficha e a campanha precisam usar o mesmo sistema.",

@@ -1,3 +1,4 @@
+import { NotificationAction } from "@/shared/lib/notification-messages";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { MutationFeedback, RpgEmptyState, RpgErrorState, RpgSkeleton } from "@/components/feedback/RemoteState";
@@ -17,6 +18,7 @@ export function RetentionSettings() {
 	const query = useQuery(queries.adminErrorRetention);
 	const [draft, setDraft] = useState<RetentionRule[] | null>(null);
 	const mutation = useMutation({
+		meta: { notificationAction: NotificationAction.RetentionSave },
 		mutationFn: errorAdminApi.updateRetention,
 		onSuccess: async () => { setDraft(null); await client.invalidateQueries({ queryKey: keys.adminErrorRetention }); },
 	});

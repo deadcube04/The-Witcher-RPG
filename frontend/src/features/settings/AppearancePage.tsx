@@ -1,3 +1,4 @@
+import { NotificationAction } from "@/shared/lib/notification-messages";
 import { useQuery } from "@tanstack/react-query";
 import {
 	MutationFeedback,
@@ -16,9 +17,13 @@ export function AppearancePage() {
 	const preferences = useQuery(queries.preferences);
 	const systems = useQuery(queries.systems);
 	const mutation = useThemeMutation();
-	const sidebarMutation = useDomainMutation(preferencesApi.update, [
+	const sidebarMutation = useDomainMutation(
+		preferencesApi.update,
+		[
 		keys.preferences,
-	]);
+	],
+		NotificationAction.SidebarSave,
+	);
 	if (preferences.isPending || systems.isPending) return <RpgSkeleton />;
 	if (preferences.isError)
 		return (

@@ -1,3 +1,4 @@
+import { NotificationAction } from "@/shared/lib/notification-messages";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RpgButton } from "@/components/primitives/RpgControls";
@@ -34,6 +35,7 @@ export function ErrorOccurrenceList({
 		enabled: detailID !== null,
 	});
 	const mutation = useMutation({
+		meta: { notificationAction: NotificationAction.ErrorOccurrencesDelete },
 		mutationFn: async (
 			action: { type: "delete" } | { type: "expiry"; value: string | null },
 		) => {

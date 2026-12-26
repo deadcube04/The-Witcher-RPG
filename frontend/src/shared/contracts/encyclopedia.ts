@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 export const categories = [
-	"elements",
 	"weapons",
 	"rituals",
 	"origins",
@@ -12,6 +11,7 @@ export const categories = [
 	"equipment",
 	"cursed-items",
 	"rules",
+	"elements",
 ] as const;
 export const categorySchema = z.enum(categories);
 export type EncyclopediaCategory = z.infer<typeof categorySchema>;
@@ -48,7 +48,7 @@ const referenceSchema = z.object({
 });
 export type EncyclopediaReference = z.infer<typeof referenceSchema>;
 const attributesSchema = z.discriminatedUnion("category", [
-	z.object({ category: z.literal("elements") }),
+	z.object({ category: z.literal("elements"), guidePhrase: text }),
 	z.object({
 		category: z.literal("weapons"),
 		inventoryCategory: number,

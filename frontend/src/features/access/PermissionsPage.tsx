@@ -1,3 +1,4 @@
+import { NotificationAction } from "@/shared/lib/notification-messages";
 import { useState } from "react";
 import { Link, useBlocker } from "@tanstack/react-router";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -23,6 +24,7 @@ function Matrix({ items }: { items: Feature[] }) {
 	const [changes, set] = useState<Record<string, boolean>>({});
 	const [beforeRestore, remember] = useState<Record<string, boolean>>();
 	const save = useMutation({
+		meta: { notificationAction: NotificationAction.PermissionsSave },
 		mutationFn: savePermissions,
 		onSuccess: async () => {
 			await client.invalidateQueries({ queryKey: permissions.queryKey });

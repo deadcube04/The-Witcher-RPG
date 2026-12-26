@@ -1,3 +1,4 @@
+import { NotificationAction } from "@/shared/lib/notification-messages";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -73,6 +74,7 @@ export function RitualsPanel({ characterId }: { characterId: string }) {
 	const add = useDomainMutation(
 		(definitionId: string) => ritualApi.add(characterId, definitionId),
 		domains,
+		NotificationAction.RitualAdd,
 	);
 	const updateEntry = useDomainMutation(
 		(input: { entryId: string; definitionId?: string; notes?: string }) =>
@@ -81,18 +83,29 @@ export function RitualsPanel({ characterId }: { characterId: string }) {
 				notes: input.notes,
 			}),
 		[keys.rituals(characterId)],
+		NotificationAction.RitualSave,
 	);
 	const removeEntry = useDomainMutation(
 		(entryId: string) => ritualApi.removeEntry(characterId, entryId),
 		[keys.rituals(characterId)],
+		NotificationAction.RitualRemove,
 	);
-	const createHomebrew = useDomainMutation(ritualApi.createHomebrew, domains);
+	const createHomebrew = useDomainMutation(
+		ritualApi.createHomebrew,
+		domains,
+		NotificationAction.RitualHomebrewCreate,
+	);
 	const updateHomebrew = useDomainMutation(
 		(input: { id: string; value: OrdemRitualInput }) =>
 			ritualApi.updateHomebrew(input.id, input.value),
 		domains,
+		NotificationAction.RitualHomebrewSave,
 	);
-	const removeHomebrew = useDomainMutation(ritualApi.removeHomebrew, domains);
+	const removeHomebrew = useDomainMutation(
+		ritualApi.removeHomebrew,
+		domains,
+		NotificationAction.RitualHomebrewDelete,
+	);
 	const pending =
 		add.isPending ||
 		updateEntry.isPending ||

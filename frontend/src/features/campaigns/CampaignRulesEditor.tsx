@@ -1,3 +1,4 @@
+import { NotificationAction } from "@/shared/lib/notification-messages";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RpgButton } from "@/components/primitives/RpgControls";
@@ -13,7 +14,11 @@ export function CampaignRulesEditor({ campaign }: { campaign: Campaign }) {
 	const [settings, setSettings] = useState(campaign.settings);
 	const options = useQuery({ ...queries.characterOptions, enabled: editing });
 	const supplements = useQuery({ ...queries.supplements, enabled: editing });
-	const mutation = useDomainMutation((input: Campaign["settings"]) => campaignApi.updateSettings(campaign.id, input), [keys.campaign(campaign.id), keys.campaigns, keys.characters]);
+	const mutation = useDomainMutation(
+		(input: Campaign["settings"]) => campaignApi.updateSettings(campaign.id, input),
+		[keys.campaign(campaign.id), keys.campaigns, keys.characters],
+		NotificationAction.CampaignRulesSave,
+	);
 	if (!editing) return <section className="rounded-[2rem] bg-(--edge)/35 p-1.5"><div className="flex flex-wrap items-center justify-between gap-4 rounded-[calc(2rem-0.375rem)] bg-(--surface) p-6 md:p-8"><div><h2 className="font-serif text-3xl">Regras da campanha</h2><p className="mt-2 text-sm text-(--muted)">{campaign.settings.supplement ? "Sobrevivendo ao Horror ativo" : "Suplemento desligado"}</p></div><RpgButton secondary onClick={() => { setSettings(campaign.settings); setEditing(true); }}>Editar escolhas</RpgButton></div></section>;
 	if (options.isPending || supplements.isPending) return <RpgSkeleton />;
 	if (options.error || supplements.error) return <RpgErrorState error={options.error ?? supplements.error ?? new Error("Não foi possível carregar as regras.")} retry={() => { void options.refetch(); void supplements.refetch(); }} />;

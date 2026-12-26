@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import {
 	PiArrowRightThin,
+	PiBooksThin,
 	PiPaletteThin,
 	PiUserCircleThin,
 } from "react-icons/pi";
@@ -22,6 +23,13 @@ const preferences = [
 		Icon: PiPaletteThin,
 		index: "02",
 	},
+	{
+		to: "/settings/systems",
+		title: "Sistemas",
+		description: "Sistema padrão: Ordem Paranormal. Consulte os sistemas disponíveis e escolha o sistema ativo.",
+		Icon: PiBooksThin,
+		index: "03",
+	},
 ] as const;
 
 export function SettingsPage() {
@@ -29,16 +37,16 @@ export function SettingsPage() {
 		<>
 			<PageHeader
 				eyebrow="05 / Preferências"
-				title="Preferências"
-				description="Ajuste sua identidade e a atmosfera sem alterar o conteúdo das histórias."
+				title="Configurações"
+				description="Configure seu perfil, a aparência e o sistema de jogo usado nos novos registros."
 			/>
 			<section className="overflow-hidden rounded-2xl border border-(--edge)/60 bg-(--surface)">
 				<div className="border-b border-(--edge)/60 px-6 py-4">
-					<ArchiveEyebrow>Índice de preferências</ArchiveEyebrow>
+					<ArchiveEyebrow>Índice de configurações</ArchiveEyebrow>
 				</div>
 				<ul className="grid gap-px bg-(--edge)/60 @min-[46rem]:grid-cols-2">
 					{preferences.map(({ to, title, description, Icon, index }) => (
-						<li key={to}>
+						<li key={to} className={to === "/settings/systems" ? "@min-[46rem]:col-span-2" : undefined}>
 							<Link
 								to={to}
 								className="group grid h-full min-h-32 grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-4 bg-(--surface) p-5 hover:bg-(--surface-raised) focus-visible:outline-2"

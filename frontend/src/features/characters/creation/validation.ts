@@ -2,6 +2,7 @@ import type { Supplement } from "@/shared/contracts/supplement";
 import { expandSupplementRuleIds } from "@/shared/lib/supplement-rules";
 import type { CharacterInput } from "@/shared/contracts/character-sheet";
 import type { Campaign } from "@/shared/contracts/campaign";
+import { applyCampaignProgression, campaignProgression } from "@/shared/lib/campaign-progression";
 import type {
 	CreationContext,
 	Draft,
@@ -11,12 +12,12 @@ export function normalizeInput(
 	campaign?: Campaign,
 	supplements?: Supplement[],
 ): CharacterInput {
-	const d = input.systemData;
-	if (d.kind !== "ordem-paranormal") return input;
+	if (input.systemData.kind !== "ordem-paranormal") return input;
 	const active = campaign
 		? campaign.settings.supplement?.id
 		: input.supplementId;
 	const supplement = supplements?.find((s) => s.id === active);
+	const d = applyCampaignProgression(input.systemData, campaignProgression(campaign, supplement));
 	const rules = expandSupplementRuleIds(
 		supplement?.rules ?? [],
 		campaign?.settings.supplement?.ruleIds ?? input.supplementRuleIds,
@@ -51,6 +52,7 @@ export function normalizeInput(
 			: d.originId;
 	return {
 		...input,
+		...(campaign ? { supplementId: null, supplementRuleIds: [] } : {}),
 		systemData: {
 			...d,
 			classId,

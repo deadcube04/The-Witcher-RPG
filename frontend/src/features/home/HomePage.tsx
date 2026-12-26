@@ -151,7 +151,7 @@ export function HomePage() {
 							))}
 					</div>
 					<Link
-						to="/systems"
+						to="/settings/systems"
 						className="mt-3 text-sm text-(--muted) underline underline-offset-4 hover:text-(--accent)"
 					>
 						Trocar sistema ativo

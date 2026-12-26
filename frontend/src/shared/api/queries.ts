@@ -1,4 +1,5 @@
 import { can } from "@/shared/api/access";
+import type { NotificationAction } from "@/shared/lib/notification-messages";
 import {
 	queryOptions,
 	useMutation,
@@ -82,6 +83,10 @@ export const keys = {
 		] as const,
 };
 export const queries = {
+	systemCatalog: queryOptions({
+		queryKey: [...keys.systems, "catalog"],
+		queryFn: ({ signal }) => systemsApi.listAll(signal),
+	}),
 	characterCampaigns: queryOptions({
 		queryKey: ["character-campaigns"],
 		queryFn: ({ signal }) =>
@@ -218,10 +223,12 @@ export const queries = {
 export function useDomainMutation<TInput, TResult>(
 	mutationFn: (input: TInput) => Promise<TResult>,
 	domains: readonly (readonly string[])[],
+	notificationAction: NotificationAction,
 ) {
 	const client = useQueryClient();
 	return useMutation({
 		mutationFn,
+		meta: { notificationAction },
 		onSuccess: async () => {
 			await Promise.all(
 				domains.map((queryKey) => client.invalidateQueries({ queryKey })),

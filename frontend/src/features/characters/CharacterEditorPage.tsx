@@ -1,3 +1,4 @@
+import { NotificationAction } from "@/shared/lib/notification-messages";
 import { CharacterInviteModal } from "@/features/characters/CharacterInviteModal";
 import { CharacterCreation } from "@/features/characters/creation/CharacterCreation";
 import { creationApi, type Draft } from "@/features/characters/creation/model";
@@ -40,6 +41,7 @@ export function CharacterEditorPage() {
 	const creation = useDomainMutation(
 		(draft: Draft) => creationApi.complete(draft),
 		[keys.characters, keys.campaigns],
+		NotificationAction.CharacterCreate,
 	);
 	const mutation = useDomainMutation(
 		({ input, revision }: { input: CharacterInput; revision?: number }) => {
@@ -51,6 +53,7 @@ export function CharacterEditorPage() {
 			});
 		},
 		[keys.characters, keys.campaigns],
+		characterId ? NotificationAction.CharacterSave : NotificationAction.CharacterCreate,
 	);
 	if (
 		systems.isPending ||

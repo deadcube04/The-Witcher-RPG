@@ -1,3 +1,4 @@
+import { NotificationAction } from "@/shared/lib/notification-messages";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -51,8 +52,10 @@ function ReviewIssueCard({ supplementID, issue }: { supplementID: string; issue:
 	const source = useQuery({ queryKey: ["admin", "supplements", supplementID, issue.id, "source"], queryFn: ({ signal }) => supplementReviewApi.source(supplementID, issue.id, signal), enabled: expanded });
 	const current = useQuery({ queryKey: ["admin", "supplements", supplementID, kind, targetID, field], queryFn: ({ signal }) => supplementReviewApi.currentValue(supplementID, kind, targetID, field, signal), enabled: expanded && !!kind && !!targetID && !!field });
 	const proposedValue = newValue ?? current.data?.value ?? "";
-	const mutation = useMutation({ mutationFn: () => supplementReviewApi.resolve(supplementID, issue.id, { targetKind: kind, targetId: targetID, fieldName: field, expectedValue: current.data?.value ?? "", newValue: proposedValue, justification }), onSuccess: async () => { await client.invalidateQueries({ queryKey: keys.supplementIssues(supplementID, "open") }); await client.invalidateQueries({ queryKey: keys.supplementIssues(supplementID, "resolved") }); await client.invalidateQueries({ queryKey: keys.supplements }); setExpanded(false); } });
-	const link = useMutation({ mutationFn: () => supplementReviewApi.linkTarget(supplementID, issue.id, { targetKind: kind, targetId: targetID, fieldName: field }), onSuccess: () => client.invalidateQueries({ queryKey: keys.supplementIssues(supplementID, "open") }) });
+	const mutation = useMutation({
+		meta: { notificationAction: NotificationAction.SupplementResolve }, mutationFn: () => supplementReviewApi.resolve(supplementID, issue.id, { targetKind: kind, targetId: targetID, fieldName: field, expectedValue: current.data?.value ?? "", newValue: proposedValue, justification }), onSuccess: async () => { await client.invalidateQueries({ queryKey: keys.supplementIssues(supplementID, "open") }); await client.invalidateQueries({ queryKey: keys.supplementIssues(supplementID, "resolved") }); await client.invalidateQueries({ queryKey: keys.supplements }); setExpanded(false); } });
+	const link = useMutation({
+		meta: { notificationAction: NotificationAction.SupplementLink }, mutationFn: () => supplementReviewApi.linkTarget(supplementID, issue.id, { targetKind: kind, targetId: targetID, fieldName: field }), onSuccess: () => client.invalidateQueries({ queryKey: keys.supplementIssues(supplementID, "open") }) });
 	const targetOptions = (candidates.data ?? []).flatMap((entry) => {
 		const choices = [{ value: `${entry.kind}:${entry.id}`, label: `${entry.name} · ${entry.kind}` }];
 		if (entry.kind === "ability") choices.push({ value: `ability_detail:${entry.id}`, label: `${entry.name} · efeito` }, { value: `ritual:${entry.id}`, label: `${entry.name} · cabeçalho de ritual` });

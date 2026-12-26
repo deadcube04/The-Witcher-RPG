@@ -214,7 +214,7 @@ func (a *API) getCampaign(c *gin.Context) {
 }
 func (a *API) createCampaign(c *gin.Context) {
 	var in domain.CampaignInput
-	if c.ShouldBindJSON(&in) != nil || in.Settings == nil || (in.SheetMode != "guided" && in.SheetMode != "free") {
+	if c.ShouldBindJSON(&in) != nil || in.Settings == nil {
 		writeError(c, 400, "INVALID_REQUEST")
 		return
 	}

@@ -67,7 +67,7 @@ func (s *Service) UpdatePreferences(ctx context.Context, p domain.Preferences, a
 	}
 	valid := false
 	for _, system := range systems {
-		if system.ID != p.ActiveSystemID {
+		if system.ID != p.ActiveSystemID || system.Status != "available" {
 			continue
 		}
 		valid = true

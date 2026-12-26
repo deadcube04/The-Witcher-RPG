@@ -152,8 +152,12 @@ export const preferencesApi = {
 		}),
 };
 export const systemsApi = {
-	list: (signal?: AbortSignal) =>
+	listAll: (signal?: AbortSignal) =>
 		request("/rpg-systems", z.array(systemSchema), { signal }),
+	list: (signal?: AbortSignal) =>
+		request("/rpg-systems", z.array(systemSchema), { signal }).then((systems) =>
+			systems.filter((system) => system.status === "available"),
+		),
 };
 export const campaignApi = {
 	resolveInvite: (code: string, signal?: AbortSignal) =>

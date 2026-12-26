@@ -17,7 +17,7 @@ const draftSchema = z.strictObject({
 	systemId: z.string(),
 	name: z.string(),
 	description: z.string(),
-	sheetMode: z.enum(["", "guided", "free"]),
+	sheetMode: z.enum(["", "guided", "free"]).transform(() => "guided" as const),
 	classes: selectionSchema,
 	origins: selectionSchema,
 	supplement: z
@@ -47,7 +47,7 @@ export type CampaignDraft = {
 	systemId: string;
 	name: string;
 	description: string;
-	sheetMode: "" | "guided" | "free";
+	sheetMode: "guided";
 	classes: CampaignSelection;
 	origins: CampaignSelection;
 	supplement: SupplementSettings | null;
@@ -61,7 +61,7 @@ export function newCampaignDraft(systemId: string): CampaignDraft {
 		systemId,
 		name: "",
 		description: "",
-		sheetMode: "",
+		sheetMode: "guided",
 		classes: { mode: "all", allowedIds: [] },
 		origins: { mode: "all", allowedIds: [] },
 		supplement: null,

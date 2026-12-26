@@ -1,3 +1,4 @@
+import { NotificationAction } from "@/shared/lib/notification-messages";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RpgButton } from "@/components/primitives/RpgControls";
@@ -12,7 +13,11 @@ const typeLabel: Record<string, string> = { CLASS_POWER: "Poder de classe", TRAI
 export function PowersPanel({ characterId, progression }: { characterId: string; progression: OrdemData }) {
 	const [search, setSearch] = useState("");
 	const powers = useQuery(queries.powers(characterId));
-	const mutation = useDomainMutation((value: { id: string; selected: boolean }) => characterApi.setPower(characterId, value.id, value.selected), [keys.powers(characterId)]);
+	const mutation = useDomainMutation(
+		(value: { id: string; selected: boolean }) => characterApi.setPower(characterId, value.id, value.selected),
+		[keys.powers(characterId)],
+		NotificationAction.PowerAdd,
+	);
 	if (powers.isPending) return <RpgSkeleton />;
 	if (powers.error) return <RpgErrorState error={powers.error} retry={() => void powers.refetch()} />;
 	const current = progression.progressionMode === "level-nex" ? (progression.level ?? 1) * 5 : progression.nex;

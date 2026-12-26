@@ -34,7 +34,7 @@ export function useRpgRollFeedback(): RollFeedback {
 						</p>
 					</div>
 				),
-				placement: "bottomRight",
+				placement: "topRight",
 				duration: 4,
 			});
 		},

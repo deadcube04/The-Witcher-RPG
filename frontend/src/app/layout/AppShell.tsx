@@ -3,6 +3,7 @@ import { Outlet, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
 import { AnimatedPage } from "@/components/motion/AnimatedPage";
 import { RpgVisualProvider } from "@/components/primitives/RpgVisualProvider";
+import { RpgActionFeedback } from "@/components/feedback/RpgActionFeedback";
 import { resolveTheme } from "@/features/themes/definitions";
 import { queries } from "@/shared/api/queries";
 import { AppSidebar } from "@/app/layout/AppSidebar";
@@ -28,7 +29,7 @@ const pageContext = [
 	[/^\/characters/, ["NEXUS", "Fichas"]],
 	[/^\/bestiary\/[^/]+/, ["Bestiário", "Ficha da ameaça"]],
 	[/^\/bestiary/, ["NEXUS", "Bestiário"]],
-	[/^\/systems/, ["NEXUS", "Universos"]],
+	[/^\/settings\/systems/, ["Configurações", "Sistemas"]],
 	[/^\/settings/, ["NEXUS", "Preferências"]],
 	[/^\/admin\/users/, ["Administração", "Usuários"]],
 	[/^\/admin\/permissions/, ["Administração", "Permissões"]],
@@ -66,7 +67,7 @@ export function AppShell() {
 			: preferredTheme;
 	const activeSystem = systems.data?.find(
 		(system) => system.id === preferences.data?.activeSystemId,
-	);
+	) ?? systems.data?.find((system) => system.slug === "ordem-paranormal");
 	const [section, page] = pageContext.find(([pattern]) =>
 		pattern.test(pathname),
 	)?.[1] ?? ["NEXUS", "Página"];
@@ -100,6 +101,7 @@ export function AppShell() {
 		>
 			<BestiaryThemeContext.Provider value={setBestiaryElement}>
 				<RpgVisualProvider theme={theme}>
+					<RpgActionFeedback />
 					<a
 						href="#main-content"
 						className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-(--accent) focus:p-3 focus:text-(--on-accent)"

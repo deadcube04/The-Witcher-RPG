@@ -1,3 +1,4 @@
+import { NotificationAction } from "@/shared/lib/notification-messages";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { preferencesApi } from "@/shared/api/domains";
 import { keys } from "@/shared/api/queries";
@@ -9,6 +10,7 @@ import type {
 export function useThemeMutation() {
 	const client = useQueryClient();
 	return useMutation({
+		meta: { notificationAction: NotificationAction.ThemeSave },
 		mutationFn: (patch: PreferencesPatch) => preferencesApi.update(patch),
 		onMutate: async (patch) => {
 			await client.cancelQueries({ queryKey: keys.preferences });

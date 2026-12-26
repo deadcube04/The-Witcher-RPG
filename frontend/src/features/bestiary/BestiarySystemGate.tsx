@@ -1,3 +1,4 @@
+import { NotificationAction } from "@/shared/lib/notification-messages";
 import archiveHero from "@/assets/archive/archive-hero.webp";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -10,7 +11,11 @@ import { preferencesApi } from "@/shared/api/domains";
 export function BestiarySystemGate({ children }: { children: ReactNode }) {
 	const preferences = useQuery(queries.preferences);
 	const systems = useQuery(queries.systems);
-	const selectSystem = useDomainMutation(preferencesApi.update, [keys.preferences]);
+	const selectSystem = useDomainMutation(
+		preferencesApi.update,
+		[keys.preferences],
+		NotificationAction.SystemSelect,
+	);
 	if (preferences.isPending || systems.isPending) return <BestiaryLoading variant="gallery" />;
 	if (preferences.isError) return <BestiaryError error={preferences.error} retry={() => void preferences.refetch()} />;
 	if (systems.isError) return <BestiaryError error={systems.error} retry={() => void systems.refetch()} />;

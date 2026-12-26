@@ -174,6 +174,17 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 			return err
 		}
 	}
+	if in.CampaignID != nil && d.ProgressionMode != "survivor" {
+		required := "nex"
+		if access.Rules["evolucao-por-patentes"] {
+			required = "patent"
+		} else if access.Rules["nex-experiencia-p100-separando-nivel-e-nex"] {
+			required = "level-nex"
+		}
+		if d.ProgressionMode != required {
+			return apperr.ErrCampaignRestriction
+		}
+	}
 	if d.ProgressionMode != "survivor" && d.ClassID == "" {
 		return ErrInvalid
 	}

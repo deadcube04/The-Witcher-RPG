@@ -64,11 +64,8 @@ func (s *Service) Create(ctx context.Context, in domain.CampaignInput) (domain.C
 			Classes: domain.CampaignSelection{Mode: "all", AllowedIDs: []string{}},
 			Origins: domain.CampaignSelection{Mode: "all", AllowedIDs: []string{}},
 		}
-		in.SheetMode = "free"
 	}
-	if in.SheetMode != "guided" && in.SheetMode != "free" {
-		return domain.Campaign{}, apperr.ErrInvalid
-	}
+	in.SheetMode = "guided"
 	if in.ImportStatus != "" && in.ImportStatus != "active" && in.ImportStatus != "archived" {
 		return domain.Campaign{}, apperr.ErrInvalid
 	}

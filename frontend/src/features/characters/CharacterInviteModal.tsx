@@ -1,3 +1,4 @@
+import { NotificationAction } from "@/shared/lib/notification-messages";
 import { useRef, useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -38,6 +39,7 @@ function InviteForm({ onContinue }: Pick<Props, "onContinue">) {
 	const generation = useRef(0);
 	const queryClient = useQueryClient();
 	const mutation = useMutation({
+		meta: { notificationAction: NotificationAction.InviteValidate },
 		mutationFn: (code: string) => campaignApi.resolveInvite(code),
 	});
 	const form = useForm({

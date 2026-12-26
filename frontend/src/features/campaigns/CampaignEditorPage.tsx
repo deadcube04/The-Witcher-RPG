@@ -1,3 +1,4 @@
+import { NotificationAction } from "@/shared/lib/notification-messages";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -38,7 +39,11 @@ function CampaignCreation({ systems, initialSystemId }: { systems: RpgSystem[]; 
 	const [submissionError, setSubmissionError] = useState<Error | null>(null);
 	const options = useQuery({ ...queries.characterOptions, enabled: draft.step === "settings" });
 	const supplements = useQuery({ ...queries.supplements, enabled: draft.step === "settings" });
-	const mutation = useDomainMutation((input: CampaignInput) => campaignApi.create(input), [keys.campaigns]);
+	const mutation = useDomainMutation(
+		(input: CampaignInput) => campaignApi.create(input),
+		[keys.campaigns],
+		NotificationAction.CampaignCreate,
+	);
 	useEffect(() => { saveCampaignDraft(draft); }, [draft]);
 	useEffect(() => {
 		let active = true;
@@ -63,18 +68,19 @@ function CampaignCreation({ systems, initialSystemId }: { systems: RpgSystem[]; 
 		clearCampaignDraft();
 		await navigate({ to: "/campaigns" });
 	};
-	const create = async (sheetMode: "guided" | "free") => {
+	const create = async () => {
+		if (submitting) return;
 		setSubmitting(true);
 		setSubmissionError(null);
 		try {
 			let coverImageUrl = draft.uploadedCoverUrl;
 			if (cover && !coverImageUrl) {
 				coverImageUrl = await uploadImage(cover, "campaign");
-				updateDraft({ ...draft, sheetMode, uploadedCoverUrl: coverImageUrl });
+				updateDraft({ ...draft, uploadedCoverUrl: coverImageUrl });
 			}
 			const input = campaignInputSchema.parse({
 				systemId: draft.systemId, name: draft.name, description: draft.description,
-				coverImageUrl, sheetMode,
+				coverImageUrl, sheetMode: "guided",
 				settings: { kind: "ordem-paranormal", classes: draft.classes, origins: draft.origins, supplement: draft.supplement },
 			});
 			const created = await mutation.mutateAsync(input);

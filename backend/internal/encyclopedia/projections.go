@@ -76,7 +76,7 @@ func officialBase(alias, description, attributes, properties string, hasSuppleme
 func source(category string) string {
 	switch category {
 	case "elements":
-		return `SELECT ` + officialBase("a", "a.description", `'{}'::jsonb`, props(), false) + ` FROM ordem.element a`
+		return `SELECT ` + officialBase("a", "a.description", `jsonb_build_object('guidePhrase',a.guide_phrase)`, props(), false) + ` FROM ordem.element a`
 	case "weapons", "equipment", "cursed-items":
 		return itemSource(category)
 	case "rituals":

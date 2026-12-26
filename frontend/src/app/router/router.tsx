@@ -159,6 +159,7 @@ const paths = [
 	"/settings",
 	"/settings/profile",
 	"/settings/appearance",
+	"/settings/systems",
 	"/admin",
 	"/admin/errors",
 	"/admin/supplements",
@@ -201,6 +202,7 @@ const pages: Record<(typeof paths)[number], RouteComponent> = {
 	"/settings": SettingsPage,
 	"/settings/profile": ProfilePage,
 	"/settings/appearance": AppearancePage,
+	"/settings/systems": SystemsPage,
 	"/admin": AdminHomePage,
 	"/admin/errors": ErrorAdminPage,
 	"/admin/supplements": SupplementReviewPage,
@@ -228,6 +230,9 @@ const routes = paths.map((path) =>
 			});
 			if (!auth) throw redirect({ to: "/login", replace: true });
 			if (!allowed(path)) throw redirect({ to: "/403", replace: true });
+			if (path === "/systems") {
+				throw redirect({ to: "/settings/systems", replace: true });
+			}
 			if ("userId" in params && !idSchema.safeParse(params.userId).success)
 				throw notFound();
 			if (

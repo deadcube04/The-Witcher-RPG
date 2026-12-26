@@ -1,3 +1,4 @@
+import { NotificationAction } from "@/shared/lib/notification-messages";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { PhotoPicker } from "@/components/media/PhotoPicker";
@@ -25,6 +26,7 @@ export function PhotoField({
 		latestChange.current = onChange;
 	}, [onChange]);
 	const mutation = useMutation({
+		meta: { notificationAction: purpose === "profile" ? NotificationAction.ProfilePhotoUpload : NotificationAction.CharacterPhotoUpload },
 		mutationFn: (blob: Blob) => uploadImage(blob, purpose),
 	});
 	return (

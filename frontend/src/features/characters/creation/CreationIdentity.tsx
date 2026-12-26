@@ -82,6 +82,7 @@ export function CreationIdentity({
 				/>
 			)}
 			<div id="creation-progression" tabIndex={-1}>
+				{campaign && <OrdemIdentity {...common} section="rules" />}
 				<OrdemIdentity {...common} section="progression" />
 			</div>
 			<div className="divide-y divide-(--edge) border-y border-(--edge)">
