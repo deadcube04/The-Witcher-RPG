@@ -335,7 +335,14 @@ func TestHomebrewCatalogAndEntries(t *testing.T) {
 	must(t, err)
 	attackList, err := attacks.List(ctx, c.ID)
 	must(t, err)
-	if len(attackList) != 1 {
+	if len(attackList) != 2 {
+		t.Fatalf("expected two attacks, got %d", len(attackList))
+	}
+	linked := attackList[0]
+	if linked.Entry.ID == ae.ID {
+		linked = attackList[1]
+	}
+	if linked.SourceInventory == nil || linked.SourceInventory.EntryID != entry.ID {
 		t.Fatal("attack not listed")
 	}
 	_, err = attacks.Update(ctx, c.ID, ae.ID, nil)
@@ -370,6 +377,8 @@ func TestHomebrewCatalogAndEntries(t *testing.T) {
 	must(t, inventory.Delete(ctx, c.ID, entry.ID, "detach"))
 	must(t, home.DeleteAttack(ctx, attack.ID))
 	must(t, home.DeleteRitual(ctx, ritual.ID))
+	must(t, attacks.Delete(ctx, c.ID, linked.Entry.ID))
+	must(t, home.DeleteAttack(ctx, linked.Definition.ID))
 	must(t, home.DeleteInventory(ctx, item.ID))
 }
 

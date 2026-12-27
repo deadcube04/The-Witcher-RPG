@@ -66,6 +66,7 @@ func (a *API) register(r *gin.RouterGroup) {
 	r.POST("/ordem/homebrew/attacks", a.route("homebrew", (*API).createHomebrewAttack))
 	r.PATCH("/ordem/homebrew/attacks/:id", a.route("homebrew", (*API).updateHomebrewAttack))
 	r.DELETE("/ordem/homebrew/attacks/:id", a.route("homebrew", (*API).deleteHomebrewAttack))
+	a.registerSheet(r, "GET", "/defense", (*API).sheetDefense)
 	a.registerSheet(r, "GET", "/inventory", (*API).listInventory)
 	a.registerSheet(r, "POST", "/inventory", (*API).addInventory)
 	a.registerSheet(r, "PATCH", "/inventory/:entryId", (*API).updateInventory)

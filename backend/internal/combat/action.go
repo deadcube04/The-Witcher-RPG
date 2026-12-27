@@ -155,7 +155,7 @@ func applyAction(s *Scene, e *Event) error {
 			if d.Vulnerable {
 				mult *= 2
 			}
-			value := max(0, int64(values[i])*int64(mult)+int64(v.Bonus))
+			value := max(0, (int64(values[i])+int64(v.Bonus))*int64(mult))
 			if d.Resistant {
 				value /= 2
 			}
@@ -167,7 +167,7 @@ func applyAction(s *Scene, e *Event) error {
 				return apperr.ErrInvalid
 			}
 			total += int(value)
-			res.Parts = append(res.Parts, Calculation{Type: v.Type, Raw: values[i], Multiplier: mult, Bonus: v.Bonus, Defense: d, Value: int(value), Suggested: suggestion})
+			res.Parts = append(res.Parts, Calculation{BonusMultiplied: true, Type: v.Type, Raw: values[i], Multiplier: mult, Bonus: v.Bonus, Defense: d, Value: int(value), Suggested: suggestion})
 		}
 		switch t.Outcome {
 		case "full":

@@ -188,6 +188,12 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 	if d.ProgressionMode != "survivor" && d.ClassID == "" {
 		return ErrInvalid
 	}
+	if !d.Resistances.Valid() {
+		return ErrInvalid
+	}
+	if d.DefenseAbilities < -999 || d.DefenseAbilities > 999 || d.DefenseConditions < -999 || d.DefenseConditions > 999 {
+		return ErrInvalid
+	}
 	attrs := []int{d.Attributes.Agility, d.Attributes.Strength, d.Attributes.Intellect, d.Attributes.Presence, d.Attributes.Vigor}
 	for _, value := range attrs {
 		if value < 0 || value > 5 {

@@ -3,6 +3,7 @@ package characters
 import (
 	"RPG-manager/backend/internal/apperr"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -77,11 +78,22 @@ func (s *Repository) Character(ctx context.Context, id string) (domain.Character
 		c.SystemData.ProgressionMode, c.SystemData.Level, c.SystemData.Patent = progression.Mode, progression.Level, progression.Patent
 		c.SystemData.SurvivorClassID, c.SystemData.SurvivorStage, c.SystemData.SurvivorTrailID = progression.SurvivorClassID, progression.SurvivorStage, progression.SurvivorTrailID
 	}
-	var detail struct{ CreditLimit *string }
-	if err := s.DB.WithContext(ctx).Table("ordem.character_detail").Select("credit_limit").Where("character_id = ?", id).Take(&detail).Error; err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+	var detail struct {
+		CreditLimit                         *string
+		DefenseAbilities, DefenseConditions int
+		Resistances                         string
+	}
+	if err := s.DB.WithContext(ctx).Table("ordem.character_detail").Select("credit_limit,defense_abilities,defense_conditions,resistances::text AS resistances").Where("character_id = ?", id).Take(&detail).Error; err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		return domain.Character{}, err
 	}
 	c.SystemData.CreditLimit = detail.CreditLimit
+	c.SystemData.DefenseAbilities = detail.DefenseAbilities
+	c.SystemData.DefenseConditions = detail.DefenseConditions
+	if detail.Resistances != "" {
+		if err := json.Unmarshal([]byte(detail.Resistances), &c.SystemData.Resistances); err != nil {
+			return domain.Character{}, fmt.Errorf("read resistances: %w", err)
+		}
+	}
 	var classID string
 	if err := s.DB.WithContext(ctx).Table("core.character_class").Select("class_id").Where("character_id = ? AND primary_class = true", id).Scan(&classID).Error; err != nil {
 		return domain.Character{}, err
@@ -361,7 +373,11 @@ func (s *Repository) writeCharacterData(tx *gorm.DB, id, systemID string, d doma
 			return err
 		}
 	}
-	if err := tx.Exec("INSERT INTO ordem.character_detail(character_id, credit_limit) VALUES (?, ?)", id, d.CreditLimit).Error; err != nil {
+	resistances, err := json.Marshal(d.Resistances)
+	if err != nil {
+		return fmt.Errorf("encode resistances: %w", err)
+	}
+	if err := tx.Exec("INSERT INTO ordem.character_detail(character_id, credit_limit, defense_abilities, defense_conditions,resistances) VALUES (?, ?, ?, ?,?::jsonb)", id, d.CreditLimit, d.DefenseAbilities, d.DefenseConditions, string(resistances)).Error; err != nil {
 		return err
 	}
 	if d.ProgressionMode != "survivor" {

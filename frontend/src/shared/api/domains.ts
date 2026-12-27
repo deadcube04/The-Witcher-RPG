@@ -16,6 +16,7 @@ import { supplementModificationSchema } from "@/shared/contracts/supplement-modi
 import {
 	type CharacterInput,
 	characterSchema,
+	defenseSchema,
 } from "@/shared/contracts/character-sheet";
 import {
 	preferencesSchema,
@@ -322,6 +323,8 @@ export const characterApi = {
 };
 
 export const inventoryApi = {
+	defense: (characterId: string, signal?: AbortSignal) =>
+		request(`${sheetPath(characterId)}/defense`, defenseSchema, { signal }),
 	modifications: (characterId: string, entryId: string, signal?: AbortSignal) =>
 		request(
 			`${sheetPath(characterId)}/inventory/${encodeURIComponent(entryId)}/modifications`,

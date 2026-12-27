@@ -4,10 +4,10 @@ import { z } from "zod";
 import {
 	type CharacterInput,
 	ordemDataSchema,
-} from "../../shared/contracts/character-sheet";
-import { createOrdemData } from "../../shared/contracts/defaults";
-import { OrdemEditor } from "./ordem/OrdemEditor";
-import { OrdemView } from "./ordem/OrdemView";
+} from "@/shared/contracts/character-sheet";
+import { createOrdemData } from "@/shared/contracts/defaults";
+import { OrdemEditor } from "@/features/characters/ordem/OrdemEditor";
+import { OrdemView } from "@/features/characters/ordem/OrdemView";
 
 export type SheetEditorProps = {
 	value: CharacterInput["systemData"];
@@ -40,7 +40,8 @@ const definitions: CharacterSheetDefinition[] = [
 			"nex",
 			"classId",
 			"originId",
-			"creditLimit",
+			"defenseAbilities",
+			"defenseConditions",
 			"attributes",
 			"resources",
 		],

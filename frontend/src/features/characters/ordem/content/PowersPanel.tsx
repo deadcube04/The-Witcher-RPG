@@ -15,7 +15,7 @@ export function PowersPanel({ characterId, progression }: { characterId: string;
 	const powers = useQuery(queries.powers(characterId));
 	const mutation = useDomainMutation(
 		(value: { id: string; selected: boolean }) => characterApi.setPower(characterId, value.id, value.selected),
-		[keys.powers(characterId)],
+		[keys.powers(characterId), keys.defense(characterId)],
 		NotificationAction.PowerAdd,
 	);
 	if (powers.isPending) return <RpgSkeleton />;

@@ -19,8 +19,14 @@ export function OrdemAttributeDiagram({
 	value,
 	onChange,
 	variant = "sheet",
+	minimum = 0,
+	maximum = 5,
+	increasesDisabled = false,
 }: {
 	value: Attributes;
+	minimum?: number;
+	maximum?: number;
+	increasesDisabled?: boolean;
 	variant?: "sheet" | "compact" | "creation" | "preview";
 	onChange?: (value: Attributes) => void;
 }) {
@@ -89,7 +95,7 @@ export function OrdemAttributeDiagram({
 									{creation && onChange && (
 										<button
 											type="button"
-											disabled={value[key] <= 0}
+											disabled={value[key] <= minimum}
 											className="grid h-11 w-8 place-items-center text-xl hover:text-(--accent) disabled:opacity-35"
 											aria-label={`Diminuir ${label}`}
 											onClick={() =>
@@ -116,7 +122,7 @@ export function OrdemAttributeDiagram({
 									{creation && onChange && (
 										<button
 											type="button"
-											disabled={value[key] >= 5}
+											disabled={value[key] >= maximum || increasesDisabled}
 											className="grid h-11 w-8 place-items-center text-xl hover:text-(--accent) disabled:opacity-35"
 											aria-label={`Aumentar ${label}`}
 											onClick={() =>

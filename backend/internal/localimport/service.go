@@ -177,7 +177,7 @@ func (s *Importer) applyOne(ctx context.Context, local *Repository, operations *
 			return "", err
 		}
 		characterRepository := operations.characterRepository
-		v, err := characterRepository.AddInventory(ctx, charID, defID, in.Quantity)
+		v, err := characterRepository.ImportInventory(ctx, charID, defID, in.Quantity)
 		if err != nil {
 			return "", err
 		}

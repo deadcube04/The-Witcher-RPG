@@ -77,6 +77,8 @@ export function InventoryPanel({ characterId }: { characterId: string }) {
 		enabled: catalogOpen,
 	});
 	const domains = [
+		keys.attacks(characterId),
+		["ordem", "catalog", "attacks"] as const,
 		keys.inventory(characterId),
 		["ordem", "catalog", "inventory"] as const,
 	];

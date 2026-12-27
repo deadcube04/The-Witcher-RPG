@@ -37,6 +37,20 @@ export type CreationProps = {
 	onSave: (draft: Draft) => Promise<string | undefined>;
 };
 function fresh(input: CharacterInput): Draft {
+	if (input.systemData.kind === "ordem-paranormal")
+		input = {
+			...input,
+			systemData: {
+				...input.systemData,
+				attributes: {
+					agility: 1,
+					strength: 1,
+					intellect: 1,
+					presence: 1,
+					vigor: 1,
+				},
+			},
+		};
 	return {
 		version: 2,
 		creationId: crypto.randomUUID(),

@@ -23,21 +23,24 @@ type Resources struct {
 	Determination *Resource `json:"determination"`
 }
 type OrdemData struct {
-	Kind            string     `json:"kind"`
-	NEX             int        `json:"nex"`
-	ProgressionMode string     `json:"progressionMode"`
-	Level           *int       `json:"level"`
-	Patent          *string    `json:"patent"`
-	SurvivorClassID *string    `json:"survivorClassId"`
-	SurvivorStage   *int       `json:"survivorStage"`
-	SurvivorTrailID *string    `json:"survivorTrailId"`
-	TrailID         *string    `json:"trailId"`
-	ClassID         string     `json:"classId"`
-	OriginID        *string    `json:"originId"`
-	CreditLimit     *string    `json:"creditLimit"`
-	Attributes      Attributes `json:"attributes"`
-	Resources       Resources  `json:"resources"`
-	PELimit         int        `json:"peLimit"`
+	Kind              string      `json:"kind"`
+	NEX               int         `json:"nex"`
+	ProgressionMode   string      `json:"progressionMode"`
+	Level             *int        `json:"level"`
+	Patent            *string     `json:"patent"`
+	SurvivorClassID   *string     `json:"survivorClassId"`
+	SurvivorStage     *int        `json:"survivorStage"`
+	SurvivorTrailID   *string     `json:"survivorTrailId"`
+	TrailID           *string     `json:"trailId"`
+	ClassID           string      `json:"classId"`
+	OriginID          *string     `json:"originId"`
+	Resistances       Resistances `json:"resistances"`
+	DefenseAbilities  int         `json:"defenseAbilities"`
+	DefenseConditions int         `json:"defenseConditions"`
+	CreditLimit       *string     `json:"creditLimit"`
+	Attributes        Attributes  `json:"attributes"`
+	Resources         Resources   `json:"resources"`
+	PELimit           int         `json:"peLimit"`
 }
 type Character struct {
 	Revision          int64     `json:"revision"`

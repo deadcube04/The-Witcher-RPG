@@ -38,6 +38,7 @@ export const keys = {
 	supplementReference: (id: string) =>
 		["characters", id, "supplement-reference"] as const,
 	inventory: (id: string) => ["characters", id, "inventory"] as const,
+	defense: (id: string) => ["characters", id, "inventory", "defense"] as const,
 	modifications: (id: string, entryId: string) =>
 		["characters", id, "inventory", entryId, "modifications"] as const,
 	rituals: (id: string) => ["characters", id, "rituals"] as const,
@@ -157,6 +158,11 @@ export const queries = {
 		queryOptions({
 			queryKey: keys.supplementReference(id),
 			queryFn: ({ signal }) => characterApi.supplementReference(id, signal),
+		}),
+	defense: (id: string) =>
+		queryOptions({
+			queryKey: keys.defense(id),
+			queryFn: ({ signal }) => inventoryApi.defense(id, signal),
 		}),
 	inventory: (id: string) =>
 		queryOptions({

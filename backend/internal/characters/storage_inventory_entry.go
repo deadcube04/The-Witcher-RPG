@@ -2,6 +2,7 @@ package characters
 
 import (
 	"RPG-manager/backend/internal/apperr"
+	"RPG-manager/backend/internal/equipment"
 	"context"
 	"errors"
 	"fmt"
@@ -57,20 +58,9 @@ func (s *Repository) InventoryEntries(ctx context.Context, characterID string) (
 	for _, d := range defs {
 		byID[d.ID] = d
 	}
-	var categoryIncreases []struct {
-		InventoryEntryID string
-		Increase         int
-	}
-	if err := s.DB.WithContext(ctx).Table("ordem.character_item_modification AS cim").
-		Select("cim.inventory_entry_id, COALESCE(sum(m.category_increase), 0)::int AS increase").
-		Joins("JOIN ordem.item_modification AS m ON m.id=cim.modification_id").
-		Joins("JOIN core.character_item AS ci ON ci.id=cim.inventory_entry_id").
-		Where("ci.character_id=?", characterID).Group("cim.inventory_entry_id").Scan(&categoryIncreases).Error; err != nil {
-		return nil, fmt.Errorf("inventory categories: %w", err)
-	}
-	increases := make(map[string]int, len(categoryIncreases))
-	for _, row := range categoryIncreases {
-		increases[row.InventoryEntryID] = row.Increase
+	applied, err := equipment.Load(ctx, s.DB, characterID)
+	if err != nil {
+		return nil, err
 	}
 	out := make([]InventoryItem, 0, len(rows))
 	for _, r := range rows {
@@ -80,7 +70,7 @@ func (s *Repository) InventoryEntries(ctx context.Context, characterID string) (
 		}
 		var effectiveCategory *int
 		if d.Category != nil {
-			value := *d.Category + increases[r.ID]
+			value := *d.Category + applied[r.ID].Increase
 			effectiveCategory = &value
 		}
 		out = append(out, InventoryItem{Entry: InventoryEntry{ID: r.ID, CharacterID: r.CharacterID, DefinitionID: r.DefinitionID, Quantity: r.Quantity, Equipped: r.Equipped, Notes: deref(r.Notes), CreatedAt: utcTime(r.CreatedAt), UpdatedAt: utcTime(r.UpdatedAt)}, Definition: d, EffectiveCategory: effectiveCategory, LinkedAttackCount: r.LinkedAttackCount})
@@ -112,6 +102,16 @@ func (s *Repository) InventoryEntry(ctx context.Context, characterID, entryID st
 	return InventoryEntry{ID: row.ID, CharacterID: row.CharacterID, DefinitionID: row.DefinitionID, Quantity: row.Quantity, Equipped: row.Equipped, Notes: deref(row.Notes), CreatedAt: utcTime(row.CreatedAt), UpdatedAt: utcTime(row.UpdatedAt)}, nil
 }
 func (s *Repository) AddInventory(ctx context.Context, characterID, definitionID string, quantity int) (InventoryEntry, error) {
+	return s.addInventory(ctx, characterID, definitionID, quantity, true)
+}
+
+// ImportInventory preserves the source sheet's attack list. The importer
+// remaps linked attack entries separately after resolving inventory IDs.
+func (s *Repository) ImportInventory(ctx context.Context, characterID, definitionID string, quantity int) (InventoryEntry, error) {
+	return s.addInventory(ctx, characterID, definitionID, quantity, false)
+}
+
+func (s *Repository) addInventory(ctx context.Context, characterID, definitionID string, quantity int, prepareAttack bool) (InventoryEntry, error) {
 	c, err := s.Character(ctx, characterID)
 	if err != nil {
 		return InventoryEntry{}, err
@@ -141,9 +141,16 @@ func (s *Repository) AddInventory(ctx context.Context, characterID, definitionID
 				return apperr.ErrConflict
 			}
 			id = existing.ID
-			return tx.Table("core.character_item").Where("id=?", id).Updates(map[string]any{"quantity": existing.Quantity + quantity, "updated_at": time.Now()}).Error
+			if err := tx.Table("core.character_item").Where("id=?", id).Updates(map[string]any{"quantity": existing.Quantity + quantity, "updated_at": time.Now()}).Error; err != nil {
+				return err
+			}
+		} else if err := tx.Raw(`INSERT INTO core.character_item(character_id,item_id,quantity,rpg_system_id) VALUES (?,?,?,?) RETURNING id`, characterID, definitionID, quantity, c.SystemID).Scan(&id).Error; err != nil {
+			return err
 		}
-		return tx.Raw(`INSERT INTO core.character_item(character_id,item_id,quantity,rpg_system_id) VALUES (?,?,?,?) RETURNING id`, characterID, definitionID, quantity, c.SystemID).Scan(&id).Error
+		if prepareAttack && d.Kind == "weapon" {
+			return ensureWeaponAttack(ctx, tx, characterID, id, definitionID)
+		}
+		return nil
 	})
 	if err != nil {
 		return InventoryEntry{}, fmt.Errorf("add inventory: %w", err)

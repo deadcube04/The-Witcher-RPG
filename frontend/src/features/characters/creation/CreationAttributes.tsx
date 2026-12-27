@@ -1,3 +1,8 @@
+import { RpgTermHelp } from "@/components/primitives/RpgTermHelp";
+import {
+	initialAttributeHelp,
+	remainingAttributePoints,
+} from "@/features/characters/creation/attribute-budget";
 import { useState } from "react";
 import {
 	RpgInput,
@@ -129,9 +134,23 @@ function Skills({
 }
 export function CreationAttributes(props: Props) {
 	const { data, onChange, skills, skip, open } = props;
+	const remaining = remainingAttributePoints(data.attributes);
+	const hasZero = Object.values(data.attributes).includes(0);
 	return (
 		<div className="@container space-y-5">
+			<div className="flex items-center justify-between gap-3">
+				<p role="status" className="font-semibold">
+					Pontos disponíveis {remaining} / {hasZero ? 5 : 4}
+				</p>
+				<RpgTermHelp
+					term="distribuição dos atributos iniciais"
+					explanation={initialAttributeHelp}
+				/>
+			</div>
 			<OrdemAttributeDiagram
+				minimum={hasZero ? 1 : 0}
+				maximum={3}
+				increasesDisabled={remaining <= 0}
 				value={data.attributes}
 				variant="creation"
 				onChange={(attributes) => onChange({ ...data, attributes })}

@@ -239,7 +239,7 @@ export function SheetReview() {
 						)}
 						{c.systemData.kind === "ordem-paranormal" && (
 							<>
-								<OrdemHeaderStats value={c.systemData} />
+								<OrdemHeaderStats characterId={id} value={c.systemData} />
 								<OrdemView value={c.systemData} />
 							</>
 						)}

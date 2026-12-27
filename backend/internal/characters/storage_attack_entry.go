@@ -2,6 +2,7 @@ package characters
 
 import (
 	"RPG-manager/backend/internal/apperr"
+	"RPG-manager/backend/internal/equipment"
 	"context"
 	"errors"
 	"fmt"
@@ -70,6 +71,10 @@ func (s *Repository) AttackEntries(ctx context.Context, characterID string) ([]C
 	for _, sk := range skills {
 		skillByID[sk.ID] = AttackTest{DiceCount: sk.DiceCount, Keep: sk.Keep, Bonus: sk.Bonus}
 	}
+	applied, err := equipment.Load(ctx, s.DB, characterID)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]CharacterAttack, 0, len(rows))
 	for _, r := range rows {
 		d, ok := byID[r.DefinitionID]
@@ -83,6 +88,21 @@ func (s *Repository) AttackEntries(ctx context.Context, characterID string) ([]C
 		if d.SkillID != nil {
 			if test, ok := skillByID[*d.SkillID]; ok {
 				v.Test = &test
+			}
+		}
+		if v.SourceInventory != nil {
+			if effects := applied[v.SourceInventory.EntryID].Effects; len(effects) > 0 {
+				threshold := 20
+				if d.CriticalThreshold != nil {
+					threshold = *d.CriticalThreshold
+				}
+				stats := effects.Apply(equipment.Stats{Damage: d.DamageExpression, Threshold: threshold, RangeText: d.RangeText})
+				v.Definition.DamageExpression = stats.Damage
+				v.Definition.CriticalThreshold = &stats.Threshold
+				v.Definition.RangeText = stats.RangeText
+				if v.Test != nil {
+					v.Test.Bonus += stats.Bonus
+				}
 			}
 		}
 		out = append(out, v)

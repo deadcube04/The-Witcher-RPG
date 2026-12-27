@@ -13,6 +13,8 @@ export function createOrdemData(): OrdemData {
 		classId: null,
 		originId: null,
 		creditLimit: null,
+		defenseAbilities: 0,
+		defenseConditions: 0,
 		peLimit: 0,
 		attributes: {
 			agility: 1,

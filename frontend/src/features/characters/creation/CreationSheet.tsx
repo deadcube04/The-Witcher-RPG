@@ -305,7 +305,6 @@ export function CreationSheet(props: SheetProps) {
 						campaign?.name ?? "Independente",
 						supplement?.name,
 						ruleNames?.join(", "),
-						d.creditLimit,
 					]
 						.filter(Boolean)
 						.join(" · ")}

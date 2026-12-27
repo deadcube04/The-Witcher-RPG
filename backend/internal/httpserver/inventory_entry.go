@@ -6,6 +6,20 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+func (a *API) sheetDefense(c *gin.Context) {
+	id := c.Param("id")
+	if !validID(id) {
+		writeError(c, 400, "INVALID_REQUEST")
+		return
+	}
+	v, err := a.inventoryEntries.Defense(c.Request.Context(), id)
+	if err != nil {
+		a.failure(c, err, "CHARACTER_NOT_FOUND")
+		return
+	}
+	c.JSON(200, v)
+}
+
 func (a *API) listInventory(c *gin.Context) {
 	id := c.Param("id")
 	if !validID(id) {

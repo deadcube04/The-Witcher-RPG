@@ -4,99 +4,220 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"strings"
 
 	"RPG-manager/backend/internal/apperr"
+	"RPG-manager/backend/internal/equipment"
+
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type Modification struct {
-	ID               string   `json:"id"`
-	Name             string   `json:"name"`
-	EffectSummary    string   `json:"effectSummary"`
-	CategoryIncrease int      `json:"categoryIncrease"`
-	SourcePage       int      `json:"sourcePage" gorm:"column:supplement_page_start"`
-	AppliesTo        []string `json:"appliesTo" gorm:"-"`
-	Selected         bool     `json:"selected"`
-	Applicable       bool     `json:"applicable"`
+	ID               string          `json:"id"`
+	Name             string          `json:"name"`
+	Slug             string          `json:"-"`
+	EffectSummary    string          `json:"effectSummary"`
+	CategoryIncrease int             `json:"categoryIncrease"`
+	SourcePage       int             `json:"sourcePage"`
+	Target           string          `json:"-"`
+	AppliesTo        []string        `json:"appliesTo" gorm:"-"`
+	Selected         bool            `json:"selected"`
+	Applicable       bool            `json:"applicable"`
+	Curse            bool            `json:"curse"`
+	Element          string          `json:"element"`
+	Before           equipment.Stats `json:"before" gorm:"-"`
+	After            equipment.Stats `json:"after" gorm:"-"`
+}
+
+type equipmentItem struct {
+	TypeSlug, WeaponKind, Name string
+	Automatic                  bool
+	Damage, RangeText          string
+	Threshold                  int
 }
 
 func (s *Service) Modifications(ctx context.Context, characterID, entryID, supplementID string, enabled bool) ([]Modification, error) {
-	var item struct {
-		TypeSlug   *string
-		WeaponKind *string
-	}
-	err := s.db.WithContext(ctx).Table("core.character_item AS ci").Select("t.slug AS type_slug, w.weapon_kind").Joins("JOIN core.character_sheet AS sh ON sh.character_id=ci.character_id").Joins("JOIN core.item_definition AS d ON d.id=ci.item_id").Joins("LEFT JOIN core.item_type AS t ON t.id=d.item_type_id").Joins("LEFT JOIN ordem.weapon AS w ON w.item_id=d.id").Where("ci.id=? AND ci.character_id=? AND sh.owner_user_id=?", entryID, characterID, s.userID).Take(&item).Error
+	var item equipmentItem
+	err := s.db.WithContext(ctx).Table("core.character_item ci").Select(`t.slug AS type_slug,w.weapon_kind,d.name,w.automatic,
+ coalesce(a.damage_expression,w.damage,'') AS damage, coalesce(a.range_text,w.range_text,'') AS range_text,
+ coalesce(a.critical_threshold,substring(w.critical from '^[0-9]+')::int,20) AS threshold`).
+		Joins("JOIN core.character_sheet sh ON sh.character_id=ci.character_id").
+		Joins("JOIN core.item_definition d ON d.id=ci.item_id").
+		Joins("LEFT JOIN core.item_type t ON t.id=d.item_type_id").
+		Joins("LEFT JOIN ordem.weapon w ON w.item_id=d.id").
+		Joins("LEFT JOIN ordem.attack_definition a ON a.source_item_id=d.id").
+		Where("ci.id=? AND ci.character_id=? AND sh.owner_user_id=?", entryID, characterID, s.userID).Take(&item).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, apperr.ErrNotFound
 	}
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("load equipment: %w", err)
 	}
-	out := []Modification{}
-	if supplementID == "" || !enabled {
-		return out, nil
+	if !enabled {
+		supplementID = ""
 	}
 	var rows []Modification
-	if err := s.db.WithContext(ctx).Table("ordem.item_modification").Select("id, name, effect_summary, category_increase, supplement_page_start").Where("supplement_id=?", supplementID).Order("name").Scan(&rows).Error; err != nil {
-		return nil, fmt.Errorf("modifications: %w", err)
+	err = s.db.WithContext(ctx).Raw(`SELECT m.id,m.slug,m.name,m.effect_summary,m.category_increase,m.supplement_page_start AS source_page,
+ m.applies_to AS target,false AS curse,'' AS element,x.id IS NOT NULL AS selected
+ FROM ordem.item_modification m LEFT JOIN ordem.character_item_effect x ON x.id=m.id AND x.inventory_entry_id=?
+ WHERE m.supplement_id IS NULL OR m.supplement_id=NULLIF(?,'')::uuid OR x.id IS NOT NULL
+ UNION ALL
+ SELECT c.id,c.slug,c.name,c.effect_summary,1,0,c.applies_to,true,coalesce(e.name,''),x.id IS NOT NULL
+ FROM ordem.curse_definition c LEFT JOIN ordem.element e ON e.id=c.element_id
+ LEFT JOIN ordem.character_item_effect x ON x.id=c.id AND x.inventory_entry_id=?
+ ORDER BY curse,name`, entryID, supplementID, entryID).Scan(&rows).Error
+	if err != nil {
+		return nil, fmt.Errorf("load modifications: %w", err)
 	}
 	hidden, err := s.HiddenTargets(ctx, supplementID, []string{"modification"})
 	if err != nil {
 		return nil, err
 	}
-	var chosen []string
-	if err := s.db.WithContext(ctx).Table("ordem.character_item_modification").Select("modification_id").Where("inventory_entry_id=?", entryID).Scan(&chosen).Error; err != nil {
-		return nil, err
-	}
-	selected := map[string]bool{}
-	for _, id := range chosen {
-		selected[id] = true
-	}
-	for _, row := range rows {
-		if hidden[row.ID] {
-			continue
-		}
-		row.AppliesTo = []string{}
-		if err := s.db.WithContext(ctx).Table("ordem.supplement_modification_applicability").Select("applies_to").Where("modification_id=?", row.ID).Scan(&row.AppliesTo).Error; err != nil {
-			return nil, err
-		}
-		for _, kind := range row.AppliesTo {
-			if kind == "ACCESSORY" && item.TypeSlug != nil && *item.TypeSlug == "acessorio" {
-				row.Applicable = true
-			}
-			if kind == "FIREARM" && item.WeaponKind != nil && *item.WeaponKind == "FIREARM" {
-				row.Applicable = true
-			}
-			if kind == "MELEE_PROJECTILE" && item.WeaponKind != nil && (*item.WeaponKind == "MELEE" || *item.WeaponKind == "PROJECTILE") {
-				row.Applicable = true
-			}
-		}
-		row.Selected = selected[row.ID]
-		out = append(out, row)
-	}
-	return out, nil
+	return item.options(rows, hidden), nil
 }
 
-func (s *Service) SetModification(ctx context.Context, characterID, entryID, supplementID string, enabled bool, modificationID string, selected bool) error {
-	options, err := s.Modifications(ctx, characterID, entryID, supplementID, enabled)
-	if err != nil {
-		return err
-	}
-	var option *Modification
-	for i := range options {
-		if options[i].ID == modificationID {
-			option = &options[i]
-			break
+func (item equipmentItem) options(rows []Modification, hidden map[string]bool) []Modification {
+	active := equipment.Effects{}
+	elements := map[string]bool{}
+	curses := 0
+	for _, r := range rows {
+		if !r.Selected {
+			continue
+		}
+		active[r.Slug] = true
+		if r.Curse {
+			elements[r.Element] = true
+			curses++
 		}
 	}
-	if option == nil || !option.Applicable {
-		return apperr.ErrCampaignRestriction
+	base := equipment.Stats{Damage: item.Damage, Threshold: item.Threshold, RangeText: item.RangeText}
+	before := active.Apply(base)
+	out := []Modification{}
+	for _, r := range rows {
+		if !r.Selected && (hidden[r.ID] || !item.accepts(r, active) || opposed(r.Element, elements)) {
+			continue
+		}
+		if r.Curse && (curses == 0 || (r.Selected && curses == 1)) {
+			r.CategoryIncrease = 2
+		}
+		r.Applicable = true
+		r.AppliesTo = []string{r.Target}
+		next := maps.Clone(active)
+		next[r.Slug] = !r.Selected
+		r.Before = before
+		r.After = next.Apply(base)
+		out = append(out, r)
 	}
-	if selected == option.Selected {
+	return out
+}
+
+func opposed(element string, chosen map[string]bool) bool {
+	switch element {
+	case "Sangue", "Energia":
+		return chosen["Morte"] || chosen["Conhecimento"]
+	case "Morte", "Conhecimento":
+		return chosen["Sangue"] || chosen["Energia"]
+	}
+	return false
+}
+
+func (item equipmentItem) accepts(r Modification, active equipment.Effects) bool {
+	name := strings.ToLower(item.Name)
+	automatic := item.Automatic || active["ferrolho-automatico"]
+	switch r.Slug {
+	case "carregador-rapido-sah":
+		return item.WeaponKind == "FIREARM" || (item.WeaponKind == "PROJECTILE" && (name == "besta" || name == "balestra"))
+	case "bateria-potente-sah":
+		return name == "celular" || name == "notebook" || name == "taser" || strings.HasPrefix(name, "lanterna")
+	case "lente-de-revelacao-sah":
+		return name == "câmera de aura paranormal"
+	}
+	switch r.Target {
+	case "WEAPON":
+		return item.WeaponKind != "" && (r.Slug != "arma-empuxo" || item.WeaponKind == "MELEE")
+	case "FIREARM":
+		return item.WeaponKind == "FIREARM" && (r.Slug != "compensador" || automatic) && (r.Slug != "ferrolho-automatico" || !automatic)
+	case "MELEE_PROJECTILE":
+		return item.WeaponKind == "MELEE" || item.WeaponKind == "PROJECTILE" || item.WeaponKind == "THROWN"
+	case "ACCESSORY":
+		return item.TypeSlug == "acessorio"
+	case "AMMUNITION":
+		return item.TypeSlug == "municao" && (name == "balas curtas" || name == "balas longas")
+	case "PROTECTION":
+		if item.TypeSlug != "protecao" {
+			return false
+		}
+		switch r.Slug {
+		case "antibombas", "blindada":
+			return name == "proteção pesada"
+		case "discreta-protecao":
+			return name == "proteção leve" && !active["reforcada"]
+		case "reforcada":
+			return !active["discreta-protecao"]
+		}
+		return true
+	}
+	return false
+}
+func (s *Service) SetModification(ctx context.Context, characterID, entryID, supplementID string, enabled bool, modificationID string, selected bool) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var locked struct{ ID string }
+		err := tx.Table("core.character_item").Select("id").Clauses(clause.Locking{Strength: "UPDATE"}).Where("id=? AND character_id=?", entryID, characterID).Take(&locked).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return apperr.ErrNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("lock equipment: %w", err)
+		}
+		opts, err := NewService(tx, s.userID).Modifications(ctx, characterID, entryID, supplementID, enabled)
+		if err != nil {
+			return err
+		}
+		for _, r := range opts {
+			if r.ID != modificationID {
+				continue
+			}
+			if r.Selected == selected {
+				return nil
+			}
+			if r.Slug == "ferrolho-automatico" && !selected {
+				for _, other := range opts {
+					if other.Selected && other.Slug == "compensador" {
+						return apperr.ErrConflict
+					}
+				}
+			}
+			return saveEffect(ctx, tx, entryID, r)
+		}
+		return apperr.ErrCampaignRestriction
+	})
+}
+
+func saveEffect(ctx context.Context, tx *gorm.DB, entryID string, r Modification) error {
+	db := tx.WithContext(ctx)
+	query := "INSERT INTO ordem.character_item_modification(inventory_entry_id,modification_id) VALUES (?,?)"
+	if r.Curse {
+		query = "INSERT INTO ordem.character_item_curse(inventory_entry_id,curse_id) VALUES (?,?)"
+	}
+	if r.Selected {
+		query = "DELETE FROM ordem.character_item_modification WHERE inventory_entry_id=? AND modification_id=?"
+		if r.Curse {
+			query = "DELETE FROM ordem.character_item_curse WHERE inventory_entry_id=? AND curse_id=?"
+		}
+	}
+	result := db.Exec(query, entryID, r.ID)
+	if result.Error != nil {
+		return fmt.Errorf("save effect: %w", result.Error)
+	}
+	if result.RowsAffected != 1 {
+		return apperr.ErrConflict
+	}
+	if r.Before == r.After {
 		return nil
 	}
-	if selected {
-		return s.db.WithContext(ctx).Exec("INSERT INTO ordem.character_item_modification(inventory_entry_id,modification_id) VALUES (?,?)", entryID, modificationID).Error
-	}
-	return s.db.WithContext(ctx).Exec("DELETE FROM ordem.character_item_modification WHERE inventory_entry_id=? AND modification_id=?", entryID, modificationID).Error
+	return db.Table("core.character_attack").Where("source_inventory_entry_id=?", entryID).Updates(map[string]any{
+		"damage_expression": r.After.Damage, "attack_bonus": r.After.Bonus, "critical_threshold": r.After.Threshold, "range_text": r.After.RangeText, "updated_at": gorm.Expr("now()"),
+	}).Error
 }

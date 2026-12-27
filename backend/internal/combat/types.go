@@ -178,13 +178,14 @@ type Defense struct {
 	Reduction  int  `json:"reduction"`
 }
 type Calculation struct {
-	Suggested  Defense `json:"suggested"`
-	Type       string  `json:"type"`
-	Raw        int     `json:"raw"`
-	Multiplier int     `json:"multiplier"`
-	Bonus      int     `json:"bonus"`
-	Defense    Defense `json:"defense"`
-	Value      int     `json:"value"`
+	BonusMultiplied bool    `json:"bonusMultiplied,omitempty"`
+	Suggested       Defense `json:"suggested"`
+	Type            string  `json:"type"`
+	Raw             int     `json:"raw"`
+	Multiplier      int     `json:"multiplier"`
+	Bonus           int     `json:"bonus"`
+	Defense         Defense `json:"defense"`
+	Value           int     `json:"value"`
 }
 type Adjustment struct {
 	ID        string `json:"id"`

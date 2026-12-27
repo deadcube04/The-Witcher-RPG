@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import { queries } from "@/shared/api/queries";
 import { can } from "@/shared/api/access";
 import { useState } from "react";
 import type { IconType } from "react-icons";
@@ -59,7 +61,18 @@ export function InventoryCard({
 	onRoll: (label: string, expression: string) => void;
 }) {
 	const [notes, setNotes] = useState(item.entry.notes);
+	const options = useQuery({
+		...queries.modifications(characterId, item.entry.id),
+		enabled: expanded,
+	});
+	const stats = options.data?.find((option) => option.selected)?.before;
 	const definition = item.definition;
+	const damage =
+		stats?.damage ??
+		(definition.kind === "weapon" ? definition.damageExpression : null);
+	const threshold =
+		stats?.threshold ??
+		(definition.kind === "weapon" ? definition.criticalThreshold : null);
 	const details = kindDetails[definition.kind];
 	const Icon = details.icon;
 	const category =
@@ -123,31 +136,45 @@ export function InventoryCard({
 				<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
 					<RpgStatChip
 						label="Dano"
-						value={definition.damageExpression ?? "Não cadastrado"}
+						value={damage ?? "Não cadastrado"}
 						onActivate={
-							definition.damageExpression &&
-							parseDiceExpression(definition.damageExpression)
-								? () =>
-										onRoll(
-											`Dano · ${definition.name}`,
-											definition.damageExpression ?? "",
-										)
+							damage && parseDiceExpression(damage)
+								? () => onRoll(`Dano · ${definition.name}`, damage)
 								: undefined
 						}
 					/>
 					<RpgStatChip
 						label="Crítico"
 						value={
-							definition.criticalThreshold && definition.criticalMultiplier
-								? `${definition.criticalThreshold}/x${definition.criticalMultiplier}`
+							threshold && definition.criticalMultiplier
+								? `${threshold}/x${definition.criticalMultiplier}`
 								: "Não cadastrado"
 						}
 					/>
-					<RpgStatChip label="Alcance" value={definition.rangeText || "—"} />
+					<RpgStatChip
+						label="Alcance"
+						value={(stats?.rangeText ?? definition.rangeText) || "—"}
+					/>
 					<RpgStatChip label="Tipo" value={definition.damageType || "—"} />
 				</div>
 			) : null}
-			<ItemModifications characterId={characterId} entryId={item.entry.id} />
+			{options.isPending ? (
+				<p role="status">Carregando modificações…</p>
+			) : options.isError ? (
+				<div role="alert">
+					{options.error.message}{" "}
+					<RpgButton secondary onClick={() => void options.refetch()}>
+						Tentar novamente
+					</RpgButton>
+				</div>
+			) : (
+				<ItemModifications
+					characterId={characterId}
+					item={item}
+					options={options.data}
+					disabled={pending}
+				/>
+			)}
 			<div className="flex flex-wrap items-center gap-3">
 				<RpgButton
 					secondary

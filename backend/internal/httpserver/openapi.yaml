@@ -112,6 +112,28 @@ paths:
       responses:
         "2XX": {description: Operação concluída}
         "403": {description: Acesso negado}
+  /api/v1/admin/users/{id}/character-sheets/{characterId}/defense:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+    get:
+      summary: Consultar Defesa e bônus da ficha
+      responses:
+        '200':
+          description: Defesa calculada com equipamentos e habilidades.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, equipment, abilities]
+                properties:
+                  total: {type: integer}
+                  equipment: {type: array, items: {$ref: '#/components/schemas/DefenseBonus'}}
+                  abilities: {type: array, items: {$ref: '#/components/schemas/DefenseBonus'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
   /api/v1/admin/users/{id}/character-sheets/{characterId}/inventory:
     parameters:
       - {in: path, name: id, required: true, schema: {type: string}}
@@ -252,6 +274,28 @@ paths:
       responses:
         "2XX": {description: Operação concluída}
         "403": {description: Acesso negado}
+  /api/v1/campaigns/{id}/character-sheets/{characterId}/defense:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: characterId, required: true, schema: {type: string}}
+    get:
+      summary: Consultar Defesa e bônus da ficha
+      responses:
+        '200':
+          description: Defesa calculada com equipamentos e habilidades.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, equipment, abilities]
+                properties:
+                  total: {type: integer}
+                  equipment: {type: array, items: {$ref: '#/components/schemas/DefenseBonus'}}
+                  abilities: {type: array, items: {$ref: '#/components/schemas/DefenseBonus'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
   /api/v1/campaigns/{id}/character-sheets/{characterId}/inventory:
     parameters:
       - {in: path, name: id, required: true, schema: {type: string}}
@@ -973,6 +1017,27 @@ paths:
         '409': {$ref: '#/components/responses/Error409'}
         '500': {$ref: '#/components/responses/Error500'}
 
+  /api/v1/character-sheets/{id}/defense:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      summary: Consultar Defesa e bônus da ficha
+      responses:
+        '200':
+          description: Defesa calculada com equipamentos e habilidades.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, equipment, abilities]
+                properties:
+                  total: {type: integer}
+                  equipment: {type: array, items: {$ref: '#/components/schemas/DefenseBonus'}}
+                  abilities: {type: array, items: {$ref: '#/components/schemas/DefenseBonus'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
   /api/v1/character-sheets/{id}/inventory:
     parameters:
       - {$ref: '#/components/parameters/Id'}
@@ -2008,6 +2073,31 @@ components:
     NoContent:
       description: Operação concluída sem corpo de resposta.
   schemas:
+    Resistances:
+      type: object
+      additionalProperties: false
+      properties:
+        damage: {type: integer, minimum: 0, maximum: 999}
+        ballistic: {type: integer, minimum: 0, maximum: 999}
+        slashing: {type: integer, minimum: 0, maximum: 999}
+        impact: {type: integer, minimum: 0, maximum: 999}
+        piercing: {type: integer, minimum: 0, maximum: 999}
+        fire: {type: integer, minimum: 0, maximum: 999}
+        cold: {type: integer, minimum: 0, maximum: 999}
+        electricity: {type: integer, minimum: 0, maximum: 999}
+        chemical: {type: integer, minimum: 0, maximum: 999}
+        mental: {type: integer, minimum: 0, maximum: 999}
+        blood: {type: integer, minimum: 0, maximum: 999}
+        death: {type: integer, minimum: 0, maximum: 999}
+        knowledge: {type: integer, minimum: 0, maximum: 999}
+        energy: {type: integer, minimum: 0, maximum: 999}
+        fear: {type: integer, minimum: 0, maximum: 999}
+    DefenseBonus:
+      type: object
+      required: [name, value]
+      properties:
+        name: {type: string}
+        value: {type: integer}
 
     ActiveCombat:
       type: object
@@ -2541,6 +2631,7 @@ components:
       type: object
       additionalProperties: false
       properties:
+        bonusMultiplied: {type: boolean, description: Indica que o bônus fixo participa da multiplicação.}
         suggested: {$ref: '#/components/schemas/CombatDefense'}
         type: {type: string}
         raw: {type: integer}
@@ -3324,6 +3415,9 @@ components:
         trailId: {type: [string, 'null'], format: uuid}
         classId: {type: string, description: 'UUID da classe. Para sobreviventes, use uma string vazia.'}
         originId: {type: [string, 'null'], format: uuid}
+        resistances: {$ref: "#/components/schemas/Resistances"}
+        defenseAbilities: {type: integer, minimum: -999, maximum: 999}
+        defenseConditions: {type: integer, minimum: -999, maximum: 999}
         creditLimit: {type: [string, 'null']}
         attributes: {$ref: '#/components/schemas/Attributes'}
         resources: {$ref: '#/components/schemas/Resources'}

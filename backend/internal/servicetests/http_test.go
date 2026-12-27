@@ -133,16 +133,34 @@ func TestHTTPCharacterAutosaveContract(t *testing.T) {
 	must(t, json.Unmarshal(w.Body.Bytes(), &updated))
 	draft := input(updated)
 	draft.SystemData.Resources.Health.Current = 0
+	draft.SystemData.Resistances = domain.Resistances{Fire: 10, Ballistic: 5, Mental: 2, Fear: 999}
 	request(t, h, "PATCH", path, map[string]any{"expectedRevision": updated.Revision, "systemData": draft.SystemData}, 200)
 	read, err := characters.NewCharacter(sc).Get(ctx, c.ID)
 	must(t, err)
 	if read.SystemData.Resources.Health.Current != 0 {
 		t.Fatal("HTTP autosave lost zero")
 	}
+	if read.SystemData.Resistances != draft.SystemData.Resistances {
+		t.Fatal("resistances not saved")
+	}
+	for _, body := range []string{`{"systemData":{"resistances":{"unknown":1}}}`, `{"systemData":{"resistances":{"fire":-1}}}`, `{"systemData":{"resistances":{"fire":1000}}}`, `{"systemData":{"resistances":{"fire":1.5}}}`} {
+		rawRequest(t, h, "PATCH", path, body, 400)
+	}
+	reset := input(read)
+	reset.SystemData.Resistances = domain.Resistances{}
+	request(t, h, "PATCH", path, map[string]any{"expectedRevision": read.Revision, "systemData": reset.SystemData}, 200)
+	restored, err := characters.NewCharacter(sc).Get(ctx, c.ID)
+	must(t, err)
+	if restored.SystemData.Resistances != (domain.Resistances{}) {
+		t.Fatal("zero resistances not persisted")
+	}
 	request(t, h, "PUT", path+"/skills", []domain.SkillUpdate{}, 200)
 	request(t, h, "PUT", path+"/skills", []map[string]any{{"id": "invalid"}}, 400)
 	foreign := api(t, dbscope.New(sc.DB, missingID))
 	request(t, foreign, "PATCH", path, map[string]any{"name": "Forbidden"}, 404)
+	request(t, h, "GET", path+"/defense", nil, 200)
+	request(t, foreign, "GET", path+"/defense", nil, 404)
+	request(t, h, "GET", "/api/v1/character-sheets/invalid/defense", nil, 400)
 	request(t, h, "DELETE", path, nil, 204)
 	request(t, h, "GET", path, nil, 404)
 }

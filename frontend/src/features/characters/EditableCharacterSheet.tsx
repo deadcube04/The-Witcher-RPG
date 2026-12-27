@@ -298,6 +298,7 @@ export function EditableCharacterSheet({
 						<div className="grid min-w-0 gap-4">
 							{identity}
 							<OrdemHeaderStats
+								characterId={sheetKey}
 								value={draft.systemData}
 								onChange={(systemData) => updateDraft({ ...draft, systemData })}
 							/>

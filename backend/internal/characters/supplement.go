@@ -187,7 +187,7 @@ func (r *Repository) ExistingSupplementContentAllowed(ctx context.Context, chara
 	checks := []struct{ query, category string }{
 		{"SELECT DISTINCT d.supplement_id FROM core.character_item ci JOIN core.item_definition d ON d.id=ci.item_id WHERE ci.character_id=? AND d.supplement_id IS NOT NULL", "items"},
 		{"SELECT DISTINCT d.supplement_id FROM core.character_attack ca JOIN core.item_definition d ON d.id=ca.source_item_id WHERE ca.character_id=? AND d.supplement_id IS NOT NULL", "items"},
-		{"SELECT DISTINCT m.supplement_id FROM core.character_item ci JOIN ordem.character_item_modification cm ON cm.inventory_entry_id=ci.id JOIN ordem.item_modification m ON m.id=cm.modification_id WHERE ci.character_id=?", "modifications"},
+		{"SELECT DISTINCT m.supplement_id FROM core.character_item ci JOIN ordem.character_item_modification cm ON cm.inventory_entry_id=ci.id JOIN ordem.item_modification m ON m.id=cm.modification_id WHERE ci.character_id=? AND m.supplement_id IS NOT NULL", "modifications"},
 		{"SELECT DISTINCT d.supplement_id FROM core.character_ability ca JOIN core.ability_definition d ON d.id=ca.ability_id JOIN ordem.ritual rt ON rt.ability_id=d.id WHERE ca.character_id=? AND d.supplement_id IS NOT NULL", "rituals"},
 		{"SELECT DISTINCT d.supplement_id FROM core.character_ability ca JOIN core.ability_definition d ON d.id=ca.ability_id WHERE ca.character_id=? AND d.supplement_id IS NOT NULL AND d.ability_type='TRAIL_ABILITY'", "trails"},
 		{"SELECT DISTINCT d.supplement_id FROM core.character_ability ca JOIN core.ability_definition d ON d.id=ca.ability_id WHERE ca.character_id=? AND d.supplement_id IS NOT NULL AND d.ability_type NOT IN ('TRAIL_ABILITY','RITUAL')", "powers"},

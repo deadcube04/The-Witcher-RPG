@@ -389,28 +389,6 @@ export function OrdemIdentity({
 								]}
 							/>
 						)}
-						<RpgSelect
-							label="Limite de crédito"
-							value={value.creditLimit ?? ""}
-							disabled={disabled}
-							options={[
-								{ value: "", label: "Não definido" },
-								{ value: "BAIXO", label: "Baixo" },
-								{ value: "MEDIO", label: "Médio" },
-								{ value: "ALTO", label: "Alto" },
-								{ value: "ILIMITADO", label: "Ilimitado" },
-							]}
-							onChange={(credit) => {
-								if (
-									credit === "" ||
-									credit === "BAIXO" ||
-									credit === "MEDIO" ||
-									credit === "ALTO" ||
-									credit === "ILIMITADO"
-								)
-									onChange({ ...value, creditLimit: credit || null });
-							}}
-						/>
 					</div>
 					{section === "all" && survivor && supplement?.survivor && (
 						<div className="grid gap-4 rounded-2xl border border-(--edge)/60 bg-(--panel) p-5 lg:grid-cols-2">

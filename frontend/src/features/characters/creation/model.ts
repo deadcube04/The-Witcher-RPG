@@ -1,3 +1,4 @@
+import { validInitialAttributes } from "@/features/characters/creation/attribute-budget";
 import { z } from "zod";
 import {
 	characterInputSchema,
@@ -154,6 +155,13 @@ export function pendingChoices(input: CharacterInput): Issue[] {
 		});
 	const d = input.systemData;
 	if (d.kind === "ordem-paranormal") {
+		if (!validInitialAttributes(d.attributes))
+			result.push({
+				phase: "attributes",
+				decision: "attributes",
+				label:
+					"Distribuir os pontos iniciais, com máximo de 3 por atributo e apenas um atributo em 0",
+			});
 		if (d.progressionMode === "survivor") {
 			if (!d.survivorClassId || !d.survivorStage)
 				result.push({

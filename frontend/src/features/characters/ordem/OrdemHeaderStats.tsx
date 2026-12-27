@@ -1,26 +1,17 @@
+import { OrdemResistances } from "@/features/characters/ordem/OrdemResistances";
+import { OrdemDefense } from "@/features/characters/ordem/OrdemDefense";
 import { agentStats } from "@/features/characters/ordem/fields";
 import { useQuery } from "@tanstack/react-query";
 import { RpgInlineSelect } from "@/components/primitives/RpgControls";
 import type { OrdemData } from "@/shared/contracts/character-sheet";
 import { queries } from "@/shared/api/queries";
 
-const creditOptions = [
-	{ value: "", label: "Não definido" },
-	{ value: "BAIXO", label: "Baixo" },
-	{ value: "MEDIO", label: "Médio" },
-	{ value: "ALTO", label: "Alto" },
-	{ value: "ILIMITADO", label: "Ilimitado" },
-] as const;
-type CreditLimit = NonNullable<OrdemData["creditLimit"]>;
-
-function isCreditLimit(value: string): value is CreditLimit {
-	return creditOptions.some((option) => option.value === value && value !== "");
-}
-
 export function OrdemHeaderStats({
+	characterId,
 	value,
 	onChange,
 }: {
+	characterId: string;
 	value: OrdemData;
 	onChange?: (value: OrdemData) => void;
 }) {
@@ -35,13 +26,14 @@ export function OrdemHeaderStats({
 	}));
 	const stats = [
 		...agentStats(value, options.data),
-		["Crédito", value.creditLimit ?? "Não definido"],
 		["Deslocamento", "9m / 6q"],
+		["Defesa", ""],
+		["Resistências", ""],
 	] as const;
 
 	return (
 		<section aria-label="Resumo da ficha" className="min-w-0">
-			<dl className="grid grid-cols-2 gap-2 @min-[38rem]:@max-[56rem]:grid-cols-[0.65fr_1fr_1fr_1fr_1.35fr] @max-[38rem]:[&>div:last-child]:col-span-2 @min-[70rem]:grid-cols-3">
+			<dl className="grid grid-cols-2 gap-2 @min-[38rem]:grid-cols-3">
 				{stats.map(([label, text]) => (
 					<div
 						key={label}
@@ -63,23 +55,14 @@ export function OrdemHeaderStats({
 									}}
 									options={nexOptions}
 								/>
-							) : label === "Crédito" && onChange ? (
-								<RpgInlineSelect
-									paper
-									label="Crédito"
-									value={value.creditLimit ?? ""}
-									onChange={(creditLimit) => {
-										if (creditLimit === "") {
-											onChange({ ...value, creditLimit: null });
-										} else if (isCreditLimit(creditLimit)) {
-											onChange({ ...value, creditLimit });
-										}
-									}}
-									options={creditOptions.map((option) => ({
-										value: option.value,
-										label: option.label,
-									}))}
+							) : label === "Defesa" ? (
+								<OrdemDefense
+									characterId={characterId}
+									value={value}
+									onChange={onChange}
 								/>
+							) : label === "Resistências" ? (
+								<OrdemResistances value={value} onChange={onChange} />
 							) : (
 								text
 							)}

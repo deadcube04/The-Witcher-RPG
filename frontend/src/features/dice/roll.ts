@@ -5,13 +5,29 @@ export const diceInputSchema = z.object({
 	quantity: z.number().int().min(1).max(100),
 	modifier: z.number().int().min(-999).max(999),
 });
-export type DiceInput = z.infer<typeof diceInputSchema>;
+type DiceGroup = z.infer<typeof diceInputSchema>;
+export type DiceInput = DiceGroup & { additional?: DiceGroup[] };
 export type RollResult = {
 	individual: number[];
 	total: number;
 	expression: string;
 };
 export function parseDiceExpression(expression: string): DiceInput | null {
+	const groups = expression.split(/\+(?=\s*\d+\s*d)/i);
+	if (groups.length > 1) {
+		if (groups.length > 100) return null;
+		const parsed: DiceGroup[] = [];
+		let count = 0;
+		for (const group of groups) {
+			const dice = parseDiceExpression(group);
+			if (!dice) return null;
+			count += dice.quantity;
+			if (count > 100) return null;
+			parsed.push(dice);
+		}
+		const [first, ...additional] = parsed;
+		return first ? { ...first, additional } : null;
+	}
 	const match = /^\s*(\d+)\s*d\s*(\d+)\s*([+-]\s*\d+)?\s*$/i.exec(expression);
 	if (!match) return null;
 	const candidate = {
@@ -26,6 +42,16 @@ export function rollDice(
 	input: DiceInput,
 	random: () => number = Math.random,
 ): RollResult {
+	if (input.additional?.length) {
+		const rolls = [diceInputSchema.parse(input), ...input.additional].map(
+			(group) => rollDice(group, random),
+		);
+		return {
+			individual: rolls.flatMap((roll) => roll.individual),
+			total: rolls.reduce((sum, roll) => sum + roll.total, 0),
+			expression: rolls.map((roll) => roll.expression).join(" + "),
+		};
+	}
 	const { sides, quantity, modifier } = diceInputSchema.parse(input);
 	const individual = Array.from({ length: quantity }, () => {
 		const sample = random();
@@ -45,9 +71,20 @@ export function rollDice(
 				: (modifier > 0 ? " + " : " − ") + Math.abs(modifier)),
 	};
 }
-export function rollOrdemTest(input: { diceCount: number; keep: "highest" | "lowest"; bonus: number }): RollResult {
-	const rolled = rollDice({ sides: 20, quantity: input.diceCount, modifier: 0 });
-	const selected = input.keep === "highest" ? Math.max(...rolled.individual) : Math.min(...rolled.individual);
+export function rollOrdemTest(input: {
+	diceCount: number;
+	keep: "highest" | "lowest";
+	bonus: number;
+}): RollResult {
+	const rolled = rollDice({
+		sides: 20,
+		quantity: input.diceCount,
+		modifier: 0,
+	});
+	const selected =
+		input.keep === "highest"
+			? Math.max(...rolled.individual)
+			: Math.min(...rolled.individual);
 	return {
 		individual: rolled.individual,
 		total: selected + input.bonus,
