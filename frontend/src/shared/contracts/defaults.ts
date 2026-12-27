@@ -1,4 +1,7 @@
-import type { CharacterInput, OrdemData } from "@/shared/contracts/character-sheet";
+import type {
+	CharacterInput,
+	OrdemData,
+} from "@/shared/contracts/character-sheet";
 export function createOrdemData(): OrdemData {
 	return {
 		kind: "ordem-paranormal",
@@ -24,9 +27,27 @@ export function createOrdemData(): OrdemData {
 			vigor: 1,
 		},
 		resources: {
-			health: { current: 0, maximum: 0, temporary: 0, baseMaximum: 0, maxAdjustment: 0 },
-			effort: { current: 0, maximum: 0, temporary: 0, baseMaximum: 0, maxAdjustment: 0 },
-			sanity: { current: 0, maximum: 0, temporary: 0, baseMaximum: 0, maxAdjustment: 0 },
+			health: {
+				current: 0,
+				maximum: 0,
+				temporary: 0,
+				baseMaximum: 0,
+				maxAdjustment: 0,
+			},
+			effort: {
+				current: 0,
+				maximum: 0,
+				temporary: 0,
+				baseMaximum: 0,
+				maxAdjustment: 0,
+			},
+			sanity: {
+				current: 0,
+				maximum: 0,
+				temporary: 0,
+				baseMaximum: 0,
+				maxAdjustment: 0,
+			},
 			determination: null,
 		},
 	};

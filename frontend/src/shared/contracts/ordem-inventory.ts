@@ -90,7 +90,10 @@ export const ordemInventoryDefinitionSchema = z.discriminatedUnion("kind", [
 		kind: z.literal("paranormal"),
 		...definitionFields,
 	}),
-	inventoryDefinitionBaseSchema.extend({ kind: z.literal("other"), ...definitionFields }),
+	inventoryDefinitionBaseSchema.extend({
+		kind: z.literal("other"),
+		...definitionFields,
+	}),
 ]);
 
 export const characterInventoryEntrySchema = z.strictObject({

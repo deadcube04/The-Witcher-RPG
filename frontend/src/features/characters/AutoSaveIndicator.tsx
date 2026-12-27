@@ -1,5 +1,9 @@
 import { motion, useReducedMotion } from "motion/react";
-import { PiCloudArrowUpThin, PiCloudCheckThin, PiWarningCircleThin } from "react-icons/pi";
+import {
+	PiCloudArrowUpThin,
+	PiCloudCheckThin,
+	PiWarningCircleThin,
+} from "react-icons/pi";
 import type { AutoSaveStatus } from "./useAutoSaveIndicator";
 
 const labels: Record<AutoSaveStatus, string> = {
@@ -11,7 +15,12 @@ const labels: Record<AutoSaveStatus, string> = {
 export function AutoSaveIndicator({ status }: { status: AutoSaveStatus }) {
 	const reduced = useReducedMotion();
 	const label = labels[status];
-	const Icon = status === "saved" ? PiCloudCheckThin : status === "error" ? PiWarningCircleThin : PiCloudArrowUpThin;
+	const Icon =
+		status === "saved"
+			? PiCloudCheckThin
+			: status === "error"
+				? PiWarningCircleThin
+				: PiCloudArrowUpThin;
 	return (
 		<div
 			role="status"
@@ -31,7 +40,13 @@ export function AutoSaveIndicator({ status }: { status: AutoSaveStatus }) {
 			>
 				<Icon aria-hidden="true" className="size-5" />
 			</motion.span>
-			<span>{status === "saved" ? "Salvo" : status === "error" ? "Erro ao salvar" : "Salvando"}</span>
+			<span>
+				{status === "saved"
+					? "Salvo"
+					: status === "error"
+						? "Erro ao salvar"
+						: "Salvando"}
+			</span>
 		</div>
 	);
 }

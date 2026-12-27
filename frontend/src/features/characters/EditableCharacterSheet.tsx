@@ -82,6 +82,7 @@ export function EditableCharacterSheet({
 	}, [character]);
 	const skillsRef = useRef(skills);
 	const versionRef = useRef(0);
+	const draftVersion = useRef(0);
 	const queueRef = useRef<Promise<void>>(Promise.resolve());
 	const initializedSkills = useRef(false);
 	useEffect(() => {
@@ -93,23 +94,41 @@ export function EditableCharacterSheet({
 	}, [skillsQuery.data]);
 	const saveDraft = useDebouncer(
 		() => {
-			const snapshot = draftRef.current;
 			const queued = generation.current;
-			const version = versionRef.current;
+			const version = draftVersion.current;
 			queueRef.current = queueRef.current.then(async () => {
 				try {
-					if (queued !== generation.current) return;
+					if (queued !== generation.current || version !== draftVersion.current)
+						return;
+					const snapshot = draftRef.current;
 					const saved = await characterApi.update(sheetKey, {
 						...snapshot,
 						expectedRevision: revision.current,
 					});
 					if (queued !== generation.current) return;
 					revision.current = saved.revision;
-					if (draftRef.current === snapshot) {
+					const latest = draftRef.current;
+					if (latest === snapshot) {
 						dirty.current = false;
 						draftRef.current = createDraft(saved);
 						setDraft(draftRef.current);
 						setConflict(false);
+					} else if (
+						latest.systemData.kind === "ordem-paranormal" &&
+						snapshot.systemData.kind === "ordem-paranormal" &&
+						saved.systemData.kind === "ordem-paranormal" &&
+						latest.systemData.resources === snapshot.systemData.resources
+					) {
+						// Carry the calculated totals into edits queued during this save.
+						draftRef.current = {
+							...latest,
+							systemData: {
+								...latest.systemData,
+								resources: saved.systemData.resources,
+								peLimit: saved.systemData.peLimit,
+							},
+						};
+						setDraft(draftRef.current);
 					}
 
 					queryClient.setQueryData(keys.character(sheetKey), saved);
@@ -163,12 +182,20 @@ export function EditableCharacterSheet({
 		{ wait: 700 },
 	);
 	const updateDraft = (next: CharacterInput) => {
+		const previous = draftRef.current.systemData;
+		const data = next.systemData;
+		const progressionChanged =
+			previous.kind === "ordem-paranormal" &&
+			data.kind === "ordem-paranormal" &&
+			(previous.level !== data.level || previous.nex !== data.nex);
 		dirty.current = true;
 		setDraft(next);
 		draftRef.current = next;
 		versionRef.current += 1;
+		draftVersion.current = versionRef.current;
 		setStatus("pending");
 		saveDraft.maybeExecute();
+		if (progressionChanged) saveDraft.flush();
 	};
 	const updateSkills = (next: CharacterSkill[]) => {
 		setSkills(next);

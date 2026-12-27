@@ -1,22 +1,27 @@
 # Migrações e preservação dos dados
 
-O dump de referência é `dumps/rpg-manager-backup-shema.sql`. Antes das alterações desta implementação foi criado um backup customizado em `local/backups/rpg-manager-before-backend.dump`, com inventário validado por `pg_restore -l`; `local/` está ignorado pelo Git. O backup contém dados, ao contrário do arquivo de schema de referência. Guarde uma cópia externa antes de operações destrutivas.
+O Nexus usa Goose com SQL versionado em [backend/migrations](../../backend/migrations/). O [comando do projeto](../../backend/cmd/migrate/main.go) incorpora os arquivos SQL e carrega `backend/.env` quando executado nessa pasta. Uma `DATABASE_URL` já definida no ambiente tem precedência.
 
-As migrações são SQL versionado em `backend/migrations`:
+## Atualizar um ambiente existente
 
-1. `202609250001_backend_foundation.sql`: campanhas, vínculo opcional da ficha, ajustes de recurso, atributo de perícia, metadados de entradas, proprietário de homebrew, níveis de ritual e definições de ataque; inclui The Witcher em preview e ajuste de username.
-2. `202609250002_official_attacks.sql`: deriva definições de ataque das armas oficiais existentes no banco (36 na inspeção inicial).
-3. `202609250003_local_import.sql`: mapa de importação idempotente por usuário, tipo e ID local.
-4. `202609250004_public_user_tables.sql`: move `core.users`, `core.user_preferences` e `core.local_import_map` para o schema `public`. As chaves estrangeiras existentes acompanham as tabelas no PostgreSQL. O backend atual consulta `public.users`, `public.user_preferences` e `public.local_import_map`, portanto precisa das quatro migrações aplicadas.
-
-As migrations `202609300001_sah_structure.sql` e `202609300002_sah_data.sql` integram o suplemento **Sobrevivendo ao Horror** ao banco de Ordem Paranormal. Consulte [modelo e conteúdo](sobrevivendo-ao-horror-modelo.md) e [aplicação, conferência e rollback](sobrevivendo-ao-horror-operacao.md).
-
-Não rode migrações na inicialização da API. Após carregar `DATABASE_URL` no PowerShell:
+1. Confirme o destino e os pré-requisitos da [configuração local](local-setup.md). O projeto depende de dados anteriores do Nexus. Um dump só de schema não contém os catálogos e contas necessários.
+2. Na raiz, verifique pendências em modo de leitura.
 
 ```powershell
-cd C:\rpg-project\backend
-go run github.com/pressly/goose/v3/cmd/goose@v3.28.0 -dir migrations postgres $env:DATABASE_URL status
-go run github.com/pressly/goose/v3/cmd/goose@v3.28.0 -dir migrations postgres $env:DATABASE_URL up
+Push-Location backend
+try { go run ./cmd/migrate check } finally { Pop-Location }
 ```
 
-Para criar outro backup antes de uma futura migração, use `pg_dump --format=custom --file=<destino.dump> --dbname=<URL local>` e valide com `pg_restore -l <destino.dump>`. Evite colocar URLs com senha em histórico de shell ou documentação. O procedimento de restauração deve usar um banco de destino separado e ser planejado conforme o estado que se deseja recuperar. As tabelas oficiais e as 67 ameaças preexistentes não foram substituídas por seed.
+3. Se o comando indicar migrações pendentes, revise o histórico e os arquivos que serão aplicados. Uma falha de conexão ou configuração também encerra o comando com erro. Corrija a causa antes de prosseguir.
+4. Faça um backup atualizado com `pg_dump` em formato customizado, valide o inventário com `pg_restore -l` e ensaie a restauração em outro banco. Guarde o dump fora do Git. Não presuma que um backup citado em documentação histórica existe na máquina atual.
+5. Execute `just migrate` na raiz. Isso aplica **todas** as migrações pendentes. Repita a verificação do passo 2 antes de iniciar `just up`.
+
+## Evoluir o schema
+
+Crie um novo arquivo com versão numérica única, posterior às existentes, seguindo o padrão `AAAAMMDDNNNN_descricao.sql`. Preserve o histórico já aplicado. Revise as seções `-- +goose Up` e `-- +goose Down`, os dados preexistentes, as referências e os limites de reversão. Valide a atualização numa cópia representativa e rode os [testes de integração](../../backend/TESTING.md).
+
+Consulte a pasta de migrações para a ordem completa. Para investigar uma mudança específica, veja também a [carga inicial do suplemento](sobrevivendo-ao-horror-operacao.md), a [criação de fichas](../character-creation.md) e os [convites](../campaign-invites.md).
+
+## Recuperação
+
+O comando do projeto aceita `check` e `up`. Uma reversão pelo Goose atua sobre a última versão aplicada. Confira o histórico real antes de planejar qualquer reversão. Se houver dados posteriores, preserve-os e avalie uma migração corretiva. Para restaurar um backup, siga o [procedimento de recuperação](local-setup.md), incluindo a reconciliação das contas do Keycloak.

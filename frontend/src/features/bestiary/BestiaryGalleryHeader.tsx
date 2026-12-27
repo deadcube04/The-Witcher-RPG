@@ -12,9 +12,7 @@ export function BestiaryGalleryHeader({
 	return (
 		<header className="mb-5 grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(14rem,0.6fr)] md:items-end">
 			<div>
-				<p className="sr-only">
-					Ordem Paranormal / Bestiário
-				</p>
+				<p className="sr-only">Ordem Paranormal / Bestiário</p>
 				<h1 className="font-serif text-4xl font-semibold tracking-tight md:text-5xl">
 					{visual ? `Ameaças de ${visual.name}` : "Bestiário"}
 				</h1>

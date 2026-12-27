@@ -1,6 +1,11 @@
 import { useForm } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
-import { MutationFeedback } from "@/components/feedback/RemoteState";
+import {
+	MutationFeedback,
+	RpgErrorState,
+	RpgSkeleton,
+} from "@/components/feedback/RemoteState";
+import type { CharacterOptions } from "@/shared/contracts/character-options";
 import { RpgForm } from "@/components/forms/RpgForm";
 import {
 	RpgButton,
@@ -14,21 +19,54 @@ import {
 	ordemAttackInputSchema,
 } from "@/shared/contracts/ordem-attack";
 import { fieldError } from "@/shared/lib/form-error";
+import { WeaponFormErrors } from "@/features/characters/ordem/content/WeaponFormErrors";
 
-export function AttackForm({
-	initial,
-	pending,
-	error,
-	onSave,
-	submitLabel = "Salvar homebrew",
-}: {
+type AttackFormProps = {
+	describeTest: (id: string) => string | null;
 	initial: OrdemAttackInput;
 	pending: boolean;
 	error: Error | null;
 	onSave: (input: OrdemAttackInput) => Promise<void>;
 	submitLabel?: string;
-}) {
+};
+
+export function AttackForm(props: AttackFormProps) {
 	const options = useQuery(queries.characterOptions);
+	if (options.isPending) return <RpgSkeleton />;
+	if (options.isError)
+		return (
+			<RpgErrorState
+				error={options.error}
+				retry={() => void options.refetch()}
+			/>
+		);
+	const skills = options.data.skills;
+	const skill =
+		skills.find((entry) => entry.id === props.initial.skillId) ??
+		skills.find((entry) => entry.name === props.initial.skillName) ??
+		skills.find((entry) => entry.slug === "luta");
+	return (
+		<AttackFields
+			{...props}
+			skills={skills}
+			initial={{
+				...props.initial,
+				skillId: skill?.id ?? null,
+				skillName: skill?.name ?? "",
+			}}
+		/>
+	);
+}
+
+function AttackFields({
+	describeTest,
+	initial,
+	pending,
+	error,
+	onSave,
+	skills,
+	submitLabel = "Salvar homebrew",
+}: AttackFormProps & { skills: CharacterOptions["skills"] }) {
 	const form = useForm({
 		defaultValues: initial,
 		validators: { onSubmit: ordemAttackInputSchema },
@@ -50,30 +88,36 @@ export function AttackForm({
 				</form.Field>
 				<form.Field name="skillId">
 					{(field) => (
-						<RpgSelect
-							label="Perícia"
-							value={field.state.value ?? ""}
-							onChange={(skillId) => { const skill = options.data?.skills.find((entry) => entry.id === skillId); field.handleChange(skillId || null); form.setFieldValue("skillName", skill?.name ?? ""); }}
-							options={[{ value: "", label: "Selecione uma perícia" }, ...(options.data?.skills ?? []).map((entry) => ({ value: entry.id, label: entry.name }))]}
-							disabled={pending || options.isPending || !!options.error}
-						/>
-					)}
-				</form.Field>
-				<form.Field name="testExpression">
-					{(field) => (
-						<RpgInput
-							label="Teste"
-							value={field.state.value}
-							onChange={field.handleChange}
-							disabled={pending}
-							hint="Formato: XdY, com bônus opcional."
-						/>
+						<div className="space-y-1">
+							<RpgSelect
+								label="Teste (perícia)"
+								value={field.state.value ?? ""}
+								onChange={(skillId) => {
+									const skill = skills.find((entry) => entry.id === skillId);
+									if (!skill) return;
+									field.handleChange(skill.id);
+									form.setFieldValue("skillName", skill.name);
+								}}
+								options={skills.map((entry) => ({
+									value: entry.id,
+									label: entry.name,
+								}))}
+								disabled={pending}
+							/>
+							<p
+								aria-live="polite"
+								className="font-mono text-sm text-(--accent)"
+							>
+								{describeTest(field.state.value ?? "")}
+							</p>
+						</div>
 					)}
 				</form.Field>
 				<form.Field name="damageExpression">
 					{(field) => (
 						<RpgInput
 							label="Dano"
+							error={fieldError(field.state.meta.errors)}
 							value={field.state.value}
 							onChange={field.handleChange}
 							disabled={pending}
@@ -149,9 +193,7 @@ export function AttackForm({
 				)}
 			</form.Field>
 			<form.Subscribe selector={(state) => state.errors}>
-				{(errors) =>
-					errors.length > 0 ? <p role="alert">{fieldError(errors)}</p> : null
-				}
+				{(errors) => <WeaponFormErrors errors={errors} />}
 			</form.Subscribe>
 			<MutationFeedback error={error} success={false} />
 			<RpgButton submit loading={pending}>

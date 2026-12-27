@@ -65,9 +65,10 @@ export function AppShell() {
 		pathname.startsWith("/bestiary") && bestiaryElement
 			? resolveTheme(elementVisuals[bestiaryElement].themeId, colorMode)
 			: preferredTheme;
-	const activeSystem = systems.data?.find(
-		(system) => system.id === preferences.data?.activeSystemId,
-	) ?? systems.data?.find((system) => system.slug === "ordem-paranormal");
+	const activeSystem =
+		systems.data?.find(
+			(system) => system.id === preferences.data?.activeSystemId,
+		) ?? systems.data?.find((system) => system.slug === "ordem-paranormal");
 	const [section, page] = pageContext.find(([pattern]) =>
 		pattern.test(pathname),
 	)?.[1] ?? ["NEXUS", "Página"];

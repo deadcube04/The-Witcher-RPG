@@ -1,4 +1,4 @@
-import {resistancesSchema} from "@/shared/contracts/resistances";
+import { resistancesSchema } from "@/shared/contracts/resistances";
 import { imageUrlSchema } from "@/shared/contracts/media";
 import { z } from "zod";
 import {
@@ -37,8 +37,8 @@ export const ordemDataSchema = z.strictObject({
 	classId: idSchema.or(z.literal("")).nullable(),
 	originId: idSchema.nullable(),
 	peLimit: z.number().int().min(0),
-	resistances:resistancesSchema.optional(),
- defenseAbilities: z.number().int().min(-999).max(999),
+	resistances: resistancesSchema.optional(),
+	defenseAbilities: z.number().int().min(-999).max(999),
 	defenseConditions: z.number().int().min(-999).max(999),
 	creditLimit: z.enum(["BAIXO", "MEDIO", "ALTO", "ILIMITADO"]).nullable(),
 	attributes: z.strictObject({

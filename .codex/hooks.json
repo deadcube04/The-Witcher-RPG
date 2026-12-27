@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh -NoProfile -NonInteractive -Command \"& (Join-Path (git rev-parse --show-toplevel) 'scripts/format-turn.ps1')\"",
+            "timeout": 20,
+            "statusMessage": "Registrando arquivos do frontend e backend"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh -NoProfile -NonInteractive -Command \"& (Join-Path (git rev-parse --show-toplevel) 'scripts/format-turn.ps1')\"",
+            "timeout": 60,
+            "statusMessage": "Formatando alterações com Biome, goimports e gofmt"
+          }
+        ]
+      }
+    ]
+  }
+}

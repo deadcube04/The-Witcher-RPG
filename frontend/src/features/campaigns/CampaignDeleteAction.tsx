@@ -9,10 +9,7 @@ export function CampaignDeleteAction({ campaign }: { campaign: Campaign }) {
 	const navigate = useNavigate();
 	const mutation = useDomainMutation(
 		campaignApi.remove,
-		[
-		keys.campaigns,
-		keys.characters,
-	],
+		[keys.campaigns, keys.characters],
 		NotificationAction.CampaignDelete,
 	);
 	return (

@@ -22,9 +22,10 @@ export function EncyclopediaEntry({
 	const region = useRef<HTMLDivElement>(null);
 	const row = useRef<HTMLElement>(null);
 	const attributes = encyclopediaAttributes(entry);
-	const preview = entry.attributes.category === "elements"
-		? entry.attributes.guidePhrase
-		: entry.summary;
+	const preview =
+		entry.attributes.category === "elements"
+			? entry.attributes.guidePhrase
+			: entry.summary;
 	const reducedMotion = useReducedMotion();
 	const transition = {
 		duration: reducedMotion ? 0 : 0.32,
@@ -94,7 +95,9 @@ export function EncyclopediaEntry({
 						</span>
 					)}
 					{preview && (entry.category !== "elements" || !expanded) && (
-						<span className={`max-w-[75ch] break-words text-sm leading-6 font-normal text-(--muted) [overflow-wrap:anywhere] ${entry.category === "elements" ? "whitespace-pre-wrap" : "line-clamp-2"}`}>
+						<span
+							className={`max-w-[75ch] break-words text-sm leading-6 font-normal text-(--muted) [overflow-wrap:anywhere] ${entry.category === "elements" ? "whitespace-pre-wrap" : "line-clamp-2"}`}
+						>
 							{preview}
 						</span>
 					)}

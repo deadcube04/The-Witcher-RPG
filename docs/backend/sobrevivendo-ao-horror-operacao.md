@@ -4,16 +4,7 @@ As migrations [`202609300001_sah_structure.sql`](../../backend/migrations/202609
 
 ## Aplicar
 
-Configure `DATABASE_URL` para o banco de destino antes de iniciar. Confirme o nome do banco na mesma sessão do PowerShell; isso evita executar o comando contra o `.env` local por engano.
-
-```powershell
-cd C:\rpg-project\backend
-psql -X -qAt -d $env:DATABASE_URL -c 'SELECT current_database()'
-go run github.com/pressly/goose/v3/cmd/goose@v3.28.0 -dir migrations postgres $env:DATABASE_URL status
-go run ./cmd/migrate up
-```
-
-O comando `./cmd/migrate` carrega `.env` para variáveis ainda ausentes. Por isso, confira que `DATABASE_URL` já aponta para o destino pretendido. Cada migration SQL roda em transação: falha de chave estrangeira, colisão ou conferência final impede uma carga parcial.
+Siga o [procedimento de migrações](migrations.md). O comando `just migrate` aplica também as versões posteriores à carga do suplemento. As contagens abaixo descrevem a carga inicial e podem mudar após revisões do catálogo.
 
 ## Conferir a carga
 
@@ -59,14 +50,7 @@ A migration confere ainda contagens dos outros domínios, as 45 versões de ritu
 
 ## Reverter
 
-Confirme novamente o destino. Execute `down` duas vezes, primeiro para retirar os dados e depois para retirar a estrutura:
-
-```powershell
-cd C:\rpg-project\backend
-psql -X -qAt -d $env:DATABASE_URL -c 'SELECT current_database()'
-go run github.com/pressly/goose/v3/cmd/goose@v3.28.0 -dir migrations postgres $env:DATABASE_URL down
-go run github.com/pressly/goose/v3/cmd/goose@v3.28.0 -dir migrations postgres $env:DATABASE_URL down
-```
+O ensaio abaixo terminou na versão `202609300002`. Em um banco atualizado, executar `down` duas vezes desfaria migrações posteriores. Consulte o histórico real e as dependências antes de preparar a [recuperação](migrations.md). Para reproduzir o ensaio, use uma cópia isolada no estado da carga inicial.
 
 O `Down` dos dados remove somente registros vinculados ao suplemento. Se uma ficha, ataque, campanha ou outro dado posterior estiver usando conteúdo da carga, ele lança `SAH rollback blocked: supplemental content is referenced` e a transação mantém os dados e a versão da migration. Resolva essas referências conscientemente antes de tentar a reversão. Os quatro poderes do livro básico classificados pelo suplemento não são apagados.
 

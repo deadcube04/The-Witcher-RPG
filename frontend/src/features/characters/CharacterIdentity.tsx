@@ -16,9 +16,11 @@ export function CharacterIdentity({
 	return (
 		<section
 			aria-label="Identidade do personagem"
-			className={paper
-				? "grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-3 sm:gap-4"
-				: "grid min-w-0 gap-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center"}
+			className={
+				paper
+					? "grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-3 sm:gap-4"
+					: "grid min-w-0 gap-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center"
+			}
 		>
 			<PhotoField
 				compact
@@ -31,11 +33,13 @@ export function CharacterIdentity({
 					<RpgInput
 						appearance={paper ? "paper-title" : undefined}
 						label="Nome do personagem"
-						labelAccessory={campaignReference && (
-							<span className="truncate font-mono text-[11px] uppercase tracking-[0.12em] text-(--accent)">
-								{campaignReference}
-							</span>
-						)}
+						labelAccessory={
+							campaignReference && (
+								<span className="truncate font-mono text-[11px] uppercase tracking-[0.12em] text-(--accent)">
+									{campaignReference}
+								</span>
+							)
+						}
 						value={character.name}
 						onChange={(name) => onChange({ ...character, name })}
 					/>

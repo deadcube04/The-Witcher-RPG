@@ -6,9 +6,11 @@ import { RpgStatChip } from "@/components/data-display/RpgStatChip";
 import { RpgButton, RpgInput } from "@/components/primitives/RpgControls";
 import type { CharacterAttack } from "@/shared/contracts/ordem-attack";
 import { parseDiceExpression } from "@/features/dice/roll";
+import { formatSkillTest } from "@/features/characters/skill-test";
 
 export function AttackCard({
 	attack,
+	trainingBonus,
 	expanded,
 	pending,
 	onToggle,
@@ -19,6 +21,7 @@ export function AttackCard({
 	onRemove,
 }: {
 	attack: CharacterAttack;
+	trainingBonus?: number;
 	expanded: boolean;
 	pending: boolean;
 	onToggle: () => void;
@@ -39,13 +42,13 @@ export function AttackCard({
 			title={definition.name}
 			subtitle={`${attack.sourceInventory?.name ?? "Ataque independente"} · ${definition.source.kind === "official" ? "Oficial" : "Homebrew"}`}
 			summary={
-				<div className="grid grid-cols-3 gap-2">
+				<div className="grid grid-cols-2 gap-2 [&>:first-child]:col-span-2">
 					<RpgStatChip
-						label="Ataque"
+						label={definition.skillName || "Ataque"}
 						value={
 							attack.test
-								? `${attack.test.diceCount}d20 · ${attack.test.keep === "highest" ? "maior" : "menor"} ${attack.test.bonus >= 0 ? "+" : ""}${attack.test.bonus}`
-								: (definition.testExpression ?? "Não cadastrado")
+								? formatSkillTest(attack.test, trainingBonus)
+								: definition.testExpression || "Não cadastrado"
 						}
 						onActivate={
 							attack.test

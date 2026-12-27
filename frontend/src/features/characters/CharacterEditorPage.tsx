@@ -53,7 +53,9 @@ export function CharacterEditorPage() {
 			});
 		},
 		[keys.characters, keys.campaigns],
-		characterId ? NotificationAction.CharacterSave : NotificationAction.CharacterCreate,
+		characterId
+			? NotificationAction.CharacterSave
+			: NotificationAction.CharacterCreate,
 	);
 	if (
 		systems.isPending ||

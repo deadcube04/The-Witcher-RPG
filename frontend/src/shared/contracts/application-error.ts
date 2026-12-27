@@ -35,17 +35,20 @@ export const errorOccurrenceSchema = z.object({
 	responseBody: errorBodySchema.nullable(),
 	expiresAt: z.iso.datetime({ offset: true }).nullable(),
 });
-export const errorPageSchema = <T extends z.ZodType>(item: T) => z.object({
-	items: z.array(item),
-	page: z.number().int(),
-	pageSize: z.number().int(),
-	totalItems: z.number().int(),
-});
+export const errorPageSchema = <T extends z.ZodType>(item: T) =>
+	z.object({
+		items: z.array(item),
+		page: z.number().int(),
+		pageSize: z.number().int(),
+		totalItems: z.number().int(),
+	});
 export const retentionRuleSchema = z.object({
 	category: z.enum(["http_4xx", "http_500", "http_other_5xx"]),
 	days: z.number().int().nullable(),
 });
-export const retentionRulesSchema = z.object({ rules: z.array(retentionRuleSchema) });
+export const retentionRulesSchema = z.object({
+	rules: z.array(retentionRuleSchema),
+});
 export type ErrorGroup = z.infer<typeof errorGroupSchema>;
 export type ErrorOccurrence = z.infer<typeof errorOccurrenceSchema>;
 export type ErrorFilter = {

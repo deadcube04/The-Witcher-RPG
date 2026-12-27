@@ -96,7 +96,12 @@ export function OrdemIdentity({
 		(!campaign || campaign.settings.supplement?.categories.includes("survivor"))
 			? [{ value: "survivor", label: "Sobrevivente" }]
 			: []),
-	].filter((mode) => !requiredProgression || mode.value === requiredProgression || mode.value === "survivor");
+	].filter(
+		(mode) =>
+			!requiredProgression ||
+			mode.value === requiredProgression ||
+			mode.value === "survivor",
+	);
 	const classes = (options.data?.classes ?? []).filter(
 		(entry) =>
 			!campaign ||
@@ -183,9 +188,19 @@ export function OrdemIdentity({
 								Sobrevivendo ao Horror
 							</p>
 							<p className="mt-1 text-sm text-(--muted)">
-								{campaign ? "As regras escolhidas pela campanha são obrigatórias para esta ficha." : "A progressão e as opções abaixo seguem as regras liberadas para esta ficha."}
+								{campaign
+									? "As regras escolhidas pela campanha são obrigatórias para esta ficha."
+									: "A progressão e as opções abaixo seguem as regras liberadas para esta ficha."}
 							</p>
-							{campaign && <ul className="mt-3 space-y-1 text-sm">{selectableSupplementRules(supplement.rules).filter((rule) => selectedRuleIds.includes(rule.id)).map((rule) => <li key={rule.id}>{rule.name} · obrigatória</li>)}</ul>}
+							{campaign && (
+								<ul className="mt-3 space-y-1 text-sm">
+									{selectableSupplementRules(supplement.rules)
+										.filter((rule) => selectedRuleIds.includes(rule.id))
+										.map((rule) => (
+											<li key={rule.id}>{rule.name} · obrigatória</li>
+										))}
+								</ul>
+							)}
 						</div>
 					)}
 				</>
@@ -439,7 +454,8 @@ export function OrdemIdentity({
 											...value,
 											progressionMode: requiredProgression ?? "nex",
 											level: requiredProgression === "level-nex" ? 1 : null,
-											patent: requiredProgression === "patent" ? "recruta" : null,
+											patent:
+												requiredProgression === "patent" ? "recruta" : null,
 											nex: 5,
 											classId: null,
 											survivorClassId: null,

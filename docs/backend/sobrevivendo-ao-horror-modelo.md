@@ -1,6 +1,6 @@
 # Sobrevivendo ao Horror: modelo e carga
 
-O suplemento **Sobrevivendo ao Horror** foi integrado ao sistema existente `ordem-paranormal` por duas migrations SQL. A entrega adiciona dados ao PostgreSQL; não muda a API, não automatiza as novas mecânicas e não ativa regras opcionais por campanha.
+Este documento descreve a carga inicial de **Sobrevivendo ao Horror** no sistema `ordem-paranormal`. As duas primeiras migrações do suplemento tratam da estrutura e dos dados. Para as regras implementadas depois dessa etapa, consulte as [migrações seguintes](../../backend/migrations/), o [serviço de suplementos](../../backend/internal/supplements/) e a [criação de ficha](../character-creation.md).
 
 ## Arquivos e fontes
 

@@ -26,7 +26,12 @@ export function PhotoField({
 		latestChange.current = onChange;
 	}, [onChange]);
 	const mutation = useMutation({
-		meta: { notificationAction: purpose === "profile" ? NotificationAction.ProfilePhotoUpload : NotificationAction.CharacterPhotoUpload },
+		meta: {
+			notificationAction:
+				purpose === "profile"
+					? NotificationAction.ProfilePhotoUpload
+					: NotificationAction.CharacterPhotoUpload,
+		},
 		mutationFn: (blob: Blob) => uploadImage(blob, purpose),
 	});
 	return (

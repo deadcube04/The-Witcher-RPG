@@ -42,7 +42,11 @@ export function EncyclopediaResults({
 				className="mb-5 flex flex-wrap items-center gap-3 font-serif text-2xl outline-none focus-visible:outline-2 focus-visible:outline-(--accent)"
 			>
 				{categoryLabels[filters.category]}
-				{list.data && <span className="rounded-full bg-(--surface-raised) px-3 py-1 font-sans text-xs font-medium tabular-nums text-(--muted)">{list.data.items.length} nesta página</span>}
+				{list.data && (
+					<span className="rounded-full bg-(--surface-raised) px-3 py-1 font-sans text-xs font-medium tabular-nums text-(--muted)">
+						{list.data.items.length} nesta página
+					</span>
+				)}
 			</h2>
 			<div aria-live="polite" className="sr-only">
 				{list.isPending
@@ -57,7 +61,10 @@ export function EncyclopediaResults({
 					className="grid gap-4 @min-[35rem]:grid-cols-2 @min-[55rem]:grid-cols-3 @min-[76rem]:grid-cols-4"
 				>
 					{[1, 2, 3, 4, 5, 6].map((item) => (
-						<div key={item} className="min-h-64 space-y-5 rounded-2xl border border-(--edge) bg-(--surface) p-6">
+						<div
+							key={item}
+							className="min-h-64 space-y-5 rounded-2xl border border-(--edge) bg-(--surface) p-6"
+						>
 							<div className="h-6 w-1/3 rounded bg-(--surface-raised)" />
 							<div className="h-4 w-3/4 rounded bg-(--surface-raised)" />
 							<div className="h-4 w-1/2 rounded bg-(--surface-raised)" />

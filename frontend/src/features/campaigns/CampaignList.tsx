@@ -32,7 +32,13 @@ export function CampaignList({
 	);
 	const featuredSystem = systems.find((item) => item.id === featured.systemId);
 	return (
-		<div className={remaining.length ? "grid items-start gap-5 @min-[48rem]:grid-cols-2" : ""}>
+		<div
+			className={
+				remaining.length
+					? "grid items-start gap-5 @min-[48rem]:grid-cols-2"
+					: ""
+			}
+		>
 			<MediaFrame
 				src={featured.coverImageUrl || systemArt(featuredSystem?.slug)}
 				alt="Ilustração do sistema da campanha"

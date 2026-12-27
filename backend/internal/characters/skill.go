@@ -1,8 +1,8 @@
 package characters
 
 import (
-	"RPG-manager/backend/internal/domain"
 	"RPG-manager/backend/internal/dbscope"
+	"RPG-manager/backend/internal/domain"
 	"context"
 )
 

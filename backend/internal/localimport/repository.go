@@ -9,9 +9,10 @@ import (
 	"RPG-manager/backend/internal/campaigns"
 	"RPG-manager/backend/internal/characters"
 	"RPG-manager/backend/internal/content"
-	"RPG-manager/backend/internal/domain"
 	"RPG-manager/backend/internal/dbscope"
+	"RPG-manager/backend/internal/domain"
 	"RPG-manager/backend/internal/systems"
+
 	"gorm.io/gorm"
 )
 

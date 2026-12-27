@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type AttackEntry struct {
@@ -175,19 +176,48 @@ func (s *Repository) AddAttack(ctx context.Context, characterID, definitionID st
 	return s.AttackEntry(ctx, characterID, id)
 }
 func (s *Repository) AddAttackFromInventory(ctx context.Context, characterID, inventoryID string) (AttackEntry, error) {
-	entry, err := s.InventoryEntry(ctx, characterID, inventoryID)
+	var entry AttackEntry
+	err := s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		repo := NewRepository(tx, s.UserID)
+		character, err := repo.Character(ctx, characterID)
+		if err != nil {
+			return err
+		}
+		var itemID string
+		err = tx.Table("core.character_item AS ci").Select("ci.item_id").
+			Joins("JOIN core.item_definition AS i ON i.id = ci.item_id").
+			Joins("JOIN ordem.weapon AS w ON w.item_id = i.id").
+			Where("ci.id = ? AND ci.character_id = ?", inventoryID, characterID).
+			Where("i.rpg_system_id = ? AND (i.owner_user_id IS NULL OR i.owner_user_id = ?)", character.SystemID, s.UserID).
+			Clauses(clause.Locking{Strength: "UPDATE", Table: clause.Table{Name: "ci"}}).
+			Take(&itemID).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return apperr.ErrNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("lock inventory weapon: %w", err)
+		}
+		if err := repo.SupplementDefinitionAllowed(ctx, character, "core.item_definition", itemID, "items"); err != nil {
+			return err
+		}
+		if err := ensureWeaponAttack(ctx, tx, characterID, inventoryID, itemID); err != nil {
+			return err
+		}
+		err = tx.Table("core.character_attack").
+			Select("id, character_id, definition_id, source_inventory_entry_id, notes, created_at, updated_at").
+			Where("character_id = ? AND source_inventory_entry_id = ? AND source_item_id = ?", characterID, inventoryID, itemID).
+			Take(&entry).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return apperr.ErrConflict
+		}
+		return err
+	})
 	if err != nil {
-		return AttackEntry{}, err
+		return AttackEntry{}, fmt.Errorf("add attack from inventory: %w", err)
 	}
-	var defID string
-	err = s.DB.WithContext(ctx).Table("ordem.attack_definition").Select("id").Where("source_item_id=?", entry.DefinitionID).Scan(&defID).Error
-	if err != nil {
-		return AttackEntry{}, err
-	}
-	if defID == "" {
-		return AttackEntry{}, apperr.ErrNotFound
-	}
-	return s.AddAttack(ctx, characterID, defID, &inventoryID)
+	entry.CreatedAt = utcTime(entry.CreatedAt)
+	entry.UpdatedAt = utcTime(entry.UpdatedAt)
+	return entry, nil
 }
 func (s *Repository) UpdateAttackEntry(ctx context.Context, characterID, entryID string, fields map[string]any) (AttackEntry, error) {
 	c, err := s.Character(ctx, characterID)

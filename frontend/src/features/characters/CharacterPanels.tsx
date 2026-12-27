@@ -34,9 +34,19 @@ export function CharacterPanels({
 	return (
 		<section
 			aria-label="Conteúdo da ficha"
-			className={ordem ? "min-w-0 border border-(--ink)" : "min-w-0 rounded-[2rem] bg-(--edge)/30 p-1"}
+			className={
+				ordem
+					? "min-w-0 border border-(--ink)"
+					: "min-w-0 rounded-[2rem] bg-(--edge)/30 p-1"
+			}
 		>
-			<div className={ordem ? "min-w-0" : "min-w-0 rounded-[calc(2rem-0.25rem)] bg-(--surface)"}>
+			<div
+				className={
+					ordem
+						? "min-w-0"
+						: "min-w-0 rounded-[calc(2rem-0.25rem)] bg-(--surface)"
+				}
+			>
 				<RpgSheetTabs
 					paper={ordem}
 					items={[
@@ -75,15 +85,32 @@ export function CharacterPanels({
 								<RpgSheetTabs
 									secondary
 									items={[
-										{ key: "powers", label: "Poderes", children: character.systemData.kind === "ordem-paranormal" ? <PowersPanel characterId={characterId} progression={character.systemData} /> : <UnavailablePanel name="Poderes" /> },
+										{
+											key: "powers",
+											label: "Poderes",
+											children:
+												character.systemData.kind === "ordem-paranormal" ? (
+													<PowersPanel
+														characterId={characterId}
+														progression={character.systemData}
+													/>
+												) : (
+													<UnavailablePanel name="Poderes" />
+												),
+										},
 										{
 											key: "attacks",
 											label: "Ataques",
-											children: ordem ? (
-												<AttacksPanel characterId={characterId} />
-											) : (
-												<UnavailablePanel name="Ataques" />
-											),
+											children:
+												character.systemData.kind === "ordem-paranormal" ? (
+													<AttacksPanel
+														characterId={characterId}
+														skills={skills}
+														attributes={character.systemData.attributes}
+													/>
+												) : (
+													<UnavailablePanel name="Ataques" />
+												),
 										},
 										{
 											key: "rituals",
@@ -111,7 +138,11 @@ export function CharacterPanels({
 						{
 							key: "supplement-reference",
 							label: "Suplemento",
-							children: ordem ? <SupplementReferencePanel characterId={characterId} /> : <UnavailablePanel name="Suplemento" />,
+							children: ordem ? (
+								<SupplementReferencePanel characterId={characterId} />
+							) : (
+								<UnavailablePanel name="Suplemento" />
+							),
 						},
 						{
 							key: "narrative",

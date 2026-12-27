@@ -8,11 +8,15 @@ async function start(): Promise<void> {
 		try {
 			const registrations = await navigator.serviceWorker.getRegistrations();
 			const previousWorkers = registrations.filter((registration) =>
-				[registration.active, registration.waiting, registration.installing].some(
-					(worker) => worker?.scriptURL.endsWith("/mockServiceWorker.js"),
-				),
+				[
+					registration.active,
+					registration.waiting,
+					registration.installing,
+				].some((worker) => worker?.scriptURL.endsWith("/mockServiceWorker.js")),
 			);
-			await Promise.all(previousWorkers.map((registration) => registration.unregister()));
+			await Promise.all(
+				previousWorkers.map((registration) => registration.unregister()),
+			);
 			if (
 				previousWorkers.length > 0 &&
 				navigator.serviceWorker.controller?.scriptURL.endsWith(

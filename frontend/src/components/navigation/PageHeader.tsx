@@ -12,5 +12,12 @@ export function PageHeader({
 	description?: string;
 	actions?: ReactNode;
 }) {
-	return <PageMasthead eyebrow={eyebrow} title={title} description={description} actions={actions} />;
+	return (
+		<PageMasthead
+			eyebrow={eyebrow}
+			title={title}
+			description={description}
+			actions={actions}
+		/>
+	);
 }

@@ -12,6 +12,7 @@ import { queries } from "@/shared/api/queries";
 import type { CharacterSkill } from "@/shared/contracts/character-skill";
 import type { OrdemData } from "@/shared/contracts/character-sheet";
 import { matchesName } from "@/shared/lib/search";
+import { rollParameters } from "@/features/characters/skill-test";
 
 const attributeNames: Record<string, string> = {
 	agilidade: "Agilidade",
@@ -20,42 +21,6 @@ const attributeNames: Record<string, string> = {
 	presenca: "Presença",
 	vigor: "Vigor",
 };
-function rollParameters(
-	skill: CharacterSkill,
-	attributes?: OrdemData["attributes"],
-) {
-	if (!attributes)
-		return { diceCount: skill.diceCount, keep: skill.keep, bonus: skill.bonus };
-	let value: number;
-	switch (skill.attributeSlug) {
-		case "agilidade":
-			value = attributes.agility;
-			break;
-		case "forca":
-			value = attributes.strength;
-			break;
-		case "intelecto":
-			value = attributes.intellect;
-			break;
-		case "presenca":
-			value = attributes.presence;
-			break;
-		case "vigor":
-			value = attributes.vigor;
-			break;
-		default:
-			return {
-				diceCount: skill.diceCount,
-				keep: skill.keep,
-				bonus: skill.bonus,
-			};
-	}
-	return {
-		diceCount: value === 0 ? 2 : value,
-		keep: value === 0 ? ("lowest" as const) : ("highest" as const),
-		bonus: skill.bonus,
-	};
-}
 
 export function CharacterSkills({
 	skills,
@@ -100,26 +65,43 @@ export function CharacterSkills({
 				</p>
 			)}
 			{visibleSkills.length === 0 ? (
-				<div className={`bg-(--panel) px-5 py-10 text-center text-sm text-(--muted) ${paper ? "border border-(--edge)" : "rounded-2xl"}`}>
+				<div
+					className={`bg-(--panel) px-5 py-10 text-center text-sm text-(--muted) ${paper ? "border border-(--edge)" : "rounded-2xl"}`}
+				>
 					{skills.length === 0
 						? "Nenhuma perícia disponível nesta ficha."
 						: "Nenhuma perícia corresponde à busca."}
 				</div>
 			) : (
 				<div
-					className={paper
-						? "min-w-0 overflow-x-auto border border-(--edge) focus-visible:outline-2"
-						: "min-w-0 overflow-x-auto rounded-2xl ring-1 ring-(--edge)/50"}
+					className={
+						paper
+							? "min-w-0 overflow-x-auto border border-(--edge) focus-visible:outline-2"
+							: "min-w-0 overflow-x-auto rounded-2xl ring-1 ring-(--edge)/50"
+					}
 					role="region"
 					aria-label="Tabela de perícias"
 					tabIndex={0}
 				>
-					<table className={paper ? "w-full min-w-[31rem] text-center text-sm" : "w-full min-w-[640px] text-center text-sm"}>
-						<thead className={paper
-							? "border-b border-(--ink) bg-(--canvas) font-serif text-xs tracking-wide text-(--ink) uppercase"
-							: "bg-(--canvas) text-[11px] uppercase tracking-wider text-(--muted)"}>
+					<table
+						className={
+							paper
+								? "w-full min-w-[31rem] text-center text-sm"
+								: "w-full min-w-[640px] text-center text-sm"
+						}
+					>
+						<thead
+							className={
+								paper
+									? "border-b border-(--ink) bg-(--canvas) font-serif text-xs tracking-wide text-(--ink) uppercase"
+									: "bg-(--canvas) text-[11px] uppercase tracking-wider text-(--muted)"
+							}
+						>
 							<tr>
-								<th scope="col" className={`px-3 py-2.5 font-semibold ${paper ? "text-left" : ""}`}>
+								<th
+									scope="col"
+									className={`px-3 py-2.5 font-semibold ${paper ? "text-left" : ""}`}
+								>
 									Perícia
 								</th>
 								<th scope="col" className="px-3 py-2.5 font-semibold">
@@ -131,16 +113,24 @@ export function CharacterSkills({
 								<th scope="col" className="px-3 py-2.5 font-semibold">
 									Bônus
 								</th>
-								<th scope="col" className={`px-3 py-2.5 font-semibold ${paper ? "w-20" : ""}`}>
+								<th
+									scope="col"
+									className={`px-3 py-2.5 font-semibold ${paper ? "w-20" : ""}`}
+								>
 									Outros
 								</th>
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-(--edge)/35">
 							{visibleSkills.map((skill) => (
-								<tr key={skill.id} className={paper ? "even:bg-(--panel)/70" : "bg-(--panel)"}>
+								<tr
+									key={skill.id}
+									className={paper ? "even:bg-(--panel)/70" : "bg-(--panel)"}
+								>
 									<th scope="row" className="px-3 py-1.5 font-normal">
-										<span className={`grid w-full max-w-56 grid-cols-[1.25rem_1fr] items-center gap-2 text-left ${paper ? "" : "mx-auto"}`}>
+										<span
+											className={`grid w-full max-w-56 grid-cols-[1.25rem_1fr] items-center gap-2 text-left ${paper ? "" : "mx-auto"}`}
+										>
 											<button
 												type="button"
 												aria-label={`Rolar ${skill.name}`}

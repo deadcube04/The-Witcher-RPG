@@ -13,6 +13,7 @@ import {
 	ordemInventoryInputSchema,
 } from "@/shared/contracts/ordem-inventory";
 import { fieldError } from "@/shared/lib/form-error";
+import { WeaponFormErrors } from "@/features/characters/ordem/content/WeaponFormErrors";
 
 const kindOptions = [
 	{ value: "weapon", label: "Arma" },
@@ -157,6 +158,8 @@ export function InventoryForm({
 								{(field) => (
 									<RpgInput
 										label="Dano"
+										error={fieldError(field.state.meta.errors)}
+										hint="Informe o dano da arma, por exemplo 1d6."
 										value={field.state.value}
 										onChange={field.handleChange}
 										disabled={pending}
@@ -212,9 +215,7 @@ export function InventoryForm({
 				}
 			</form.Subscribe>
 			<form.Subscribe selector={(state) => state.errors}>
-				{(errors) =>
-					errors.length > 0 ? <p role="alert">{fieldError(errors)}</p> : null
-				}
+				{(errors) => <WeaponFormErrors errors={errors} />}
 			</form.Subscribe>
 			<MutationFeedback error={error} success={false} />
 			<RpgButton submit loading={pending}>

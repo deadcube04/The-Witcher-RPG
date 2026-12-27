@@ -28,6 +28,12 @@ import { emptyAttackInput } from "@/features/characters/ordem/content/content-de
 import { CatalogPickerModal } from "@/features/characters/ordem/content/CatalogPickerModal";
 import { ContentPanelHeader } from "@/features/characters/ordem/content/ContentPanelHeader";
 import { matchesName } from "@/shared/lib/search";
+import {
+	formatSkillTest,
+	rollParameters,
+} from "@/features/characters/skill-test";
+import type { CharacterSkill } from "@/shared/contracts/character-skill";
+import type { OrdemData } from "@/shared/contracts/character-sheet";
 
 type EditorState = {
 	definition: OrdemAttackDefinition;
@@ -41,7 +47,7 @@ function toInput(definition: OrdemAttackDefinition): OrdemAttackInput {
 		description: definition.description,
 		skillId: definition.skillId ?? null,
 		skillName: definition.skillName,
-		testExpression: definition.testExpression ?? "",
+		testExpression: definition.testExpression ?? undefined,
 		damageExpression: definition.damageExpression,
 		damageType: definition.damageType,
 		criticalThreshold: definition.criticalThreshold ?? 20,
@@ -59,7 +65,22 @@ const sourceOptions = [
 	{ value: "homebrew", label: "Homebrew" },
 ];
 
-export function AttacksPanel({ characterId }: { characterId: string }) {
+export function AttacksPanel({
+	characterId,
+	skills,
+	attributes,
+}: {
+	characterId: string;
+	skills: CharacterSkill[];
+	attributes: OrdemData["attributes"];
+}) {
+	const skillsById = new Map(skills.map((skill) => [skill.id, skill]));
+	const describeTest = (id: string) => {
+		const skill = skillsById.get(id);
+		if (!skill) return null;
+		const test = rollParameters(skill, attributes);
+		return formatSkillTest(test, skill.trainingBonus);
+	};
 	const reduced = useReducedMotion();
 	const feedback = useRpgRollFeedback();
 	const [query, setQuery] = useState("");
@@ -85,12 +106,16 @@ export function AttacksPanel({ characterId }: { characterId: string }) {
 		NotificationAction.AttackAdd,
 	);
 	const updateEntry = useDomainMutation(
-		(input: { entryId: string; definitionId?: string; notes?: string }) =>
-			attackApi.updateEntry(characterId, input.entryId, {
-				definitionId: input.definitionId,
-				notes: input.notes,
-			}),
-		[keys.attacks(characterId)],
+		({
+			entryId,
+			...patch
+		}: {
+			entryId: string;
+			definitionId?: string;
+			notes?: string;
+			sourceInventoryEntryId?: null;
+		}) => attackApi.updateEntry(characterId, entryId, patch),
+		[keys.attacks(characterId), keys.inventory(characterId)],
 		NotificationAction.AttackSave,
 	);
 	const removeEntry = useDomainMutation(
@@ -153,12 +178,18 @@ export function AttacksPanel({ characterId }: { characterId: string }) {
 				value: input,
 			});
 		} else {
-			const definition = await createHomebrew.mutateAsync(input);
+			const definition = await createHomebrew.mutateAsync({
+				...input,
+				sourceItemDefinitionId: null,
+			});
 			if (editor.entryId)
 				await updateEntry.mutateAsync({
 					entryId: editor.entryId,
 					definitionId: definition.id,
+					sourceInventoryEntryId: null,
 				});
+			if (source === "linked") setSource("all");
+			if (!matchesName(definition.name, query)) setQuery("");
 		}
 		setEditor(null);
 	};
@@ -217,6 +248,10 @@ export function AttacksPanel({ characterId }: { characterId: string }) {
 							>
 								<AttackCard
 									attack={attack}
+									trainingBonus={
+										skillsById.get(attack.definition.skillId ?? "")
+											?.trainingBonus
+									}
 									expanded={expandedId === attack.entry.id}
 									pending={pending}
 									onToggle={() =>
@@ -292,6 +327,7 @@ export function AttacksPanel({ characterId }: { characterId: string }) {
 				)}
 				createForm={
 					<AttackForm
+						describeTest={describeTest}
 						initial={emptyAttackInput}
 						pending={pending}
 						error={createHomebrew.error}
@@ -315,9 +351,10 @@ export function AttacksPanel({ characterId }: { characterId: string }) {
 						<p className="mb-5 border-l-2 border-(--accent) pl-3 text-sm">
 							{editor.mode === "edit"
 								? "Esta alteração será refletida em todas as fichas que usam este homebrew."
-								: "A cópia será adicionada ao seu catálogo pessoal e substituirá apenas este ataque da ficha."}
+								: "A cópia será salva no seu catálogo e substituirá este ataque na ficha. Ela será independente, sem vínculo com a arma do inventário."}
 						</p>
 						<AttackForm
+							describeTest={describeTest}
 							initial={toInput(editor.definition)}
 							pending={pending}
 							error={mutationError}

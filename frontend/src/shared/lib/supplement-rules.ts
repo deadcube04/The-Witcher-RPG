@@ -10,13 +10,26 @@ const coreRuleSlugs: readonly string[] = [
 	"jogando-sem-sanidade",
 ];
 
-export function selectableSupplementRules(rules: readonly SupplementRule[]): SupplementRule[] {
+export function selectableSupplementRules(
+	rules: readonly SupplementRule[],
+): SupplementRule[] {
 	return rules
-		.filter((rule) => rule.optional && rule.parentId === null && coreRuleSlugs.includes(rule.slug))
-		.sort((left, right) => coreRuleSlugs.indexOf(left.slug) - coreRuleSlugs.indexOf(right.slug));
+		.filter(
+			(rule) =>
+				rule.optional &&
+				rule.parentId === null &&
+				coreRuleSlugs.includes(rule.slug),
+		)
+		.sort(
+			(left, right) =>
+				coreRuleSlugs.indexOf(left.slug) - coreRuleSlugs.indexOf(right.slug),
+		);
 }
 
-function ruleFamilyIds(rules: readonly SupplementRule[], parentId: string): Set<string> {
+function ruleFamilyIds(
+	rules: readonly SupplementRule[],
+	parentId: string,
+): Set<string> {
 	const family = new Set<string>();
 	const pending = [parentId];
 	while (pending.length > 0) {
@@ -30,7 +43,10 @@ function ruleFamilyIds(rules: readonly SupplementRule[], parentId: string): Set<
 	return family;
 }
 
-export function expandSupplementRuleIds(rules: readonly SupplementRule[], selectedIds: readonly string[]): string[] {
+export function expandSupplementRuleIds(
+	rules: readonly SupplementRule[],
+	selectedIds: readonly string[],
+): string[] {
 	const selected = new Set(selectedIds);
 	const patent = rules.find((rule) => rule.slug === "evolucao-por-patentes");
 	if (patent && selected.has(patent.id)) {
@@ -43,16 +59,25 @@ export function expandSupplementRuleIds(rules: readonly SupplementRule[], select
 	return [...selected];
 }
 
-export function toggleSupplementRule(rules: readonly SupplementRule[], selectedIds: readonly string[], id: string): string[] {
-	const rule = selectableSupplementRules(rules).find((entry) => entry.id === id);
+export function toggleSupplementRule(
+	rules: readonly SupplementRule[],
+	selectedIds: readonly string[],
+	id: string,
+): string[] {
+	const rule = selectableSupplementRules(rules).find(
+		(entry) => entry.id === id,
+	);
 	if (!rule) return [...selectedIds];
 	const selected = new Set(expandSupplementRuleIds(rules, selectedIds));
 	if (selected.has(id)) {
 		for (const member of ruleFamilyIds(rules, id)) selected.delete(member);
 		if (rule.slug === "jogando-sem-sanidade") {
-			const patent = rules.find((entry) => entry.slug === "evolucao-por-patentes");
+			const patent = rules.find(
+				(entry) => entry.slug === "evolucao-por-patentes",
+			);
 			if (patent) {
-				for (const member of ruleFamilyIds(rules, patent.id)) selected.delete(member);
+				for (const member of ruleFamilyIds(rules, patent.id))
+					selected.delete(member);
 			}
 		}
 	} else {

@@ -163,6 +163,8 @@ export function InventoryPanel({ characterId }: { characterId: string }) {
 					entryId: editor.entryId,
 					patch: { definitionId: definition.id },
 				});
+				if (!matchesName(definition.name, query)) setQuery("");
+				if (kind !== "all" && kind !== definition.kind) setKind("all");
 			}
 		}
 		setEditor(null);

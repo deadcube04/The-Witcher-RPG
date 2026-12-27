@@ -18,20 +18,14 @@ export function BestiaryLoading({
 					<div className="h-40 rounded-2xl bg-(--surface)/65" />
 					<div className="mt-8 grid gap-5 @min-[35rem]:grid-cols-2 @min-[55rem]:grid-cols-3 @min-[76rem]:grid-cols-4">
 						{[0, 1, 2].map((item) => (
-							<div
-								key={item}
-								className="h-80 rounded-xl bg-(--surface)/65"
-							/>
+							<div key={item} className="h-80 rounded-xl bg-(--surface)/65" />
 						))}
 					</div>
 				</>
 			) : variant === "results" ? (
 				<div className="grid gap-5 @min-[35rem]:grid-cols-2 @min-[55rem]:grid-cols-3 @min-[76rem]:grid-cols-4">
 					{[0, 1, 2].map((item) => (
-						<div
-							key={item}
-							className="h-80 rounded-xl bg-(--surface)/65"
-						/>
+						<div key={item} className="h-80 rounded-xl bg-(--surface)/65" />
 					))}
 				</div>
 			) : (

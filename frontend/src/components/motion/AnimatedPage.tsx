@@ -16,7 +16,10 @@ export function AnimatedPage({
 			initial={reduced ? false : { opacity: 0.7, x: Math.min(offset, 12) }}
 			animate={{ opacity: 1, x: 0 }}
 			exit={reduced ? undefined : { opacity: 0 }}
-			transition={{ duration: reduced ? 0 : Math.min(duration, 0.26), ease: [0.32, 0.72, 0, 1] }}
+			transition={{
+				duration: reduced ? 0 : Math.min(duration, 0.26),
+				ease: [0.32, 0.72, 0, 1],
+			}}
 		>
 			{children}
 		</motion.div>

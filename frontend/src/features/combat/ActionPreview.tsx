@@ -28,7 +28,10 @@ function Results({
 					{p.suggested && !sameDefense(p.suggested, p.defense)
 						? "Ajuste manual · "
 						: ""}
-					{p.type} · {p.bonusMultiplied ? `(${p.raw} + (${p.bonus})) × ${p.multiplier}` : `${p.raw} × ${p.multiplier} + (${p.bonus})`}
+					{p.type} ·{" "}
+					{p.bonusMultiplied
+						? `(${p.raw} + (${p.bonus})) × ${p.multiplier}`
+						: `${p.raw} × ${p.multiplier} + (${p.bonus})`}
 					{p.defense.vulnerable ? " (vulnerável)" : ""}
 					{p.defense.resistant ? " · metade ↓" : ""} − {p.defense.reduction}
 					{p.defense.immune ? " · imune" : ""} = {p.value}

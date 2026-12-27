@@ -7,7 +7,7 @@ export const ordemAttackInputSchema = z.strictObject({
 	description: textSchema,
 	skillId: idSchema.nullable().optional(),
 	skillName: z.string().trim().min(1).max(120),
-	testExpression: z.string().trim().min(1).max(60),
+	testExpression: z.string().optional(),
 	damageExpression: z.string().trim().min(1).max(60),
 	damageType: z.string().trim().max(80),
 	criticalThreshold: z.number().int().min(2).max(20),
@@ -46,7 +46,14 @@ export const characterAttackSchema = z.strictObject({
 	sourceInventory: z
 		.strictObject({ entryId: idSchema, name: nameSchema })
 		.nullable(),
-	test: z.strictObject({ diceCount: z.number().int().min(1), keep: z.enum(["highest", "lowest"]), bonus: z.number().int() }).nullable().optional(),
+	test: z
+		.strictObject({
+			diceCount: z.number().int().min(1),
+			keep: z.enum(["highest", "lowest"]),
+			bonus: z.number().int(),
+		})
+		.nullable()
+		.optional(),
 });
 
 export const attackAddSchema = z.strictObject({

@@ -19,9 +19,7 @@ export function AppearancePage() {
 	const mutation = useThemeMutation();
 	const sidebarMutation = useDomainMutation(
 		preferencesApi.update,
-		[
-		keys.preferences,
-	],
+		[keys.preferences],
 		NotificationAction.SidebarSave,
 	);
 	if (preferences.isPending || systems.isPending) return <RpgSkeleton />;

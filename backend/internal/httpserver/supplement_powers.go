@@ -2,6 +2,7 @@ package httpserver
 
 import (
 	"RPG-manager/backend/internal/domain"
+
 	"github.com/gin-gonic/gin"
 )
 

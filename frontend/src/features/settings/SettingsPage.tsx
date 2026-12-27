@@ -26,7 +26,8 @@ const preferences = [
 	{
 		to: "/settings/systems",
 		title: "Sistemas",
-		description: "Sistema padrão: Ordem Paranormal. Consulte os sistemas disponíveis e escolha o sistema ativo.",
+		description:
+			"Sistema padrão: Ordem Paranormal. Consulte os sistemas disponíveis e escolha o sistema ativo.",
 		Icon: PiBooksThin,
 		index: "03",
 	},
@@ -46,14 +47,19 @@ export function SettingsPage() {
 				</div>
 				<ul className="grid gap-px bg-(--edge)/60 @min-[46rem]:grid-cols-2">
 					{preferences.map(({ to, title, description, Icon, index }) => (
-						<li key={to} className={to === "/settings/systems" ? "@min-[46rem]:col-span-2" : undefined}>
+						<li
+							key={to}
+							className={
+								to === "/settings/systems"
+									? "@min-[46rem]:col-span-2"
+									: undefined
+							}
+						>
 							<Link
 								to={to}
 								className="group grid h-full min-h-32 grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-4 bg-(--surface) p-5 hover:bg-(--surface-raised) focus-visible:outline-2"
 							>
-								<span className="sr-only">
-									{index}
-								</span>
+								<span className="sr-only">{index}</span>
 								<Icon aria-hidden="true" className="size-8 text-(--accent)" />
 								<span>
 									<span className="block font-serif text-3xl">{title}</span>
@@ -61,10 +67,7 @@ export function SettingsPage() {
 										{description}
 									</span>
 								</span>
-								<PiArrowRightThin
-									aria-hidden="true"
-									className="size-5"
-								/>
+								<PiArrowRightThin aria-hidden="true" className="size-5" />
 							</Link>
 						</li>
 					))}

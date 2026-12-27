@@ -2,6 +2,7 @@ package httpserver
 
 import (
 	"RPG-manager/backend/internal/apperr"
+
 	"github.com/gin-gonic/gin"
 )
 

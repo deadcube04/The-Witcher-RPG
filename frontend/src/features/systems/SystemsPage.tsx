@@ -41,8 +41,14 @@ export function SystemsPage() {
 		);
 	const active =
 		systems.data.find(
-			(system) => system.id === preferences.data.activeSystemId && system.status === "available",
-		) ?? systems.data.find((system) => system.slug === "ordem-paranormal" && system.status === "available");
+			(system) =>
+				system.id === preferences.data.activeSystemId &&
+				system.status === "available",
+		) ??
+		systems.data.find(
+			(system) =>
+				system.slug === "ordem-paranormal" && system.status === "available",
+		);
 	const remaining = systems.data.filter((system) => system.id !== active?.id);
 	return (
 		<>
@@ -117,7 +123,9 @@ export function SystemsPage() {
 										});
 									}}
 								>
-									{system.status === "available" ? `Selecionar ${system.name}` : "Indisponível para seleção"}
+									{system.status === "available"
+										? `Selecionar ${system.name}`
+										: "Indisponível para seleção"}
 								</RpgButton>
 							</div>
 						</ArchivePanel>

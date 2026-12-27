@@ -13,10 +13,7 @@ export function CharacterDeleteAction({
 	const navigate = useNavigate();
 	const mutation = useDomainMutation(
 		characterApi.remove,
-		[
-		keys.characters,
-		keys.campaigns,
-	],
+		[keys.characters, keys.campaigns],
 		NotificationAction.CharacterDelete,
 	);
 	return (

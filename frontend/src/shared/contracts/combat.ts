@@ -112,7 +112,7 @@ const adjustment = z.strictObject({
 	value: n.nullable(),
 });
 const calc = z.strictObject({
- bonusMultiplied:z.boolean().optional(),
+	bonusMultiplied: z.boolean().optional(),
 	suggested: defense.optional(),
 	type: str,
 	raw: n,

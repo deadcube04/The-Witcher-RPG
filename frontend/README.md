@@ -1,75 +1,26 @@
-# React + TypeScript + Vite
+# Frontend do Nexus
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React e TypeScript com Vite. Para o primeiro acesso, siga a [configuração local](../docs/backend/local-setup.md). Instale as dependências com `bun install --frozen-lockfile` nesta pasta. Em desenvolvimento, rode `just up` na raiz para subir o ambiente completo. Abra [localhost:5173/login](http://localhost:5173/login). O Vite encaminha `/api` para o Go e o navegador mantém a sessão na origem da aplicação.
 
-Currently, two official plugins are available:
+## Da tela à API
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- [Router](src/app/router/router.tsx) define a navegação. Procure a página e a lógica do fluxo em [features](src/features/).
+- [Componentes](src/components/) concentram a apresentação reutilizável. Confira os [tokens e temas](src/shared/theme/) e o [guia visual](../DESIGN.md) antes de criar variantes.
+- [queries.ts](src/shared/api/queries.ts) reúne chaves, consultas e mutações compartilhadas. Consulte também os módulos específicos de [combate](src/shared/api/combat.ts), [enciclopédia](src/shared/api/encyclopedia.ts), [mídia](src/shared/api/media.ts) e [acesso](src/shared/api/access.ts).
+- [domains.ts](src/shared/api/domains.ts) agrupa chamadas por domínio. [client.ts](src/shared/api/client.ts) adiciona a base `/api/v1`, envia a sessão e valida respostas com os [schemas Zod](src/shared/contracts/). Ao mudar um campo, confira a diferença entre ausência, `null`, zero e valor padrão.
 
-## React Compiler
+## Antes de integrar
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Siga a [regra de frontend](../.AGENTS/rules/React-write-rule.md). Use imports locais com `@/`. Separe apresentação e orquestração, encapsule Ant Design nos componentes do projeto e use Tailwind para estilos e Motion para transições. Use TanStack Router para URL, Query para dados remotos e Form para formulários.
 
-## Expanding the ESLint configuration
+Execute em `frontend/` com as dependências instaladas.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```powershell
+bun run typecheck
+bun run lint
+bun run build
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+O [manifesto](package.json) não define script de testes. Confira os estados de carregamento, vazio, erro, sucesso e desabilitado, além de teclado, foco, tela estreita e movimento reduzido. Em telas de edição, salve, navegue e recarregue para comparar o estado exibido com o retornado pela API.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+Para mudanças de ficha, preserve a referência de [sheet-path.ts](src/shared/api/sheet-path.ts) nas consultas e gravações adiadas. Uma troca de página não deve redirecionar uma gravação para outra ficha ou campanha. Consulte os [escopos da API](../docs/backend/api-contract.md).
