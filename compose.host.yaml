@@ -2,7 +2,9 @@ name: rpg-host
 x-owner: &owner
   nexus.owner: ${INSTANCE:?}
 x-service: &service
-  labels: *owner
+  labels:
+    <<: *owner
+    nexus.production: ${NEXUS_PRODUCTION_SHA:?Use just host-up from production}
   networks: [private]
   pull_policy: never
   mem_limit: 768m

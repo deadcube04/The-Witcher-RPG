@@ -30,6 +30,7 @@ function Build-HostRelease {
         Invoke-Checked docker @('build','-t',$tag,'-f',"$src/infra/host/$image.Dockerfile",$src)
         $ids[$image] = Invoke-Checked docker @('image','inspect','--format','{{.Id}}',$tag)
     }
+    Assert-PublishedHead $Version
     Copy-Item "$src/compose.host.yaml" $dest
     Copy-Item "$src/dumps/rpg-manager-backup-shema.sql" "$dest/schema.sql"
     Copy-Item "$src/infra/host/bootstrap/grants.sql" "$dest/grants.sql"
@@ -57,6 +58,7 @@ function Assert-HostStack {
 function Select-HostRelease($Sha) {
     if ($project -cnotmatch '^rpg-host(-[0-9a-f]{12})?$') { throw 'Invalid project' }
     $dir = Get-HostRelease $Sha
+    if ($Action -notin 'status','down') { Assert-ProductionVersion $Sha }
     $manifest = Get-Content "$dir/manifest.json" -Raw | ConvertFrom-Json
     if ($manifest.version -cne $Sha -or (Get-FileHash "$dir/grants.sql").Hash -ne $manifest.grants -or (Get-FileHash "$dir/compose.host.yaml").Hash -ne $manifest.compose -or (Get-FileHash "$dir/schema.sql").Hash -ne $manifest.schema) { throw 'Invalid release manifest' }
     foreach ($image in $images) {
@@ -64,6 +66,7 @@ function Select-HostRelease($Sha) {
         if ((Invoke-Checked docker @('image','inspect','--format','{{.Id}}',$tag)) -ne $manifest.images.$image) { throw 'Image mismatch' }
     }
     $env:RELEASE = $Sha
+    $env:NEXUS_PRODUCTION_SHA = $Sha
     $script:compose = @('compose','--project-directory',$dir,'--env-file',$file,'-p',$project,'-f',"$dir/compose.host.yaml")
     Invoke-Compose @('--profile','jobs','config','--quiet')
     Assert-HostStack

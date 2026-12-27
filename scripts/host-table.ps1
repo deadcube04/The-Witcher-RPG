@@ -66,12 +66,14 @@ function Show-HostStatus {
     else { Write-Output 'No verified backup yet' }
 }
 function Start-HostTable {
+    Assert-ProductionVersion $current
     Assert-HostSettings $cfg (Get-HostDNS)
     $published = Test-HostServe
     if (!(Invoke-Compose @('ps','--status','running','-q','web'))) { Assert-HostPort 13000 }
     Invoke-Compose @('up','-d','--wait','--no-build')
     Wait-HostReady
     if (!$published) {
+        Assert-ProductionVersion $current
         Invoke-Checked tailscale @('serve','--bg','--https=443','http://127.0.0.1:13000')
         if (!(Test-HostServe)) { throw 'Serve rule missing' }
     }

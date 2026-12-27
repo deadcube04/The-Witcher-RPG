@@ -2,6 +2,34 @@
 
 A mesa serve até seis pessoas, contando o anfitrião. Ela depende do PC acordado, internet, Docker Desktop em modo Linux e Tailscale conectado. Não habilite Funnel nem encaminhe portas no roteador. A mesa usa apenas loopback 13000 e HTTPS 443 da rede privada. Acesso administrativo ao Windows ou ao Docker continua dando controle dos dois ambientes.
 
+## Da main para a production
+
+Desenvolva e teste na `main` em `C:\rpg-project`. Use `just up` para desenvolvimento. O checkout da mesa é `C:\rpg-project\local\worktrees\nexus-host`, na branch `production`. Cada ambiente mantém seu banco, mídia, identidade e configuração. Um push em main não muda a versão em execução.
+
+Para promover uma versão, confirme que a main desejada foi testada, commitada e enviada a origin/main. Execute cada passo abaixo separadamente na pasta da mesa. Pare em caso de erro. A promoção exige que as duas branches locais coincidam com os respectivos remotos antes de começar.
+
+```powershell
+Set-Location C:\rpg-project\local\worktrees\nexus-host
+just host-promote
+git diff HEAD^1 HEAD --stat
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/test-production.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/test-host.ps1
+```
+
+O primeiro comando do just faz um merge explícito de main e preserva o histórico da production. Resolva conflitos nesta pasta e confira o resultado antes do push. Execute também as verificações de aplicação descritas no plano. Depois da revisão, publique a branch e prepare a instalação.
+
+```powershell
+git push origin production
+just host-sync
+just host-build
+just host-update
+just host-status
+```
+
+`host-sync` instala o operador local sem iniciar contêineres. O build, a instalação e a atualização exigem o HEAD limpo de production, confirmado pelo remoto. Se informar um SHA, ele deve coincidir com esse HEAD. A atualização gera backup e interrompe a mesa. Para liberar a candidata, use `just host-up`. Para voltar antes de abrir o acesso, use `just host-rollback`.
+
+Para apenas religar uma versão já instalada, use `just host-up` no checkout limpo de production. O operador verifica a versão no histórico de primeiro pai de production e da referência local origin/production. Isso permite reiniciar sem consultar o servidor Git e rejeita commits exclusivos da main. As consultas de status e a parada permanecem disponíveis para emergência. Os controles valem para os comandos do projeto. Quem administra Windows, Docker e Tailscale ainda pode operar esses serviços por fora do projeto.
+
 ## Preparação
 
 1. Use um PowerShell novo, sem variáveis de banco, Compose, Docker remoto, SSO ou mídia de desenvolvimento. Confira `docker info`, `docker compose version`, `git --version`, `just --version`, `curl.exe --version` e `tar.exe --version`. Reserve espaço para imagens, volumes de dois ambientes e restauração.
@@ -37,7 +65,7 @@ Com a rede restrita inicialmente ao anfitrião, execute `just host-up` e acesse 
 | Preparar uma atualização | `just host-build <sha-completo>` e `just host-update <sha-completo>` |
 | Voltar antes de liberar a atualização | `just host-rollback` |
 
-Depois de reiniciar o PC, confirme Docker e VPN, confira o status e inicie a mesa. Se a VPN cair, a indisponibilidade externa não apaga os volumes. Quando voltar, confira também a regra Serve antes de reabrir. Se o checkout atual não contiver receitas, execute diretamente o operador instalado para comandos de rotina.
+Depois de reiniciar o PC, confirme Docker e VPN, confira o status e inicie a mesa. Se a VPN cair, a indisponibilidade externa não apaga os volumes. Quando voltar, confira também a regra Serve antes de reabrir. Fora da production, consulte o estado com o operador instalado.
 
 ```powershell
 $base = Join-Path $env:LOCALAPPDATA NexusHost
@@ -61,7 +89,7 @@ O operador interrompe escritas, gera dois dumps e um arquivo do volume MinIO, in
 
 Faça uma cópia ao final de cada sessão e pelo menos semanalmente. Mantenha quatro semanais e a última cópia anterior à atualização. Agendamento e retenção são manuais. Verifique periodicamente a restauração por ID, contagens, permissões, imagens e emissão OIDC. O ensaio cria outro projeto com volumes novos e sem web. Confira seu nome antes de parar os contêineres de ensaio. A restauração não promove dados automaticamente.
 
-Em outro PC, recupere a mesma identidade DNS com exclusividade, instale o operador, recupere `host.env` do pacote com age e tar em pasta privada antes da instalação da mesa, configure `backup.json` e reconstrua o SHA do manifesto. Execute `host-restore` para ensaio. Não substitua uma instalação existente. A promoção após desastre exige conferência manual do operador e dos dados.
+Em outro PC, recupere a mesma identidade DNS com exclusividade, instale o operador, recupere `host.env` do pacote com age e tar em pasta privada antes da instalação da mesa e configure `backup.json`. Preserve também o diretório da release e suas imagens Docker. O build só aceita a versão publicada atual. Execute `host-restore` para ensaio. Não substitua uma instalação existente. A promoção após desastre exige conferência manual do operador e dos dados.
 
 ## Atualização
 

@@ -6,8 +6,33 @@ if (!(Get-Command tailscale.exe -ErrorAction SilentlyContinue)) {
     $env:Path = "$env:ProgramFiles\Tailscale;$env:Path"
 }
 . "$PSScriptRoot/host-common.ps1"
+. "$PSScriptRoot/host-production.ps1"
 Assert-HostEnvironment ([Environment]::GetEnvironmentVariables())
 $root = Resolve-HostChild ([Environment]::GetFolderPath('LocalApplicationData')) 'NexusHost'
+$installed = (Split-Path $PSScriptRoot) -eq $root
+$binding = Join-Path $root 'production.path'
+if ($Action -notin 'status','down') {
+    $headSha = Get-ProductionHead
+    $checkout = (Get-Location).Path
+    if ($installed) {
+        if (!(Test-Path -LiteralPath $binding) -or (Get-Content -LiteralPath $binding) -ne $checkout) {
+            throw 'Use the registered production checkout'
+        }
+    } elseif ((Split-Path $PSScriptRoot) -ne $checkout) { throw 'Wrong production checkout' }
+    if ($Action -eq 'promote') { Merge-ProductionMain; exit 0 }
+    if ($Action -in 'build','install','update') {
+        if (!$Version) { $Version=$headSha }
+        if ($Version -cne $headSha) { throw 'Only production HEAD can be deployed' }
+        if ($installed) { Assert-PublishedHead $Version }
+    }
+    if ($Action -in 'init','sync') {
+        if ($installed) { throw 'Install the operator from production' }
+        Assert-PublishedHead $headSha
+        if ((Test-Path -LiteralPath $binding) -and (Get-Content -LiteralPath $binding) -ne $checkout) {
+            throw 'Another production checkout is registered'
+        }
+    }
+}
 $toolsPath = Resolve-HostChild $root 'bin'
 if (Test-Path -LiteralPath "$toolsPath/age.exe" -PathType Leaf) {
     $env:Path = "$env:Path;$toolsPath"
@@ -41,12 +66,25 @@ if ($Action -eq 'init') {
         } finally { $stream.Dispose() }
     }
     foreach ($name in 'releases','logs','backups') { [void][IO.Directory]::CreateDirectory((Resolve-HostChild $root $name)) }
-    $files = Get-ChildItem "$PSScriptRoot/host*.ps1" | Sort-Object Name
+}
+if ($Action -in 'init','sync') {
+    if (!(Test-Path -LiteralPath "$root/host.env")) { throw 'Run just host-init first' }
+    $files = Invoke-Checked git @('ls-files','--','scripts/host*.ps1') | Sort-Object | ForEach-Object { Get-Item -LiteralPath $_ }
     $id = ((($files | Get-FileHash).Hash | ForEach-Object { $_.Substring(0,12) }) -join '-')
     $op = Resolve-HostChild $root "operator-$id"
     [void][IO.Directory]::CreateDirectory($op)
     foreach ($f in $files) { Copy-Item $f.FullName (Resolve-HostChild $op $f.Name) }
+    Set-Content -LiteralPath $binding -Value $checkout -Encoding utf8
     Set-Content (Resolve-HostChild $root 'operator') "operator-$id" -Encoding ascii
+    # Retire earlier entry points while retaining their files for diagnosis.
+    foreach ($old in Get-ChildItem -LiteralPath $root -Directory -Filter 'operator-*') {
+        if ($old.FullName -eq $op -or $old.Name -cnotmatch '^operator-[A-F0-9]{12}(-[A-F0-9]{12})+$') { continue }
+        $previous = Resolve-HostChild $root $old.Name
+        $entry = Resolve-HostChild $previous 'host.ps1'
+        if ((Test-Path -LiteralPath $entry) -and !(Test-Path -LiteralPath "$previous/host-production.ps1")) {
+            Rename-Item -LiteralPath $entry -NewName 'host.ps1.disabled' -ErrorAction Stop
+        }
+    }
     Write-Output "Operator installed in $op"
     exit 0
 }
@@ -54,6 +92,9 @@ $pointer=Resolve-HostChild $root 'operator'
 if (!(Test-Path $pointer)) { throw 'Run just host-init first' }
 $op = Resolve-HostChild $root (Get-Content $pointer)
 if ($op -ne $PSScriptRoot) {
+    if (!(Test-Path -LiteralPath "$op/host-production.ps1") -and $Action -notin 'status','down') {
+        throw 'Run just host-sync from production first'
+    }
     & (Resolve-HostChild $op 'host.ps1') $Action $Version
     exit 0
 }

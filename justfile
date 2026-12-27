@@ -26,14 +26,20 @@ test-integration:
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/test-backend.ps1 -Integration
 
 # Private table (independent of dev)
+host-promote:
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 promote
+
+host-sync:
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 sync
+
 host-init:
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 init
 
-host-build sha:
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 build '{{sha}}'
+host-build $sha="":
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 build $env:sha
 
-host-install sha:
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 install '{{sha}}'
+host-install $sha="":
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 install $env:sha
 
 host-up:
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 up
@@ -47,11 +53,11 @@ host-down:
 host-backup:
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 backup
 
-host-restore id:
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 restore '{{id}}'
+host-restore $id:
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 restore $env:id
 
-host-update sha:
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 update '{{sha}}'
+host-update $sha="":
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 update $env:sha
 
 host-rollback:
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/host.ps1 rollback
