@@ -35,6 +35,8 @@ func (a *API) register(r *gin.RouterGroup) {
 	r.GET("/character-campaigns", a.route("linked", (*API).characterCampaigns))
 	r.GET("/campaigns", a.route("campaigns", (*API).listCampaigns))
 	r.POST("/campaigns", a.route("campaigns", (*API).createCampaign))
+	r.POST("/campaigns/:id/npcs", a.route("master", (*API).createNPC))
+	r.POST("/campaigns/:id/npcs/convert", a.route("master", (*API).convertNPC))
 	r.GET("/campaigns/:id", a.route("campaigns", (*API).getCampaign))
 	r.PATCH("/campaigns/:id/settings", a.route("campaigns", (*API).patchCampaignSettings))
 	r.DELETE("/campaigns/:id", a.route("campaigns", (*API).deleteCampaign))

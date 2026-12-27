@@ -43,6 +43,7 @@ type OrdemData struct {
 	PELimit           int         `json:"peLimit"`
 }
 type Character struct {
+	NPC               bool      `json:"npc,omitempty"`
 	Revision          int64     `json:"revision"`
 	ID                string    `json:"id"`
 	OwnerID           string    `json:"ownerId"`
@@ -61,7 +62,17 @@ type Character struct {
 	CreatedAt         time.Time `json:"createdAt"`
 	UpdatedAt         time.Time `json:"updatedAt"`
 }
+
+// RuleCampaignID returns nil for NPCs, which keep their own supplement settings.
+func (c Character) RuleCampaignID() *string {
+	if c.NPC {
+		return nil
+	}
+	return c.CampaignID
+}
+
 type CharacterInput struct {
+	NPC               bool      `json:"-"`
 	ExpectedRevision  int64     `json:"-"`
 	Name              string    `json:"name" binding:"required,min=1,max=160"`
 	SystemID          string    `json:"systemId" binding:"required,uuid"`

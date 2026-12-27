@@ -86,6 +86,7 @@ export function OrdemAttributeDiagram({
 						>
 							{onChange && !creation ? (
 								<RpgAttributeNumber
+									maximum={maximum}
 									label={label}
 									value={value[key]}
 									onChange={(next) => onChange({ ...value, [key]: next })}

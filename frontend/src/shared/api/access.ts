@@ -106,6 +106,7 @@ export const changeAccount = ({
 		{ method: id && !action ? "PATCH" : "POST", body: JSON.stringify(input) },
 	);
 const summary = z.object({
+	npc: z.boolean(),
 	id: z.uuid(),
 	owner: z.string(),
 	ownerId: z.uuid(),

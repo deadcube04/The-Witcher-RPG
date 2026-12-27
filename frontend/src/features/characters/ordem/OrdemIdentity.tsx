@@ -1,3 +1,4 @@
+import { RpgErrorState, RpgSkeleton } from "@/components/feedback/RemoteState";
 import { useQuery } from "@tanstack/react-query";
 import {
 	RpgCheckbox,
@@ -15,6 +16,7 @@ import {
 } from "@/shared/lib/supplement-rules";
 
 export function OrdemIdentity({
+	npc,
 	value,
 	onChange,
 	disabled,
@@ -25,6 +27,7 @@ export function OrdemIdentity({
 	section = "all",
 	onSupplementRulesChange,
 }: {
+	npc?: boolean;
 	section?: "all" | "rules" | "progression";
 	value: OrdemData;
 	onChange: (value: OrdemData) => void;
@@ -37,6 +40,14 @@ export function OrdemIdentity({
 }) {
 	const options = useQuery(queries.characterOptions);
 	const supplements = useQuery(queries.supplements);
+	if (npc && options.isPending) return <RpgSkeleton />;
+	if (npc && options.isError)
+		return (
+			<RpgErrorState
+				error={options.error}
+				retry={() => void options.refetch()}
+			/>
+		);
 	const activeId = campaign ? campaign.settings.supplement?.id : supplementId;
 	const supplement = supplements.data?.find((entry) => entry.id === activeId);
 	const selectedRuleIds = supplement
@@ -129,9 +140,15 @@ export function OrdemIdentity({
 		<section
 			className={section === "all" ? "space-y-5" : "@container space-y-4"}
 		>
+			{npc && supplements.isError && (
+				<RpgErrorState
+					error={supplements.error}
+					retry={() => void supplements.refetch()}
+				/>
+			)}
 			{section === "all" && (
 				<h3 className="border-b border-(--edge) pb-3 text-xl">
-					02 / Agente da Ordem
+					02 / {npc ? "Dados do NPC" : "Agente da Ordem"}
 				</h3>
 			)}
 			{section !== "progression" && (

@@ -21,8 +21,8 @@ type SheetRequest struct {
 
 func (r *Repository) Sheet(ctx context.Context, p Principal, q SheetRequest, run func(Scope) error) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var row struct{ Owner, Master, Campaign string }
-		query := `SELECT sh.owner_user_id AS owner,c.campaign_id AS campaign,m.owner_user_id AS master FROM core.rpg_character c JOIN core.character_sheet sh ON sh.character_id=c.id LEFT JOIN core.campaign m ON m.id=c.campaign_id WHERE c.id=? AND c.character_type='PLAYER'`
+		var row struct{ Owner, Master, Campaign, Kind string }
+		query := `SELECT c.character_type AS kind,sh.owner_user_id AS owner,c.campaign_id AS campaign,m.owner_user_id AS master FROM core.rpg_character c JOIN core.character_sheet sh ON sh.character_id=c.id LEFT JOIN core.campaign m ON m.id=c.campaign_id WHERE c.id=? AND c.character_type IN ('PLAYER','NPC')`
 		if q.Write {
 			// Acquire the scene lock before the sheet, matching the combat transaction.
 			if err := tx.Exec(`SELECT pg_advisory_xact_lock(hashtextextended(coalesce(m.owner_user_id,sh.owner_user_id)::text,0)) FROM core.rpg_character c JOIN core.character_sheet sh ON sh.character_id=c.id LEFT JOIN core.campaign m ON m.id=c.campaign_id WHERE c.id=?`, q.ID).Error; err != nil {
@@ -36,6 +36,9 @@ func (r *Repository) Sheet(ctx context.Context, p Principal, q SheetRequest, run
 			return err
 		}
 		if row.Owner == "" {
+			return apperr.ErrNotFound
+		}
+		if row.Kind == "NPC" && q.Campaign == "" {
 			return apperr.ErrNotFound
 		}
 		switch {
@@ -71,6 +74,7 @@ func (r *Repository) Sheet(ctx context.Context, p Principal, q SheetRequest, run
 }
 
 type SheetSummary struct {
+	NPC       bool      `json:"npc"`
 	ID        string    `json:"id"`
 	Owner     string    `json:"owner"`
 	OwnerID   string    `json:"ownerId"`
@@ -83,13 +87,13 @@ type SheetSummary struct {
 
 func (r *Repository) List(ctx context.Context, p Principal, id string, admin bool) ([]SheetSummary, error) {
 	list := []SheetSummary{}
-	query := `SELECT c.id,c.name,c.image_url,c.updated_at,m.name campaign,u.display_name AS owner,u.id AS owner_id,s.name AS system FROM core.rpg_character c JOIN core.character_sheet sh ON sh.character_id=c.id JOIN public.users u ON u.id=sh.owner_user_id JOIN core.rpg_system s ON s.id=c.rpg_system_id LEFT JOIN core.campaign m ON m.id=c.campaign_id WHERE c.character_type='PLAYER' AND `
+	query := `SELECT c.character_type='NPC' AS npc,c.id,c.name,c.image_url,c.updated_at,m.name campaign,u.display_name AS owner,u.id AS owner_id,s.name AS system FROM core.rpg_character c JOIN core.character_sheet sh ON sh.character_id=c.id JOIN public.users u ON u.id=sh.owner_user_id JOIN core.rpg_system s ON s.id=c.rpg_system_id LEFT JOIN core.campaign m ON m.id=c.campaign_id WHERE c.character_type IN ('PLAYER','NPC') AND `
 	db := r.db.WithContext(ctx)
 	if admin && p.Can("admin") {
 		if err := audit(db, p.ID, "admin.sheets", id); err != nil {
 			return nil, err
 		}
-		err := db.Raw(query+"u.id=? ORDER BY c.updated_at DESC", id).Scan(&list).Error
+		err := db.Raw(query+"c.character_type='PLAYER' AND u.id=? ORDER BY c.updated_at DESC", id).Scan(&list).Error
 		return list, err
 	}
 	if !admin && p.Can("master") {

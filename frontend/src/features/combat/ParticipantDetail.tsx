@@ -196,7 +196,13 @@ export function ParticipantDetail({
 	const props = { p, open, disabled: locked };
 	const key = creature && primaryElementKey(creature.elements);
 	const image = displayImage(creature?.imageUrl ?? sheet.data?.imageUrl);
-	const kind = agent ? "Agente" : p.kind === "threat" ? "Ameaça" : "NPC";
+	const kind = p.npc
+		? "NPC"
+		: agent
+			? "Agente"
+			: p.kind === "threat"
+				? "Ameaça"
+				: "NPC";
 	const descriptor = [
 		kind,
 		creature?.elements.map((el) => el.name).join(" / "),

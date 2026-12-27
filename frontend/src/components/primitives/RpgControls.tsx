@@ -368,10 +368,12 @@ export function RpgInlineSelect({
 	);
 }
 export function RpgAttributeNumber({
+	maximum = 5,
 	label,
 	value,
 	onChange,
 }: {
+	maximum?: number;
 	label: string;
 	value: number;
 	onChange: (value: number) => void;
@@ -384,7 +386,7 @@ export function RpgAttributeNumber({
 				if (next !== null) onChange(next);
 			}}
 			min={0}
-			max={5}
+			max={maximum}
 			precision={0}
 			controls={false}
 			variant="borderless"

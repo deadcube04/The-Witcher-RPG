@@ -8,7 +8,7 @@ import {
 	textSchema,
 } from "@/shared/contracts/common";
 
-const attribute = z.number().int().min(0).max(5);
+const attribute = z.number().int().min(0).max(99);
 const resource = z.strictObject({
 	current: z.number().int(),
 	maximum: z.number().int().min(0),
@@ -76,6 +76,7 @@ export const characterInputSchema = z.strictObject({
 });
 export const characterSchema = characterInputSchema.extend({
 	...entityMetadata,
+	npc: z.boolean().optional(),
 	revision: z.number().int().positive(),
 	imageUrl: imageUrlSchema.default(""),
 });

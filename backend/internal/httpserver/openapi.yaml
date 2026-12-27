@@ -222,6 +222,38 @@ paths:
       responses:
         "2XX": {description: Operação concluída}
         "403": {description: Acesso negado}
+  /api/v1/campaigns/{id}/npcs:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: createNPC
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/CharacterInput'}}
+      responses:
+        "201": {description: Ficha de NPC criada}
+        "403": {description: Acesso negado}
+  /api/v1/campaigns/{id}/npcs/convert:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: convertNPC
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [characterId, expectedRevision]
+              properties:
+                characterId: {type: string, format: uuid}
+                expectedRevision: {type: integer, minimum: 1}
+      responses:
+        "200": {description: Ficha do mestre convertida em NPC}
+        "403": {description: Acesso negado}
+        "409": {description: Revisão desatualizada}
   /api/v1/campaigns/{id}/character-sheets:
     parameters:
       - {in: path, name: id, required: true, schema: {type: string}}

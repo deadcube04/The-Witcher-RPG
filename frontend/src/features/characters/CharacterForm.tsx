@@ -23,6 +23,7 @@ const narrativeFields = [
 ] as const;
 export function CharacterForm({
 	initial,
+	npc = false,
 	revision,
 	systems,
 	campaigns,
@@ -32,6 +33,7 @@ export function CharacterForm({
 	systemLocked = false,
 }: {
 	initial: CharacterInput;
+	npc?: boolean;
 	revision?: number;
 	systems: RpgSystem[];
 	campaigns: Campaign[];
@@ -195,16 +197,21 @@ export function CharacterForm({
 						<>
 							<section>
 								{Editor ? (
-									<form.Subscribe selector={(state) => state.values.campaignId}>
-										{(campaignId) => (
+									<form.Subscribe selector={(state) => state.values}>
+										{(values) => (
 											<Editor
 												value={field.state.value}
 												onChange={field.handleChange}
 												disabled={pending}
-												campaign={campaigns.find(
-													(entry) => entry.id === campaignId,
-												)}
-												supplementId={form.state.values.supplementId}
+												npc={npc}
+												campaign={
+													npc
+														? undefined
+														: campaigns.find(
+																(entry) => entry.id === values.campaignId,
+															)
+												}
+												supplementId={values.supplementId}
 												onSupplementChange={(supplementId) => {
 													form.setFieldValue("supplementId", supplementId);
 													form.setFieldValue("supplementRuleIds", []);
@@ -228,7 +235,7 @@ export function CharacterForm({
 															},
 														});
 												}}
-												supplementRuleIds={form.state.values.supplementRuleIds}
+												supplementRuleIds={values.supplementRuleIds}
 												onSupplementRulesChange={(supplementRuleIds) =>
 													form.setFieldValue(
 														"supplementRuleIds",
@@ -275,9 +282,31 @@ export function CharacterForm({
 				</div>
 			</section>
 			<MutationFeedback error={error} success={false} />
-			<RpgButton submit disabled={photoBusy} loading={pending}>
-				Salvar ficha
-			</RpgButton>
+			<form.Subscribe selector={(state) => state.values.systemData}>
+				{(data) => {
+					const needsClass =
+						npc &&
+						data.kind === "ordem-paranormal" &&
+						data.progressionMode !== "survivor" &&
+						!data.classId;
+					return (
+						<div className="flex flex-wrap items-center gap-3">
+							<RpgButton
+								submit
+								disabled={photoBusy || needsClass}
+								loading={pending}
+							>
+								{npc ? "Criar NPC" : "Salvar ficha"}
+							</RpgButton>
+							{needsClass && (
+								<span role="status">
+									Escolha uma classe para criar a ficha.
+								</span>
+							)}
+						</div>
+					);
+				}}
+			</form.Subscribe>
 		</RpgForm>
 	);
 }

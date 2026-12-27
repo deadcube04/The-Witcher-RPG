@@ -214,6 +214,7 @@ export function EditableCharacterSheet({
 	);
 	const systemView = View && (
 		<View
+			npc={character.npc}
 			value={draft.systemData}
 			onChange={(systemData) => updateDraft({ ...draft, systemData })}
 		/>
@@ -263,6 +264,7 @@ export function EditableCharacterSheet({
 							title={draft.name}
 							className="max-w-32 truncate font-medium sm:max-w-56"
 						>
+							{character.npc && "NPC · "}
 							{draft.name || "Sem nome"}
 						</li>
 					</ol>

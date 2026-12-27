@@ -3,7 +3,7 @@ import type { SheetViewProps } from "@/features/characters/registry";
 import { OrdemAttributeDiagram } from "@/features/characters/ordem/OrdemAttributeDiagram";
 
 import { sheetResources } from "@/features/characters/ordem/fields";
-export function OrdemView({ value, onChange }: SheetViewProps) {
+export function OrdemView({ value, onChange, npc }: SheetViewProps) {
 	if (value.kind !== "ordem-paranormal") return null;
 	const fields = sheetResources.filter(({ key }) =>
 		value.resources.determination
@@ -14,6 +14,7 @@ export function OrdemView({ value, onChange }: SheetViewProps) {
 	return (
 		<div className="grid min-w-0 gap-4 border-t border-(--edge) pt-4">
 			<OrdemAttributeDiagram
+				maximum={npc ? 99 : 5}
 				value={value.attributes}
 				onChange={
 					onChange

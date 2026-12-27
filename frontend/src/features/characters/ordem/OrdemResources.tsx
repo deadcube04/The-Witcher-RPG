@@ -3,6 +3,7 @@ import type { OrdemData } from "@/shared/contracts/character-sheet";
 import { resourceFields } from "@/features/characters/ordem/fields";
 
 export function OrdemResources({
+	creatingNPC,
 	value,
 	onChange,
 	disabled,
@@ -11,6 +12,7 @@ export function OrdemResources({
 	value: OrdemData["resources"];
 	onChange: (value: OrdemData["resources"]) => void;
 	disabled?: boolean;
+	creatingNPC?: boolean;
 	determinationEnabled?: boolean;
 }) {
 	const fields = determinationEnabled
@@ -37,17 +39,19 @@ export function OrdemResources({
 							className="space-y-4 border border-(--edge) p-5"
 						>
 							<legend className="px-2 text-lg">{field.label}</legend>
-							<RpgNumber
-								label={`${field.label} atual`}
-								value={resource.current}
-								onChange={(current) =>
-									onChange({
-										...value,
-										[field.key]: { ...resource, current },
-									})
-								}
-								disabled={disabled}
-							/>
+							{!creatingNPC && (
+								<RpgNumber
+									label={`${field.label} atual`}
+									value={resource.current}
+									onChange={(current) =>
+										onChange({
+											...value,
+											[field.key]: { ...resource, current },
+										})
+									}
+									disabled={disabled}
+								/>
+							)}
 							<RpgNumber
 								label={`${field.label} ajuste do máximo`}
 								value={resource.maxAdjustment}
@@ -60,7 +64,9 @@ export function OrdemResources({
 								disabled={disabled}
 							/>
 							<p className="text-xs opacity-70">
-								Máximo calculado: {resource.maximum}
+								{creatingNPC
+									? "Começa com o máximo calculado pela ficha, incluindo o ajuste."
+									: "Máximo calculado: " + resource.maximum}
 							</p>
 							{field.key !== "health" && (
 								<RpgNumber

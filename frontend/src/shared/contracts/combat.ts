@@ -28,6 +28,7 @@ const defense = z.strictObject({
 	reduction: n,
 });
 const unit = z.strictObject({
+	npc: bool.optional(),
 	defenses: z.record(str, defense).optional(),
 	id,
 	kind: z.enum(["agent", "threat", "npc"]),

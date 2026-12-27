@@ -155,7 +155,7 @@ func (r *Repository) SupplementDefinitionAllowed(ctx context.Context, character 
 	if row.SupplementID == nil {
 		return nil
 	}
-	access, err := r.SupplementAccess(ctx, character.SystemID, character.CampaignID, character.SupplementID, character.SupplementRuleIDs)
+	access, err := r.SupplementAccess(ctx, character.SystemID, character.RuleCampaignID(), character.SupplementID, character.SupplementRuleIDs)
 	if err != nil {
 		return err
 	}

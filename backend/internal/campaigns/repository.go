@@ -211,10 +211,10 @@ func (r *Repository) writeSupplement(tx *gorm.DB, campaignID string, setting *do
 func (r *Repository) UpdateSettings(ctx context.Context, campaign domain.Campaign, settings domain.CampaignSettings) (domain.Campaign, error) {
 	err := r.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var classIDs, originIDs []string
-		if err := tx.Table("core.rpg_character AS c").Select("cc.class_id").Joins("JOIN core.character_class AS cc ON cc.character_id=c.id").Where("c.campaign_id=?", campaign.ID).Scan(&classIDs).Error; err != nil {
+		if err := tx.Table("core.rpg_character AS c").Select("cc.class_id").Joins("JOIN core.character_class AS cc ON cc.character_id=c.id").Where("c.character_type='PLAYER' AND c.campaign_id=?", campaign.ID).Scan(&classIDs).Error; err != nil {
 			return err
 		}
-		if err := tx.Table("core.rpg_character AS c").Select("co.origin_id").Joins("JOIN core.character_origin AS co ON co.character_id=c.id").Where("c.campaign_id=?", campaign.ID).Scan(&originIDs).Error; err != nil {
+		if err := tx.Table("core.rpg_character AS c").Select("co.origin_id").Joins("JOIN core.character_origin AS co ON co.character_id=c.id").Where("c.character_type='PLAYER' AND c.campaign_id=?", campaign.ID).Scan(&originIDs).Error; err != nil {
 			return err
 		}
 		for _, id := range classIDs {
@@ -232,16 +232,16 @@ func (r *Repository) UpdateSettings(ctx context.Context, campaign domain.Campaig
 			sid := campaign.Settings.Supplement.ID
 			active := settings.Supplement != nil && settings.Supplement.ID == sid
 			checks := []struct{ query, category string }{
-				{"SELECT count(*) FROM core.rpg_character c JOIN core.character_origin co ON co.character_id=c.id JOIN core.origin_definition d ON d.id=co.origin_id WHERE c.campaign_id=? AND d.supplement_id=?", ""},
-				{"SELECT count(*) FROM core.rpg_character c JOIN core.character_item ci ON ci.character_id=c.id JOIN core.item_definition d ON d.id=ci.item_id WHERE c.campaign_id=? AND d.supplement_id=?", "items"},
-				{"SELECT count(*) FROM core.rpg_character c JOIN core.character_attack ca ON ca.character_id=c.id JOIN core.item_definition d ON d.id=ca.source_item_id WHERE c.campaign_id=? AND d.supplement_id=?", "items"},
-				{"SELECT count(*) FROM core.rpg_character c JOIN core.character_item ci ON ci.character_id=c.id JOIN ordem.character_item_modification cm ON cm.inventory_entry_id=ci.id JOIN ordem.item_modification d ON d.id=cm.modification_id WHERE c.campaign_id=? AND d.supplement_id=?", "modifications"},
-				{"SELECT count(*) FROM core.rpg_character c JOIN ordem.character_supplement_trail ct ON ct.character_id=c.id JOIN core.archetype_definition d ON d.id=ct.archetype_id WHERE c.campaign_id=? AND d.supplement_id=?", "trails"},
-				{"SELECT count(*) FROM core.rpg_character c JOIN core.character_ability ca ON ca.character_id=c.id JOIN core.ability_definition d ON d.id=ca.ability_id JOIN ordem.ritual rt ON rt.ability_id=d.id WHERE c.campaign_id=? AND d.supplement_id=?", "rituals"},
-				{"SELECT count(*) FROM core.rpg_character c JOIN core.character_ability ca ON ca.character_id=c.id JOIN core.ability_definition d ON d.id=ca.ability_id WHERE c.campaign_id=? AND d.supplement_id=? AND d.ability_type='TRAIL_ABILITY'", "trails"},
-				{"SELECT count(*) FROM core.rpg_character c JOIN core.character_ability ca ON ca.character_id=c.id JOIN core.ability_definition d ON d.id=ca.ability_id WHERE c.campaign_id=? AND d.supplement_id=? AND d.ability_type NOT IN ('TRAIL_ABILITY','RITUAL')", "powers"},
-				{"SELECT count(*) FROM core.rpg_character c JOIN core.character_ability ca ON ca.character_id=c.id JOIN ordem.supplement_ability_classification sc ON sc.ability_id=ca.ability_id WHERE c.campaign_id=? AND sc.supplement_id=?", "powers"},
-				{"SELECT count(*) FROM core.rpg_character c JOIN ordem.character_progression_runtime p ON p.character_id=c.id WHERE c.campaign_id=? AND p.mode='survivor' AND ?::uuid IS NOT NULL", "survivor"},
+				{"SELECT count(*) FROM core.rpg_character c JOIN core.character_origin co ON co.character_id=c.id JOIN core.origin_definition d ON d.id=co.origin_id WHERE c.character_type='PLAYER' AND c.campaign_id=? AND d.supplement_id=?", ""},
+				{"SELECT count(*) FROM core.rpg_character c JOIN core.character_item ci ON ci.character_id=c.id JOIN core.item_definition d ON d.id=ci.item_id WHERE c.character_type='PLAYER' AND c.campaign_id=? AND d.supplement_id=?", "items"},
+				{"SELECT count(*) FROM core.rpg_character c JOIN core.character_attack ca ON ca.character_id=c.id JOIN core.item_definition d ON d.id=ca.source_item_id WHERE c.character_type='PLAYER' AND c.campaign_id=? AND d.supplement_id=?", "items"},
+				{"SELECT count(*) FROM core.rpg_character c JOIN core.character_item ci ON ci.character_id=c.id JOIN ordem.character_item_modification cm ON cm.inventory_entry_id=ci.id JOIN ordem.item_modification d ON d.id=cm.modification_id WHERE c.character_type='PLAYER' AND c.campaign_id=? AND d.supplement_id=?", "modifications"},
+				{"SELECT count(*) FROM core.rpg_character c JOIN ordem.character_supplement_trail ct ON ct.character_id=c.id JOIN core.archetype_definition d ON d.id=ct.archetype_id WHERE c.character_type='PLAYER' AND c.campaign_id=? AND d.supplement_id=?", "trails"},
+				{"SELECT count(*) FROM core.rpg_character c JOIN core.character_ability ca ON ca.character_id=c.id JOIN core.ability_definition d ON d.id=ca.ability_id JOIN ordem.ritual rt ON rt.ability_id=d.id WHERE c.character_type='PLAYER' AND c.campaign_id=? AND d.supplement_id=?", "rituals"},
+				{"SELECT count(*) FROM core.rpg_character c JOIN core.character_ability ca ON ca.character_id=c.id JOIN core.ability_definition d ON d.id=ca.ability_id WHERE c.character_type='PLAYER' AND c.campaign_id=? AND d.supplement_id=? AND d.ability_type='TRAIL_ABILITY'", "trails"},
+				{"SELECT count(*) FROM core.rpg_character c JOIN core.character_ability ca ON ca.character_id=c.id JOIN core.ability_definition d ON d.id=ca.ability_id WHERE c.character_type='PLAYER' AND c.campaign_id=? AND d.supplement_id=? AND d.ability_type NOT IN ('TRAIL_ABILITY','RITUAL')", "powers"},
+				{"SELECT count(*) FROM core.rpg_character c JOIN core.character_ability ca ON ca.character_id=c.id JOIN ordem.supplement_ability_classification sc ON sc.ability_id=ca.ability_id WHERE c.character_type='PLAYER' AND c.campaign_id=? AND sc.supplement_id=?", "powers"},
+				{"SELECT count(*) FROM core.rpg_character c JOIN ordem.character_progression_runtime p ON p.character_id=c.id WHERE c.character_type='PLAYER' AND c.campaign_id=? AND p.mode='survivor' AND ?::uuid IS NOT NULL", "survivor"},
 			}
 			for _, check := range checks {
 				if err := tx.Raw(check.query, campaign.ID, sid).Scan(&references).Error; err != nil {
@@ -252,7 +252,7 @@ func (r *Repository) UpdateSettings(ctx context.Context, campaign domain.Campaig
 				}
 			}
 			for mode, slug := range map[string]string{"level-nex": "nex-experiencia-p100-separando-nivel-e-nex", "patent": "evolucao-por-patentes"} {
-				if err := tx.Raw("SELECT count(*) FROM core.rpg_character c JOIN ordem.character_progression_runtime p ON p.character_id=c.id WHERE c.campaign_id=? AND p.mode=?", campaign.ID, mode).Scan(&references).Error; err != nil {
+				if err := tx.Raw("SELECT count(*) FROM core.rpg_character c JOIN ordem.character_progression_runtime p ON p.character_id=c.id WHERE c.character_type='PLAYER' AND c.campaign_id=? AND p.mode=?", campaign.ID, mode).Scan(&references).Error; err != nil {
 					return err
 				}
 				if references == 0 {
@@ -269,7 +269,7 @@ func (r *Repository) UpdateSettings(ctx context.Context, campaign domain.Campaig
 					return apperr.ErrInUse
 				}
 			}
-			if err := tx.Raw("SELECT count(*) FROM core.rpg_character c JOIN ordem.character_determination d ON d.character_id=c.id WHERE c.campaign_id=?", campaign.ID).Scan(&references).Error; err != nil {
+			if err := tx.Raw("SELECT count(*) FROM core.rpg_character c JOIN ordem.character_determination d ON d.character_id=c.id WHERE c.character_type='PLAYER' AND c.campaign_id=?", campaign.ID).Scan(&references).Error; err != nil {
 				return err
 			}
 			if references > 0 {
@@ -398,10 +398,13 @@ func (r *Repository) DeleteCampaign(ctx context.Context, id string) error {
 		if count == 0 {
 			return apperr.ErrNotFound
 		}
-		if err := tx.Exec("INSERT INTO ordem.character_supplement(character_id,supplement_id) SELECT sh.character_id,cs.supplement_id FROM core.character_sheet sh JOIN core.rpg_character c ON c.id=sh.character_id JOIN ordem.campaign_supplement cs ON cs.campaign_id=c.campaign_id WHERE c.campaign_id=? ON CONFLICT (character_id) DO NOTHING", id).Error; err != nil {
+		if err := tx.Exec("INSERT INTO ordem.character_supplement(character_id,supplement_id) SELECT sh.character_id,cs.supplement_id FROM core.character_sheet sh JOIN core.rpg_character c ON c.id=sh.character_id JOIN ordem.campaign_supplement cs ON cs.campaign_id=c.campaign_id WHERE c.character_type='PLAYER' AND c.campaign_id=? ON CONFLICT (character_id) DO NOTHING", id).Error; err != nil {
 			return err
 		}
-		if err := tx.Exec("INSERT INTO ordem.character_supplement_rule(character_id,rule_id) SELECT sh.character_id,cr.rule_id FROM core.character_sheet sh JOIN core.rpg_character c ON c.id=sh.character_id JOIN ordem.campaign_supplement_rule cr ON cr.campaign_id=c.campaign_id WHERE c.campaign_id=? ON CONFLICT DO NOTHING", id).Error; err != nil {
+		if err := tx.Exec("INSERT INTO ordem.character_supplement_rule(character_id,rule_id) SELECT sh.character_id,cr.rule_id FROM core.character_sheet sh JOIN core.rpg_character c ON c.id=sh.character_id JOIN ordem.campaign_supplement_rule cr ON cr.campaign_id=c.campaign_id WHERE c.character_type='PLAYER' AND c.campaign_id=? ON CONFLICT DO NOTHING", id).Error; err != nil {
+			return err
+		}
+		if err := tx.Table("core.rpg_character").Where("campaign_id = ? AND character_type='NPC'", id).Update("character_type", "PLAYER").Error; err != nil {
 			return err
 		}
 		if err := tx.Table("core.rpg_character").Where("campaign_id = ?", id).Update("campaign_id", nil).Error; err != nil {

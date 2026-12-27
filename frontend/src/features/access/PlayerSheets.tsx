@@ -5,7 +5,7 @@ import { RpgImage } from "@/components/media/RpgImage";
 import { RpgErrorState, RpgSkeleton } from "@/components/feedback/RemoteState";
 import { client, player, roster, can, type Summary } from "@/shared/api/access";
 
-function SheetList({
+export function SheetList({
 	items,
 	campaign,
 }: {
@@ -27,7 +27,8 @@ function SheetList({
 					<div className="min-w-36 flex-1 wrap-anywhere">
 						<h3 className="font-serif text-2xl">{s.name}</h3>
 						<p className="text-sm">
-							{campaign ? s.owner : s.campaign || "Avulsa"} · {s.system}
+							{campaign ? (s.npc ? "NPC" : s.owner) : s.campaign || "Avulsa"} ·{" "}
+							{s.system}
 						</p>
 						<p className="mt-1 text-xs text-(--muted)">
 							Atualizada em {new Date(s.updatedAt).toLocaleString("pt-BR")}
@@ -77,7 +78,7 @@ export function CampaignRoster({
 					</Link>
 				)}
 			</header>
-			<SheetList items={result.data} campaign={id} />
+			<SheetList items={result.data.filter((s) => !s.npc)} campaign={id} />
 		</section>
 	);
 }

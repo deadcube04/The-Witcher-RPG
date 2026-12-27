@@ -16,7 +16,7 @@ import {
 	RpgNumber,
 } from "@/components/primitives/RpgControls";
 import { ParticipantPicker } from "@/features/combat/ParticipantPicker";
-type Row = Entry & { key: string };
+type Row = Entry & { key: string; npc?: boolean };
 const defaults: { name: string; rows: Row[] } = {
 	name: "Cena rápida",
 	rows: [],
@@ -170,7 +170,7 @@ export function QuickSceneForm({ campaignId, used, busy, submit }: Props) {
 																		agent: "Agente",
 																		npc: "NPC",
 																		threat: "Ameaça",
-																	}[row.kind]
+																	}[row.npc ? "npc" : row.kind]
 																}
 																value={row.name}
 																onChange={(name) => update({ name })}

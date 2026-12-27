@@ -14,6 +14,7 @@ import (
 )
 
 type characterRow struct {
+	NPC         bool
 	Revision    int64
 	ID          string
 	Name        string
@@ -40,18 +41,18 @@ func (s *Repository) allowedIDs(ctx context.Context, standalone, linked bool) ([
 
 func (s *Repository) Character(ctx context.Context, id string) (domain.Character, error) {
 	var row characterRow
-	err := s.DB.WithContext(ctx).Table("core.rpg_character AS c").Select("sh.revision, c.id, c.name, c.rpg_system_id, c.campaign_id, c.image_url, c.description, c.appearance, c.personality, c.background, c.objective, c.created_at, c.updated_at").Joins("JOIN core.character_sheet AS sh ON sh.character_id = c.id").Where("c.id = ? AND sh.owner_user_id = ? AND c.character_type = 'PLAYER'", id, s.UserID).Take(&row).Error
+	err := s.DB.WithContext(ctx).Table("core.rpg_character AS c").Select("c.character_type='NPC' AS npc, sh.revision, c.id, c.name, c.rpg_system_id, c.campaign_id, c.image_url, c.description, c.appearance, c.personality, c.background, c.objective, c.created_at, c.updated_at").Joins("JOIN core.character_sheet AS sh ON sh.character_id = c.id").Where("c.id = ? AND sh.owner_user_id = ? AND c.character_type IN ('PLAYER','NPC')", id, s.UserID).Take(&row).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return domain.Character{}, apperr.ErrNotFound
 	}
 	if err != nil {
 		return domain.Character{}, fmt.Errorf("read character: %w", err)
 	}
-	c := domain.Character{Revision: row.Revision, ID: row.ID, OwnerID: s.UserID, Name: row.Name, SystemID: row.RpgSystemID, CampaignID: row.CampaignID, ImageURL: deref(row.ImageURL), Description: deref(row.Description), Appearance: deref(row.Appearance), Personality: deref(row.Personality), Background: deref(row.Background), Objective: deref(row.Objective), CreatedAt: utcTime(row.CreatedAt), UpdatedAt: utcTime(row.UpdatedAt)}
+	c := domain.Character{NPC: row.NPC, Revision: row.Revision, ID: row.ID, OwnerID: s.UserID, Name: row.Name, SystemID: row.RpgSystemID, CampaignID: row.CampaignID, ImageURL: deref(row.ImageURL), Description: deref(row.Description), Appearance: deref(row.Appearance), Personality: deref(row.Personality), Background: deref(row.Background), Objective: deref(row.Objective), CreatedAt: utcTime(row.CreatedAt), UpdatedAt: utcTime(row.UpdatedAt)}
 	c.SystemData.Kind = "ordem-paranormal"
 	c.SystemData.ProgressionMode = "nex"
 	c.SupplementRuleIDs = []string{}
-	if row.CampaignID == nil {
+	if c.RuleCampaignID() == nil {
 		var supplementID string
 		if err := s.DB.WithContext(ctx).Table("ordem.character_supplement").Select("supplement_id").Where("character_id=?", id).Scan(&supplementID).Error; err != nil {
 			return domain.Character{}, err
@@ -297,16 +298,20 @@ func (s *Repository) CharacterOptions(ctx context.Context, systemID string) (dom
 }
 
 func (s *Repository) CreateCharacter(ctx context.Context, in domain.CharacterInput) (domain.Character, error) {
+	kind := "PLAYER"
+	if in.NPC {
+		kind = "NPC"
+	}
 	var id string
 	err := s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Raw(`INSERT INTO core.rpg_character(rpg_system_id, name, character_type, campaign_id, description, appearance, personality, background, objective, image_url)
-			VALUES (?, ?, 'PLAYER', ?, ?, ?, ?, ?, ?, ?) RETURNING id`, in.SystemID, in.Name, in.CampaignID, in.Description, in.Appearance, in.Personality, in.Background, in.Objective, in.ImageURL).Scan(&id).Error; err != nil {
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`, in.SystemID, in.Name, kind, in.CampaignID, in.Description, in.Appearance, in.Personality, in.Background, in.Objective, in.ImageURL).Scan(&id).Error; err != nil {
 			return err
 		}
 		if err := tx.Exec("INSERT INTO core.character_sheet(character_id, owner_user_id) VALUES (?, ?)", id, s.UserID).Error; err != nil {
 			return err
 		}
-		if err := writeStandaloneSupplement(tx, id, in.CampaignID, in.SupplementID, in.SupplementRuleIDs); err != nil {
+		if err := writeStandaloneSupplement(tx, id, in.CampaignID == nil || in.NPC, in.SupplementID, in.SupplementRuleIDs); err != nil {
 			return err
 		}
 		return s.writeCharacterData(tx, id, in.SystemID, in.SystemData)
@@ -342,7 +347,7 @@ func (s *Repository) UpdateCharacter(ctx context.Context, id string, in domain.C
 		if result.RowsAffected == 0 {
 			return apperr.ErrNotFound
 		}
-		if err := writeStandaloneSupplement(tx, id, in.CampaignID, in.SupplementID, in.SupplementRuleIDs); err != nil {
+		if err := writeStandaloneSupplement(tx, id, in.CampaignID == nil || in.NPC, in.SupplementID, in.SupplementRuleIDs); err != nil {
 			return err
 		}
 		if err := s.writeCharacterData(tx, id, in.SystemID, in.SystemData); err != nil {
@@ -452,11 +457,11 @@ func (s *Repository) writeCharacterData(tx *gorm.DB, id, systemID string, d doma
 	return nil
 }
 
-func writeStandaloneSupplement(tx *gorm.DB, id string, campaignID, supplementID *string, ruleIDs []string) error {
+func writeStandaloneSupplement(tx *gorm.DB, id string, independent bool, supplementID *string, ruleIDs []string) error {
 	if err := tx.Exec("DELETE FROM ordem.character_supplement WHERE character_id=?", id).Error; err != nil {
 		return err
 	}
-	if campaignID == nil && supplementID != nil {
+	if independent && supplementID != nil {
 		if err := tx.Exec("INSERT INTO ordem.character_supplement(character_id,supplement_id) VALUES (?,?)", id, *supplementID).Error; err != nil {
 			return err
 		}

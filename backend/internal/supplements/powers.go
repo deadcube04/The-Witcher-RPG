@@ -28,6 +28,10 @@ func (s *Service) Powers(ctx context.Context, supplementID, characterID string, 
 	if supplementID == "" || (!allowPowers && !allowTrails) {
 		return out, nil
 	}
+	var npc bool
+	if err := s.db.WithContext(ctx).Raw("SELECT EXISTS(SELECT FROM core.rpg_character c JOIN core.character_sheet sh ON sh.character_id=c.id WHERE c.id=? AND c.character_type='NPC' AND sh.owner_user_id=?)", characterID, s.userID).Scan(&npc).Error; err != nil {
+		return nil, fmt.Errorf("read power restrictions: %w", err)
+	}
 	var rows []Power
 	err := s.db.WithContext(ctx).Table("core.ability_definition AS a").Select(`a.id, a.name, a.ability_type, COALESCE(ad.effect_text,a.description,'') AS effect_text,
 		ad.prerequisite_text, ad.affinity_effect, COALESCE(a.supplement_page_start, ac.source_page) AS source_page`).
@@ -52,6 +56,11 @@ func (s *Service) Powers(ctx context.Context, supplementID, characterID string, 
 	}
 	for _, row := range rows {
 		if hidden[row.ID] {
+			continue
+		}
+		if npc && allowPowers && allowTrails {
+			row.Selected = selected[row.ID]
+			out = append(out, row)
 			continue
 		}
 		if row.AbilityType == "TRAIL_ABILITY" {

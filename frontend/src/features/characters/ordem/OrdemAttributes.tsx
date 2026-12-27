@@ -1,8 +1,9 @@
-import { RpgNumber } from "../../../components/primitives/RpgControls";
-import type { OrdemData } from "../../../shared/contracts/character-sheet";
-import { attributeFields } from "./fields";
+import { RpgNumber } from "@/components/primitives/RpgControls";
+import type { OrdemData } from "@/shared/contracts/character-sheet";
+import { attributeFields } from "@/features/characters/ordem/fields";
 
 export function OrdemAttributes({
+	maximum = 5,
 	value,
 	onChange,
 	disabled,
@@ -10,6 +11,7 @@ export function OrdemAttributes({
 	value: OrdemData["attributes"];
 	onChange: (value: OrdemData["attributes"]) => void;
 	disabled?: boolean;
+	maximum?: number;
 }) {
 	return (
 		<section className="space-y-5">
@@ -29,7 +31,7 @@ export function OrdemAttributes({
 						<RpgNumber
 							label={field.label}
 							min={0}
-							max={5}
+							max={maximum}
 							value={value[field.key]}
 							onChange={(next) => onChange({ ...value, [field.key]: next })}
 							disabled={disabled}

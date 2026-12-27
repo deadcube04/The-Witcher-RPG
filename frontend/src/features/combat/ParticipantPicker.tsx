@@ -27,7 +27,7 @@ type Props = {
 	campaignId: string;
 	used: string[];
 	single?: boolean;
-	add: (entries: Entry[]) => void;
+	add: (entries: (Entry & { npc?: boolean })[]) => void;
 };
 const choice =
 	"flex min-h-14 w-full items-center gap-3 rounded-lg p-2 text-left text-sm hover:bg-(--surface-raised) aria-pressed:bg-(--accent)/10 aria-pressed:text-(--accent) disabled:opacity-60";
@@ -216,10 +216,11 @@ function NPCPicker({ add }: Pick<Props, "add">) {
 }
 export function ParticipantPicker({ campaignId, used, add, single }: Props) {
 	const sheets = useQuery(roster(campaignId));
-	const agents = sheets.data;
+	const agents = sheets.data?.filter((s) => !s.npc);
 	const [tab, choose] = useState<string>();
 	const active =
 		tab ?? (agents?.length || !can("bestiary") ? "Agentes" : "Ameaças");
+	const choices = active === "NPC" ? sheets.data?.filter((s) => s.npc) : agents;
 	return (
 		<section className="min-w-0 space-y-4 rounded-xl border border-(--edge)/65 bg-(--surface) p-4 @min-[48rem]:p-5">
 			<h2 className="flex items-center gap-2 font-serif text-2xl font-semibold">
@@ -241,20 +242,31 @@ export function ParticipantPicker({ campaignId, used, add, single }: Props) {
 						</button>
 					))}
 			</div>
-			{active === "Agentes" ? (
+			{active === "NPC" && (
+				<div className="space-y-3">
+					<h3 className="font-semibold">NPC rápido</h3>
+					<NPCPicker add={add} />
+					<h3 className="border-t border-(--edge) pt-4 font-semibold">
+						NPCs da campanha
+					</h3>
+				</div>
+			)}
+			{active !== "Ameaças" ? (
 				sheets.isPending ? (
 					<p role="status">Carregando fichas…</p>
 				) : sheets.isError ? (
 					<RpgButton secondary onClick={() => void sheets.refetch()}>
 						Recarregar fichas
 					</RpgButton>
-				) : !agents?.length || !can("bestiary") ? (
+				) : !choices?.length ? (
 					<p className="text-sm text-(--muted)">
-						Vincule uma ficha à campanha ou adicione uma ameaça ou NPC.
+						{active === "NPC"
+							? "Nenhum NPC com ficha nesta campanha."
+							: "Vincule uma ficha à campanha ou adicione uma ameaça ou NPC."}
 					</p>
 				) : (
 					<div className="max-h-[50dvh] overflow-y-auto">
-						{agents.map((c) => {
+						{choices.map((c) => {
 							const included = used.includes(c.id);
 							return (
 								<button
@@ -266,6 +278,7 @@ export function ParticipantPicker({ campaignId, used, add, single }: Props) {
 										add([
 											{
 												kind: "agent",
+												npc: c.npc,
 												referenceId: c.id,
 												name: c.name,
 												initiative: 0,
@@ -277,7 +290,9 @@ export function ParticipantPicker({ campaignId, used, add, single }: Props) {
 									<span className="min-w-0 flex-1 font-semibold wrap-anywhere">
 										{c.name}
 									</span>
-									<span className="text-sm text-(--muted)">{c.owner}</span>
+									<span className="text-sm text-(--muted)">
+										{c.npc ? "NPC" : c.owner}
+									</span>
 									{included ? (
 										<PiCheckBold aria-label="Incluído" />
 									) : (
@@ -291,8 +306,6 @@ export function ParticipantPicker({ campaignId, used, add, single }: Props) {
 						})}
 					</div>
 				)
-			) : active === "NPC" ? (
-				<NPCPicker add={add} />
 			) : (
 				<ThreatPicker single={single} add={add} />
 			)}

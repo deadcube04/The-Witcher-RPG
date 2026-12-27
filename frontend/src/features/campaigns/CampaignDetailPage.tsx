@@ -1,9 +1,10 @@
 import { CampaignInviteCode } from "@/features/campaigns/CampaignInviteCode";
-import { can } from "@/shared/api/access";
+import { CampaignNPCs } from "@/features/campaigns/CampaignNPCs";
+import { SheetList, CampaignRoster } from "@/features/access/PlayerSheets";
+import { can, roster } from "@/shared/api/access";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { CampaignRoster } from "@/features/access/PlayerSheets";
 import { RpgErrorState, RpgSkeleton } from "@/components/feedback/RemoteState";
 import { queries } from "@/shared/api/queries";
 import { rememberAccess } from "@/shared/lib/recent-access";
@@ -17,6 +18,7 @@ export function CampaignDetailPage() {
 	const campaign = useQuery(queries.campaign(campaignId));
 
 	const systems = useQuery(queries.systems);
+	const sheets = useQuery({ ...roster(campaignId), enabled: can("master") });
 	useEffect(() => {
 		if (campaign.data)
 			rememberAccess({
@@ -81,6 +83,34 @@ export function CampaignDetailPage() {
 				</div>
 			</MediaFrame>
 			<CampaignInviteCode key={item.id} code={item.inviteCode} />
+			{can("master") && system?.slug === "ordem-paranormal" && (
+				<section className="space-y-4 border-y border-(--edge) py-5">
+					<div className="flex flex-wrap items-center justify-between gap-4">
+						<h2 className="font-serif text-3xl">NPCs da campanha</h2>
+						{item.status === "active" && (
+							<CampaignNPCs key={item.id} campaign={item} system={system} />
+						)}
+					</div>
+					{sheets.isPending ? (
+						<RpgSkeleton />
+					) : sheets.isError ? (
+						<RpgErrorState
+							error={sheets.error}
+							retry={() => void sheets.refetch()}
+						/>
+					) : sheets.data.some((s) => s.npc) ? (
+						<SheetList
+							items={sheets.data.filter((s) => s.npc)}
+							campaign={item.id}
+						/>
+					) : (
+						<p className="text-sm text-(--muted)">
+							Nenhum NPC com ficha nesta campanha. Os NPCs rápidos ficam apenas
+							na cena.
+						</p>
+					)}
+				</section>
+			)}
 			<CampaignRulesEditor campaign={item} />
 			<div className="grid gap-6 @min-[44rem]:grid-cols-[minmax(0,0.75fr)_minmax(20rem,1.25fr)]">
 				<div>

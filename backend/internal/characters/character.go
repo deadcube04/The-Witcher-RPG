@@ -62,7 +62,7 @@ func (s *Character) CatalogVisibility(ctx context.Context, characterID, category
 	if err != nil {
 		return "", false, err
 	}
-	access, err := s.repo.SupplementAccess(ctx, character.SystemID, character.CampaignID, character.SupplementID, character.SupplementRuleIDs)
+	access, err := s.repo.SupplementAccess(ctx, character.SystemID, character.RuleCampaignID(), character.SupplementID, character.SupplementRuleIDs)
 	if err != nil {
 		return "", false, err
 	}
@@ -81,6 +81,7 @@ func (s *Character) Options(ctx context.Context) (domain.CharacterOptions, error
 	return domain.CharacterOptions{}, apperr.ErrNotFound
 }
 func (s *Character) Create(ctx context.Context, in domain.CharacterInput) (domain.Character, error) {
+	in.NPC = false
 	if err := s.prepare(ctx, &in, nil); err != nil {
 		return domain.Character{}, err
 	}
@@ -100,6 +101,7 @@ func (s *Character) Update(ctx context.Context, id string, in domain.CharacterIn
 	if in.SystemID != old.SystemID {
 		return domain.Character{}, ErrSystemMismatch
 	}
+	in.NPC = old.NPC
 	if err := s.prepare(ctx, &in, &old); err != nil {
 		return domain.Character{}, err
 	}
@@ -110,6 +112,10 @@ func (s *Character) Delete(ctx context.Context, id string) error {
 }
 
 func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old *domain.Character) error {
+	ruleCampaign := in.CampaignID
+	if in.NPC {
+		ruleCampaign = nil
+	}
 	in.Name = strings.TrimSpace(in.Name)
 	if in.ImageURL != "" && (old == nil || old.ImageURL != in.ImageURL) {
 		if s.images == nil {
@@ -137,12 +143,12 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 	if d.ProgressionMode == "" {
 		d.ProgressionMode = "nex"
 	}
-	if old != nil && old.SystemData.ProgressionMode == "survivor" && d.ProgressionMode != "survivor" && (old.SystemData.SurvivorStage == nil || *old.SystemData.SurvivorStage < 5) {
+	if !in.NPC && old != nil && old.SystemData.ProgressionMode == "survivor" && d.ProgressionMode != "survivor" && (old.SystemData.SurvivorStage == nil || *old.SystemData.SurvivorStage < 5) {
 		return ErrInvalid
 	}
-	if in.CampaignID != nil {
+	if ruleCampaign != nil {
 		if old == nil {
-			ok, err := s.repo.CampaignMatches(ctx, *in.CampaignID, in.SystemID)
+			ok, err := s.repo.CampaignMatches(ctx, *ruleCampaign, in.SystemID)
 			if err != nil {
 				return err
 			}
@@ -150,7 +156,7 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 				return ErrSystemMismatch
 			}
 		}
-		allowed, err := s.repo.CampaignAllows(ctx, *in.CampaignID, d.ClassID, d.OriginID)
+		allowed, err := s.repo.CampaignAllows(ctx, *ruleCampaign, d.ClassID, d.OriginID)
 		if err != nil {
 			return err
 		}
@@ -158,14 +164,14 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 			return apperr.ErrCampaignRestriction
 		}
 	}
-	if in.CampaignID == nil && in.SupplementID != nil {
+	if ruleCampaign == nil && in.SupplementID != nil {
 		expanded, err := s.repo.ExpandRuleIDs(ctx, *in.SupplementID, in.SupplementRuleIDs)
 		if err != nil {
 			return err
 		}
 		in.SupplementRuleIDs = expanded
 	}
-	access, err := s.repo.SupplementAccess(ctx, in.SystemID, in.CampaignID, in.SupplementID, in.SupplementRuleIDs)
+	access, err := s.repo.SupplementAccess(ctx, in.SystemID, ruleCampaign, in.SupplementID, in.SupplementRuleIDs)
 	if err != nil {
 		return err
 	}
@@ -174,7 +180,7 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 			return err
 		}
 	}
-	if in.CampaignID != nil && d.ProgressionMode != "survivor" {
+	if ruleCampaign != nil && d.ProgressionMode != "survivor" {
 		required := "nex"
 		if access.Rules["evolucao-por-patentes"] {
 			required = "patent"
@@ -194,9 +200,16 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 	if d.DefenseAbilities < -999 || d.DefenseAbilities > 999 || d.DefenseConditions < -999 || d.DefenseConditions > 999 {
 		return ErrInvalid
 	}
-	attrs := []int{d.Attributes.Agility, d.Attributes.Strength, d.Attributes.Intellect, d.Attributes.Presence, d.Attributes.Vigor}
-	for _, value := range attrs {
-		if value < 0 || value > 5 {
+	// A detached NPC keeps its original scores, but a player cannot raise them beyond five.
+	scores := func(a domain.Attributes) [5]int {
+		return [5]int{a.Agility, a.Strength, a.Intellect, a.Presence, a.Vigor}
+	}
+	var previous [5]int
+	if old != nil && old.CampaignID == nil {
+		previous = scores(old.SystemData.Attributes)
+	}
+	for index, value := range scores(d.Attributes) {
+		if value < 0 || value > 99 || (!in.NPC && value > 5 && value > previous[index]) {
 			return ErrInvalid
 		}
 	}
@@ -282,7 +295,7 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 			if trailSupplement != "" && (trailSupplement != access.ID || !access.Categories["trails"]) {
 				return apperr.ErrCampaignRestriction
 			}
-			if err := s.repo.SupplementDefinitionAllowed(ctx, domain.Character{SystemID: in.SystemID, CampaignID: in.CampaignID, SupplementID: in.SupplementID}, "core.archetype_definition", *d.TrailID, "trails"); err != nil {
+			if err := s.repo.SupplementDefinitionAllowed(ctx, domain.Character{SystemID: in.SystemID, CampaignID: ruleCampaign, SupplementID: in.SupplementID}, "core.archetype_definition", *d.TrailID, "trails"); err != nil {
 				return err
 			}
 		}
@@ -304,7 +317,7 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 		if originSupplement != "" && originSupplement != access.ID {
 			return apperr.ErrCampaignRestriction
 		}
-		if err := s.repo.SupplementDefinitionAllowed(ctx, domain.Character{SystemID: in.SystemID, CampaignID: in.CampaignID, SupplementID: in.SupplementID}, "core.origin_definition", *d.OriginID, ""); err != nil {
+		if err := s.repo.SupplementDefinitionAllowed(ctx, domain.Character{SystemID: in.SystemID, CampaignID: ruleCampaign, SupplementID: in.SupplementID}, "core.origin_definition", *d.OriginID, ""); err != nil {
 			return err
 		}
 	}

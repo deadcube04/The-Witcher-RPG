@@ -24,6 +24,7 @@ type Scene struct {
 	Initial      []*Participant `json:"initial,omitempty"`
 }
 type Participant struct {
+	NPC         bool               `json:"npc,omitempty"`
 	Defenses    map[string]Defense `json:"defenses,omitempty"`
 	ID          string             `json:"id"`
 	Kind        string             `json:"kind"`

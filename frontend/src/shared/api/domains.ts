@@ -270,6 +270,25 @@ export const supplementReviewApi = {
 		),
 };
 export const characterApi = {
+	createNPC: (campaignId: string, input: CharacterInput) =>
+		request(
+			"/campaigns/" + encodeURIComponent(campaignId) + "/npcs",
+			characterSchema,
+			{ method: "POST", body: JSON.stringify(input) },
+		),
+	convertNPC: (
+		campaignId: string,
+		characterId: string,
+		expectedRevision: number,
+	) =>
+		request(
+			"/campaigns/" + encodeURIComponent(campaignId) + "/npcs/convert",
+			characterSchema,
+			{
+				method: "POST",
+				body: JSON.stringify({ characterId, expectedRevision }),
+			},
+		),
 	supplementReference: (id: string, signal?: AbortSignal) =>
 		request(
 			`${sheetPath(id)}/supplement-reference`,

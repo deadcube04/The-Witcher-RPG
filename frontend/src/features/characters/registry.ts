@@ -10,6 +10,7 @@ import { OrdemEditor } from "@/features/characters/ordem/OrdemEditor";
 import { OrdemView } from "@/features/characters/ordem/OrdemView";
 
 export type SheetEditorProps = {
+	npc?: boolean;
 	value: CharacterInput["systemData"];
 	onChange: (value: CharacterInput["systemData"]) => void;
 	disabled?: boolean;
@@ -20,6 +21,7 @@ export type SheetEditorProps = {
 	onSupplementRulesChange?: (value: string[]) => void;
 };
 export type SheetViewProps = {
+	npc?: boolean;
 	value: CharacterInput["systemData"];
 	onChange?: (value: CharacterInput["systemData"]) => void;
 };

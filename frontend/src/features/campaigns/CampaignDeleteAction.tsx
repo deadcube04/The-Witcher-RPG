@@ -15,7 +15,7 @@ export function CampaignDeleteAction({ campaign }: { campaign: Campaign }) {
 	return (
 		<RpgDeleteAction
 			name={campaign.name}
-			description="A campanha será excluída. Suas fichas serão preservadas como standalone."
+			description="A campanha será excluída. As fichas de jogadores e NPCs serão preservadas como fichas avulsas de seus donos."
 			onDelete={async () => {
 				await mutation.mutateAsync(campaign.id);
 				await navigate({ to: "/campaigns" });

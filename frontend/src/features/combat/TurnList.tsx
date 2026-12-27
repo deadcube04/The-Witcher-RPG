@@ -243,7 +243,7 @@ export function TurnList({
 												Vez atual
 											</span>
 										)}
-										{p.withdrawn ? "Saiu" : roles[p.kind]}
+										{p.withdrawn ? "Saiu" : p.npc ? "NPC" : roles[p.kind]}
 										{chosen && !current && (
 											<span className="text-(--accent)">Ficha aberta</span>
 										)}

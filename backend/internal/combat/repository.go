@@ -111,10 +111,11 @@ func (r *Repository) hydrate(ctx context.Context, s *Scene, lock bool) error {
 	db := r.db.WithContext(ctx)
 	var rows []struct {
 		ID       string
+		NPC      bool
 		Revision int64
 	}
-	query := `SELECT sh.character_id AS id,sh.revision FROM core.character_sheet sh JOIN core.rpg_character c ON c.id=sh.character_id
- JOIN core.campaign m ON m.id=c.campaign_id WHERE m.owner_user_id=? AND c.campaign_id=? AND c.rpg_system_id=? AND c.character_type='PLAYER' AND c.id IN ? ORDER BY sh.character_id`
+	query := `SELECT sh.character_id AS id,sh.revision,c.character_type='NPC' AS npc FROM core.character_sheet sh JOIN core.rpg_character c ON c.id=sh.character_id
+ JOIN core.campaign m ON m.id=c.campaign_id WHERE m.owner_user_id=? AND c.campaign_id=? AND c.rpg_system_id=? AND c.character_type IN ('PLAYER','NPC') AND c.id IN ? ORDER BY sh.character_id`
 	if lock {
 		query += " FOR UPDATE OF sh"
 	}
@@ -126,6 +127,7 @@ func (r *Repository) hydrate(ctx context.Context, s *Scene, lock bool) error {
 	}
 	for _, row := range rows {
 		agents[row.ID].Revision = row.Revision
+		agents[row.ID].NPC = row.NPC
 	}
 	var bars []struct {
 		ID, Key                     string

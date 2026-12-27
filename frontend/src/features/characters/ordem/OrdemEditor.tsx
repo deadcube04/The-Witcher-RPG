@@ -1,11 +1,12 @@
-import type { SheetEditorProps } from "../registry";
-import { OrdemAttributes } from "./OrdemAttributes";
-import { OrdemIdentity } from "./OrdemIdentity";
-import { OrdemResources } from "./OrdemResources";
+import type { SheetEditorProps } from "@/features/characters/registry";
+import { OrdemAttributes } from "@/features/characters/ordem/OrdemAttributes";
+import { OrdemIdentity } from "@/features/characters/ordem/OrdemIdentity";
+import { OrdemResources } from "@/features/characters/ordem/OrdemResources";
 import { useQuery } from "@tanstack/react-query";
 import { queries } from "@/shared/api/queries";
 
 export function OrdemEditor({
+	npc,
 	value,
 	onChange,
 	disabled,
@@ -35,6 +36,7 @@ export function OrdemEditor({
 	return (
 		<div className="space-y-8">
 			<OrdemIdentity
+				npc={npc}
 				value={value}
 				onChange={onChange}
 				disabled={disabled}
@@ -45,11 +47,13 @@ export function OrdemEditor({
 				onSupplementRulesChange={onSupplementRulesChange}
 			/>
 			<OrdemAttributes
+				maximum={npc ? 99 : 5}
 				value={value.attributes}
 				onChange={(attributes) => onChange({ ...value, attributes })}
 				disabled={disabled}
 			/>
 			<OrdemResources
+				creatingNPC={npc}
 				value={value.resources}
 				determinationEnabled={determinationEnabled}
 				onChange={(resources) => onChange({ ...value, resources })}

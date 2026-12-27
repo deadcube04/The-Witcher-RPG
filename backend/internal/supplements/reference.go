@@ -24,7 +24,7 @@ type Reference struct {
 func (s *Service) Reference(ctx context.Context, characterID string) (Reference, error) {
 	out := Reference{Rules: []Rule{}, Threats: []ThreatReference{}}
 	var character struct{ CampaignID *string }
-	err := s.db.WithContext(ctx).Table("core.rpg_character AS c").Select("c.campaign_id").Joins("JOIN core.character_sheet AS sh ON sh.character_id=c.id").Where("c.id=? AND sh.owner_user_id=?", characterID, s.userID).Take(&character).Error
+	err := s.db.WithContext(ctx).Table("core.rpg_character AS c").Select("CASE WHEN c.character_type='PLAYER' THEN c.campaign_id END AS campaign_id").Joins("JOIN core.character_sheet AS sh ON sh.character_id=c.id").Where("c.id=? AND sh.owner_user_id=?", characterID, s.userID).Take(&character).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return out, apperr.ErrNotFound
 	}
