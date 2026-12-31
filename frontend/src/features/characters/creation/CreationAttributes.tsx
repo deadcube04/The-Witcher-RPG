@@ -138,7 +138,7 @@ export function CreationAttributes(props: Props) {
 	const hasZero = Object.values(data.attributes).includes(0);
 	return (
 		<div className="@container space-y-5">
-			<div className="flex items-center justify-between gap-3">
+			<div className="flex items-center justify-between gap-3 border-b border-(--edge) pb-3">
 				<p role="status" className="font-semibold">
 					Pontos disponíveis {remaining} / {hasZero ? 5 : 4}
 				</p>

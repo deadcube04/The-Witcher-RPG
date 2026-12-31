@@ -8,7 +8,9 @@ export function NewCharacterAction() {
 	const navigate = useNavigate();
 	return (
 		<>
-			<RpgButton onClick={() => setOpen(true)}>Nova ficha</RpgButton>
+			<span className="[&>button]:rounded-none! [&>button]:border [&>button]:border-(--edge) [&>button]:font-serif! [&>button]:text-lg!">
+				<RpgButton onClick={() => setOpen(true)}>Nova ficha</RpgButton>
+			</span>
 			<CharacterInviteModal
 				open={open}
 				onClose={() => setOpen(false)}

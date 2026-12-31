@@ -1,16 +1,15 @@
 import { NotificationAction } from "@/shared/lib/notification-messages";
 import { useQuery } from "@tanstack/react-query";
-import {
-	ArchiveEyebrow,
-	ArchivePanel,
-	MediaFrame,
-} from "@/components/layout/ArchiveSurface";
+import { MediaFrame } from "@/components/layout/ArchiveSurface";
 import {
 	MutationFeedback,
 	RpgErrorState,
 	RpgSkeleton,
 } from "@/components/feedback/RemoteState";
-import { PageHeader } from "@/components/navigation/PageHeader";
+import {
+	SettingsLayout,
+	SettingsSectionHeading,
+} from "@/features/settings/SettingsLayout";
 import { RpgButton } from "@/components/primitives/RpgControls";
 import { preferencesApi } from "@/shared/api/domains";
 import { keys, queries, useDomainMutation } from "@/shared/api/queries";
@@ -51,22 +50,23 @@ export function SystemsPage() {
 		);
 	const remaining = systems.data.filter((system) => system.id !== active?.id);
 	return (
-		<>
-			<PageHeader
-				eyebrow="Configurações / Sistemas"
-				title="Sistemas de jogo"
-				description="Ordem Paranormal é o sistema padrão. O sistema ativo define o contexto dos novos registros."
-			/>
-			<div className="grid gap-5 @min-[52rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+		<SettingsLayout
+			active="/settings/systems"
+			title="Sistemas de jogo"
+			description="Ordem Paranormal é o sistema padrão. O sistema ativo define o contexto dos novos registros."
+		>
+			<div className="grid gap-6 @min-[56rem]:grid-cols-[minmax(14rem,0.85fr)_minmax(0,1.4fr)] @min-[56rem]:items-start">
 				{active && (
 					<MediaFrame
 						src={systemArt(active.slug)}
 						alt={`Ilustração de ${active.name}`}
 						priority
-						className="min-h-64"
+						className="rounded-sm! border-[5px] border-(--edge) [border-image:var(--archive-paper-image,url('/textures/nexus-archive-paper.webp'))_30_stretch] [[data-color-mode=light]_&]:[border-image:none]"
 					>
-						<div className="flex min-h-64 max-w-3xl flex-col justify-between gap-8 p-6">
-							<ArchiveEyebrow>Sistema ativo</ArchiveEyebrow>
+						<div className="flex min-h-80 max-w-3xl flex-col justify-between gap-8 p-5 sm:p-6">
+							<p className="w-fit border border-white/45 bg-black/50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white">
+								Sistema ativo
+							</p>
 							<div>
 								<h2 className="font-serif text-4xl leading-none text-white">
 									{active.name}
@@ -74,67 +74,77 @@ export function SystemsPage() {
 								<p className="mt-5 max-w-xl text-base leading-7 text-white/70">
 									{active.description}
 								</p>
-								<div className="mt-7 inline-flex rounded-full border border-white/20 bg-black/20 px-4 py-2 font-mono text-[10px] uppercase tracking-wider text-white">
+								<div className="mt-6 inline-flex border-t border-white/45 pt-3 text-xs font-semibold uppercase tracking-wider text-white">
 									Sistema selecionado
 								</div>
 							</div>
 						</div>
 					</MediaFrame>
 				)}
-				<div className="grid gap-4 @min-[36rem]:grid-cols-2">
-					{remaining.map((system, index) => (
-						<ArchivePanel key={system.id} className="overflow-hidden">
-							<div className="relative h-32 overflow-hidden">
-								<img
-									src={systemArt(system.slug)}
-									alt=""
-									loading="lazy"
-									className="size-full object-cover opacity-65"
-								/>
-								<div className="absolute inset-0 bg-gradient-to-t from-(--surface) to-transparent" />
-							</div>
-							<div className="-mt-4 relative p-6">
-								<ArchiveEyebrow>
-									Universo / {String(index + 2).padStart(2, "0")}
-								</ArchiveEyebrow>
-								<h3 className="mt-3 font-serif text-3xl">{system.name}</h3>
-								<p className="mt-3 min-h-12 text-sm leading-6 text-(--muted)">
-									{system.description}
-								</p>
-								<p className="my-5 text-xs text-(--muted)">
-									{system.status === "available"
-										? "Ficha completa disponível"
-										: "Sistema indisponível · seleção desabilitada"}
-								</p>
-								<RpgButton
-									secondary
-									disabled={mutation.isPending || system.status !== "available"}
-									onClick={() => {
-										if (system.status !== "available") return;
-										const currentTheme = preferences.data.activeThemeId;
-										const activeThemeId =
-											currentTheme === null ||
-											system.availableThemes.includes(currentTheme)
-												? currentTheme
-												: "nexus";
-										mutation.mutate({
-											activeSystemId: system.id,
-											activeThemeId,
-										});
-									}}
+				<section aria-label="Outros sistemas">
+					<SettingsSectionHeading title="Outros sistemas" />
+					{remaining.length === 0 ? (
+						<p className="border border-(--edge)/70 p-4 text-sm text-(--muted)">
+							Não há outros sistemas listados.
+						</p>
+					) : (
+						<ul className="divide-y divide-(--edge)/70 border border-(--edge)/70 bg-(--surface) bg-[url('/textures/archive-grain.svg')] bg-blend-overlay">
+							{remaining.map((system) => (
+								<li
+									key={system.id}
+									className="grid gap-4 p-4 sm:grid-cols-[6rem_minmax(0,1fr)]"
 								>
-									{system.status === "available"
-										? `Selecionar ${system.name}`
-										: "Indisponível para seleção"}
-								</RpgButton>
-							</div>
-						</ArchivePanel>
-					))}
-				</div>
+									<img
+										src={systemArt(system.slug)}
+										alt=""
+										loading="lazy"
+										className="h-28 w-full border border-(--edge)/70 object-cover object-center sm:aspect-square sm:h-auto"
+									/>
+									<div className="min-w-0">
+										<h3 className="font-serif text-3xl font-semibold leading-tight">
+											{system.name}
+										</h3>
+										<p className="mt-1 text-sm leading-6 text-(--muted)">
+											{system.description}
+										</p>
+										<p className="my-3 text-xs font-semibold text-(--muted)">
+											{system.status === "available"
+												? "Ficha completa disponível"
+												: "Sistema indisponível · seleção desabilitada"}
+										</p>
+										<RpgButton
+											secondary
+											disabled={
+												mutation.isPending || system.status !== "available"
+											}
+											onClick={() => {
+												if (system.status !== "available") return;
+												const currentTheme = preferences.data.activeThemeId;
+												const activeThemeId =
+													currentTheme === null ||
+													system.availableThemes.includes(currentTheme)
+														? currentTheme
+														: "nexus";
+												mutation.mutate({
+													activeSystemId: system.id,
+													activeThemeId,
+												});
+											}}
+										>
+											{system.status === "available"
+												? `Selecionar ${system.name}`
+												: "Indisponível para seleção"}
+										</RpgButton>
+									</div>
+								</li>
+							))}
+						</ul>
+					)}
+				</section>
 			</div>
 			<div className="mt-5">
 				<MutationFeedback error={mutation.error} success={mutation.isSuccess} />
 			</div>
-		</>
+		</SettingsLayout>
 	);
 }

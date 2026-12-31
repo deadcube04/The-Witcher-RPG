@@ -1,5 +1,5 @@
 import { can } from "@/shared/api/access";
-import { Portrait } from "@/components/media/RpgImage";
+import { ArchiveImagePlaceholder, Portrait } from "@/components/media/RpgImage";
 import { Link } from "@tanstack/react-router";
 
 type RecentItem = {
@@ -13,6 +13,7 @@ type RecentItem = {
 const updatedAtFormatter = new Intl.DateTimeFormat("pt-BR", {
 	day: "2-digit",
 	month: "short",
+	year: "numeric",
 });
 
 function formatUpdatedAt(value: string): string {
@@ -46,9 +47,15 @@ function RecentIndex({
 }: RecentProps & { kind: "campaigns" | "characters" }) {
 	const campaigns = kind === "campaigns";
 	return (
-		<section className="min-w-0" aria-labelledby={kind}>
-			<div className="flex flex-wrap items-center justify-between gap-2 border-b border-(--edge) pb-2">
-				<h2 id={kind} className="font-serif text-2xl font-semibold">
+		<section className="min-w-0 @min-[44rem]:pr-4" aria-labelledby={kind}>
+			<div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-(--edge) pb-2">
+				<h2
+					id={kind}
+					className="flex items-center gap-3 font-serif text-3xl font-semibold"
+				>
+					<span className="shrink-0 bg-[color:var(--archive-label,#ac9677)] bg-[url('/textures/archive-grain.svg')] bg-blend-multiply px-2 py-1 font-mono text-xs font-semibold tracking-wider text-[color:var(--archive-label-ink,#151311)]">
+						CAP. {campaigns ? "II" : "III"}
+					</span>
 					{campaigns ? "Campanhas recentes" : "Personagens"}
 				</h2>
 				<Link
@@ -68,21 +75,24 @@ function RecentIndex({
 							<li key={item.id}>
 								<Link
 									to={`/${kind}/${item.id}`}
-									className="flex items-center gap-3 py-3 hover:text-(--accent) focus-visible:outline-2"
+									className="flex items-center gap-3 py-2 hover:text-(--accent) focus-visible:outline-2"
 								>
 									<Portrait
 										src={image}
 										name={item.name}
+										fallback={<ArchiveImagePlaceholder />}
 										className={
 											campaigns
-												? "h-10 w-16 rounded-md text-xl"
-												: "size-10 rounded-full text-xl"
+												? "h-[3.65rem] w-28 rounded-none! border border-(--edge) text-xl"
+												: "size-[3.65rem] rounded-none! border border-(--edge) text-xl"
 										}
 									/>
-									<span className="truncate font-semibold">{item.name}</span>
+									<span className="min-w-0 flex-1 truncate font-serif text-xl font-semibold">
+										{item.name}
+									</span>
 									<time
 										dateTime={item.updatedAt}
-										className="ml-auto shrink-0 text-xs text-(--muted) tabular-nums"
+										className="ml-auto shrink-0 border-l border-(--edge)/60 pl-3 font-serif text-sm text-(--muted) tabular-nums"
 									>
 										{formatUpdatedAt(item.updatedAt)}
 									</time>

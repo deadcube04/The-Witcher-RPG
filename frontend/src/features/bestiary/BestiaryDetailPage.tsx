@@ -20,12 +20,14 @@ import type { BestiaryThreat } from "@/shared/contracts/bestiary";
 function BestiaryDetailTabs({ threat }: { threat: BestiaryThreat }) {
 	const [activeTab, setActiveTab] = useState<RpgTabKey>("information");
 	return (
-		<RpgTabs
-			activeKey={activeTab}
-			onChange={setActiveTab}
-			information={<BestiaryInformation threat={threat} />}
-			sheet={<BestiaryDetailSections threat={threat} />}
-		/>
+		<div className="relative isolate mt-4 border border-(--edge) bg-(--surface) px-4 pb-5 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[url('/textures/archive-grain.svg')] before:opacity-30 before:mix-blend-overlay sm:px-7">
+			<RpgTabs
+				activeKey={activeTab}
+				onChange={setActiveTab}
+				information={<BestiaryInformation threat={threat} />}
+				sheet={<BestiaryDetailSections threat={threat} />}
+			/>
+		</div>
 	);
 }
 
@@ -66,7 +68,7 @@ function BestiaryDetailContent() {
 		<div className="mx-auto max-w-[1480px]">
 			<nav
 				aria-label="Retorno ao arquivo"
-				className="mb-8 flex flex-wrap items-center justify-between gap-4"
+				className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-(--edge) pb-2"
 			>
 				<Link
 					to="/bestiary"
@@ -74,12 +76,12 @@ function BestiaryDetailContent() {
 						...previous,
 						...listSearch,
 					})}
-					className="inline-flex min-h-11 items-center rounded-full bg-(--surface)/70 px-5 py-2 text-sm font-semibold text-(--ink) ring-1 ring-(--edge)/40 hover:ring-(--accent)/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
+					className="inline-flex min-h-11 items-center border border-(--edge) bg-(--surface) px-4 py-2 text-sm font-semibold text-(--ink) hover:border-(--accent) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
 				>
 					← Voltar ao bestiário
 				</Link>
 				{navigation.position !== null && (
-					<p className="text-xs text-(--muted)">
+					<p className="font-mono text-xs uppercase tracking-wide tabular-nums text-(--muted)">
 						Ameaça {navigation.position} de {navigation.total}
 					</p>
 				)}
@@ -89,7 +91,7 @@ function BestiaryDetailContent() {
 			{navigation.position === null && (
 				<p
 					role="status"
-					className="mb-6 border-l-2 border-(--accent) bg-(--surface) p-4 text-sm text-(--ink)"
+					className="mb-6 mt-4 border border-(--edge) bg-(--surface) p-4 text-sm text-(--ink)"
 				>
 					Este registro não corresponde aos filtros atuais. O link direto
 					permanece disponível.
@@ -97,14 +99,14 @@ function BestiaryDetailContent() {
 			)}
 			<nav
 				aria-label="Percorrer ameaças"
-				className="mt-8 grid gap-3 border-t border-(--edge)/40 pt-6 sm:grid-cols-2"
+				className="mt-4 grid gap-3 border-t border-(--edge) pt-4 sm:grid-cols-2"
 			>
 				{navigation.previous ? (
 					<Link
 						to="/bestiary/$threatId"
 						params={{ threatId: navigation.previous.id }}
 						search={detailSearch}
-						className="border border-(--edge) bg-(--surface) p-5 hover:border-(--accent) focus-visible:outline-2 focus-visible:outline-(--accent)"
+						className="relative isolate border border-(--edge) bg-(--surface) p-5 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[image:var(--archive-paper-image,url('/textures/nexus-archive-paper.webp'))] before:bg-cover before:opacity-35 before:mix-blend-luminosity [[data-archive-element]_&]:before:mix-blend-soft-light [[data-theme=neutral]_&]:before:opacity-20 [[data-theme=neutral]_&]:before:mix-blend-soft-light [[data-color-mode=light]_&]:before:bg-[url('/textures/archive-grain.svg')] [[data-color-mode=light]_&]:before:opacity-10 [[data-color-mode=light]_&]:before:mix-blend-soft-light hover:border-(--accent) focus-visible:outline-2 focus-visible:outline-(--accent)"
 					>
 						<span className="block font-mono text-[10px] uppercase tracking-[0.15em] text-(--muted)">
 							Registro anterior
@@ -131,7 +133,7 @@ function BestiaryDetailContent() {
 						to="/bestiary/$threatId"
 						params={{ threatId: navigation.next.id }}
 						search={detailSearch}
-						className="border border-(--edge) bg-(--surface) p-5 text-right hover:border-(--accent) focus-visible:outline-2 focus-visible:outline-(--accent)"
+						className="relative isolate border border-(--edge) bg-(--surface) p-5 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[image:var(--archive-paper-image,url('/textures/nexus-archive-paper.webp'))] before:bg-cover before:opacity-35 before:mix-blend-luminosity [[data-archive-element]_&]:before:mix-blend-soft-light [[data-theme=neutral]_&]:before:opacity-20 [[data-theme=neutral]_&]:before:mix-blend-soft-light [[data-color-mode=light]_&]:before:bg-[url('/textures/archive-grain.svg')] [[data-color-mode=light]_&]:before:opacity-10 [[data-color-mode=light]_&]:before:mix-blend-soft-light text-right hover:border-(--accent) focus-visible:outline-2 focus-visible:outline-(--accent)"
 					>
 						<span className="block font-mono text-[10px] uppercase tracking-[0.15em] text-(--muted)">
 							Próximo registro

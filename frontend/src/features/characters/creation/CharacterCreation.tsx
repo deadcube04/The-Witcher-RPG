@@ -77,7 +77,7 @@ export function CharacterCreation(props: Props) {
 		);
 	if (!state.ready)
 		return (
-			<section className="mx-auto max-w-2xl space-y-5 py-10">
+			<section className="mx-auto max-w-2xl relative isolate space-y-5 border border-(--edge) bg-(--surface) before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[url('/textures/archive-grain.svg')] before:opacity-[0.13] before:mix-blend-soft-light px-6 py-10">
 				<Link to={exit} className="text-sm underline">
 					Sair da criação
 				</Link>
@@ -101,7 +101,7 @@ export function CharacterCreation(props: Props) {
 			id="creation-top"
 			className="@container mx-auto flex min-h-[calc(100dvh-11rem)] max-w-[1480px] flex-col md:min-h-[calc(100dvh-5rem)]"
 		>
-			<div className="flex flex-wrap items-center justify-between gap-x-2 text-sm">
+			<div className="relative isolate flex flex-wrap items-center justify-between gap-x-2 border-b-2 border-(--edge) bg-[image:var(--archive-header-image,url('/textures/nexus-archive-header.webp'))] bg-size-[auto_100%] bg-right bg-no-repeat py-3 text-sm before:absolute before:inset-0 before:-z-10 before:bg-linear-to-r before:from-(--canvas) before:via-(--canvas)/90 before:to-(--canvas)/40">
 				<Link
 					to={exit}
 					disabled={busy}
@@ -142,6 +142,9 @@ export function CharacterCreation(props: Props) {
 					)}
 				</span>
 			</div>
+			<h1 className="my-3 font-serif text-4xl font-semibold leading-none">
+				Criar personagem
+			</h1>
 			<PhaseBar draft={draft} issues={issues} go={go} disabled={busy} />
 			{(persistence.error || state.recovery.error) && (
 				<p role="alert">{persistence.error ?? state.recovery.error}</p>
@@ -149,7 +152,7 @@ export function CharacterCreation(props: Props) {
 			{state.notice && (
 				<div
 					role="alert"
-					className="flex items-center justify-between gap-2 pb-4 text-sm"
+					className="mb-3 flex items-center justify-between gap-2 border border-(--edge) bg-(--surface) px-3 py-2 text-sm"
 				>
 					{state.notice}
 					<button

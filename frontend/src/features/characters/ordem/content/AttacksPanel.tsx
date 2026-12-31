@@ -203,9 +203,14 @@ export function AttacksPanel({
 			/>
 		);
 	return (
-		<div>
+		<section
+			aria-label="Ataques"
+			className="@container flex min-h-0 min-w-0 flex-1 flex-col"
+		>
 			{feedback.holder}
 			<ContentPanelHeader
+				readiness
+				title="Ataques do agente"
 				count={attacks.data.length}
 				query={query}
 				onQueryChange={setQuery}
@@ -218,7 +223,7 @@ export function AttacksPanel({
 			{mutationError ? (
 				<p
 					role="alert"
-					className="mb-4 border-l-2 border-(--danger) pl-3 text-sm"
+					className="mb-3 border-y border-(--danger) py-2 text-sm text-(--danger)"
 				>
 					{mutationError.message}
 				</p>
@@ -236,56 +241,71 @@ export function AttacksPanel({
 					</p>
 				</RpgEmptyState>
 			) : (
-				<motion.div layout={!reduced} className="space-y-3">
-					<AnimatePresence initial={false}>
-						{visible.map((attack) => (
-							<motion.div
-								key={attack.entry.id}
-								layout={!reduced}
-								initial={reduced ? false : { opacity: 0, x: 16 }}
-								animate={{ opacity: 1, x: 0 }}
-								exit={reduced ? undefined : { opacity: 0, x: 16 }}
-							>
-								<AttackCard
-									attack={attack}
-									trainingBonus={
-										skillsById.get(attack.definition.skillId ?? "")
-											?.trainingBonus
-									}
-									expanded={expandedId === attack.entry.id}
-									pending={pending}
-									onToggle={() =>
-										setExpandedId((current) =>
-											current === attack.entry.id ? null : attack.entry.id,
-										)
-									}
-									onRoll={roll}
-									onTestRoll={() => {
-										if (attack.test)
-											feedback.show(
-												`Ataque · ${attack.definition.name}`,
-												rollOrdemTest(attack.test),
-											);
-									}}
-									onNotesChange={(notes) =>
-										updateEntry.mutate({ entryId: attack.entry.id, notes })
-									}
-									onEditDefinition={() =>
-										setEditor({
-											definition: attack.definition,
-											entryId: attack.entry.id,
-											mode:
-												attack.definition.source.kind === "official"
-													? "duplicate"
-													: "edit",
-										})
-									}
-									onRemove={() => removeEntry.mutate(attack.entry.id)}
-								/>
-							</motion.div>
-						))}
-					</AnimatePresence>
-				</motion.div>
+				<div className="flex min-h-0 flex-1 flex-col border-y-2 border-(--edge)">
+					<div
+						aria-hidden="true"
+						className="hidden shrink-0 grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,.65fr)_3rem] gap-3 border-b border-(--edge) bg-(--surface) px-3 py-2 font-mono text-xs uppercase tracking-wide text-(--muted) @min-[52rem]:grid"
+					>
+						<span>Ataque</span>
+						<span>Teste</span>
+						<span>Dano</span>
+						<span>Alcance</span>
+						<span />
+					</div>
+					<motion.div
+						layout={!reduced}
+						className="min-h-0 min-w-0 flex-1 [@media(min-width:1024px)_and_(min-height:700px)]:overflow-y-auto"
+					>
+						<AnimatePresence initial={false}>
+							{visible.map((attack) => (
+								<motion.div
+									key={attack.entry.id}
+									layout={!reduced}
+									initial={reduced ? false : { opacity: 0, x: 16 }}
+									animate={{ opacity: 1, x: 0 }}
+									exit={reduced ? undefined : { opacity: 0, x: 16 }}
+								>
+									<AttackCard
+										attack={attack}
+										trainingBonus={
+											skillsById.get(attack.definition.skillId ?? "")
+												?.trainingBonus
+										}
+										expanded={expandedId === attack.entry.id}
+										pending={pending}
+										onToggle={() =>
+											setExpandedId((current) =>
+												current === attack.entry.id ? null : attack.entry.id,
+											)
+										}
+										onRoll={roll}
+										onTestRoll={() => {
+											if (attack.test)
+												feedback.show(
+													`Ataque · ${attack.definition.name}`,
+													rollOrdemTest(attack.test),
+												);
+										}}
+										onNotesChange={(notes) =>
+											updateEntry.mutate({ entryId: attack.entry.id, notes })
+										}
+										onEditDefinition={() =>
+											setEditor({
+												definition: attack.definition,
+												entryId: attack.entry.id,
+												mode:
+													attack.definition.source.kind === "official"
+														? "duplicate"
+														: "edit",
+											})
+										}
+										onRemove={() => removeEntry.mutate(attack.entry.id)}
+									/>
+								</motion.div>
+							))}
+						</AnimatePresence>
+					</motion.div>
+				</div>
 			)}
 			<CatalogPickerModal
 				open={catalogOpen}
@@ -348,7 +368,7 @@ export function AttacksPanel({
 			>
 				{editor ? (
 					<>
-						<p className="mb-5 border-l-2 border-(--accent) pl-3 text-sm">
+						<p className="mb-4 border-y border-(--edge) py-3 text-sm">
 							{editor.mode === "edit"
 								? "Esta alteração será refletida em todas as fichas que usam este homebrew."
 								: "A cópia será salva no seu catálogo e substituirá este ataque na ficha. Ela será independente, sem vínculo com a arma do inventário."}
@@ -382,6 +402,6 @@ export function AttacksPanel({
 				}}
 				error={removeHomebrew.error?.message}
 			/>
-		</div>
+		</section>
 	);
 }

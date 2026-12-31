@@ -1,4 +1,3 @@
-import { RpgDisclosure } from "@/components/primitives/RpgDisclosure";
 import {
 	RpgSelect,
 	type SelectOption,
@@ -49,34 +48,19 @@ export function BestiaryFilters({ filters, options, onChange }: Props) {
 	return (
 		<section
 			aria-label="Pesquisar e filtrar ameaças"
-			className="mb-5 rounded-xl bg-(--surface) p-4"
+			className="mb-2 border-b border-(--edge) px-1 py-2"
 		>
-			<div className="min-w-0">
-				<RpgSearchInput
-					label="Buscar ameaça pelo nome"
-					value={filters.q ?? ""}
-					onChange={(q) => onChange({ q })}
-				/>
-			</div>
-			<p className="mt-2 text-xs text-(--muted)">
-				Digite um nome completo ou apenas parte dele.
-			</p>
-			<RpgDisclosure
-				title={
-					<span className="text-sm font-semibold text-(--ink)">
-						Mais filtros
-					</span>
-				}
-				summary={
-					labels.length > 0
-						? `${labels.length} critério${labels.length === 1 ? "" : "s"} aplicado${labels.length === 1 ? "" : "s"}`
-						: "Elemento, tipo, porte, VD e ordenação"
-				}
-				className="mt-3 border-t border-(--edge)/60 pt-3"
-				buttonClassName="px-0! hover:bg-transparent!"
-				panelClassName="pt-4"
-			>
-				<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+			<div className="grid items-end gap-3 @min-[75rem]:grid-cols-[minmax(13rem,1.35fr)_minmax(0,5fr)]">
+				<div className="min-w-0">
+					<RpgSearchInput
+						label="Buscar ameaça pelo nome"
+						appearance="paper"
+						archiveSearch
+						value={filters.q ?? ""}
+						onChange={(q) => onChange({ q })}
+					/>
+				</div>
+				<div className="grid min-w-0 grid-cols-2 gap-3 @min-[40rem]:grid-cols-3 @min-[75rem]:grid-cols-[1fr_1fr_0.9fr_1.1fr_0.8fr_0.8fr]">
 					<RpgSelect
 						label="Elemento"
 						value={filters.elementId ?? ""}
@@ -130,11 +114,11 @@ export function BestiaryFilters({ filters, options, onChange }: Props) {
 						max={options.maxVD}
 					/>
 				</div>
-			</RpgDisclosure>
+			</div>
 			{labels.length > 0 && (
 				<div
 					aria-label="Critérios ativos"
-					className="mt-4 flex flex-wrap gap-2"
+					className="mt-1 flex flex-wrap gap-2"
 				>
 					{labels.map((label) => (
 						<span

@@ -1,5 +1,6 @@
 import { Button, Input, type InputRef } from "antd";
 import { useRef } from "react";
+import { PiMagnifyingGlassThin } from "react-icons/pi";
 import { RpgField } from "@/components/primitives/RpgControls";
 
 type Props = {
@@ -10,6 +11,7 @@ type Props = {
 	disabled?: boolean;
 	appearance?: "paper" | "paper-title";
 	type?: "text" | "number" | "datetime-local";
+	archiveSearch?: boolean;
 	min?: number;
 	max?: number;
 };
@@ -22,6 +24,7 @@ export function RpgClearableInput({
 	disabled,
 	appearance,
 	type = "text",
+	archiveSearch = false,
 	min,
 	max,
 }: Props) {
@@ -42,6 +45,15 @@ export function RpgClearableInput({
 					min={min}
 					max={max}
 					value={value}
+					placeholder={archiveSearch ? label : undefined}
+					prefix={
+						archiveSearch ? (
+							<PiMagnifyingGlassThin
+								aria-hidden="true"
+								className="mr-1 size-5 text-(--muted)"
+							/>
+						) : undefined
+					}
 					disabled={disabled}
 					onChange={(event) => onChange(event.target.value)}
 					suffix={

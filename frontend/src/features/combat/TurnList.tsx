@@ -122,7 +122,7 @@ function Conditions({ p, round }: { p: Unit; round: number }) {
 			{p.effects.map((f) => (
 				<details key={f.id} className="group/effect text-xs">
 					<summary
-						className="group flex min-h-8 items-center gap-1 rounded-md bg-(--canvas) px-2 hover:text-(--accent)"
+						className="group flex min-h-8 items-center gap-1 border border-(--edge) bg-(--canvas) px-2 hover:text-(--accent)"
 						title={f.definition.description}
 					>
 						{f.definition.name} · {f.expires - round} rod.{" "}
@@ -167,12 +167,12 @@ export function TurnList({
 		<section
 			id="combat-order"
 			tabIndex={-1}
-			className="@container min-w-0 scroll-mt-44 rounded-xl border border-(--edge)/65 bg-(--surface) focus:outline-none"
+			className="@container min-w-0 scroll-mt-44 border-y-2 border-(--edge) bg-(--surface) bg-[image:var(--archive-paper-image,url('/textures/nexus-archive-paper.webp'))] bg-size-[100%_100%] bg-blend-soft-light focus:outline-none"
 		>
-			<div className="flex flex-wrap items-center justify-between gap-1 px-4 pb-2 pt-3">
-				<h2 className="flex items-baseline gap-2 font-serif text-2xl font-semibold">
+			<div className="flex flex-wrap items-center justify-between gap-1 border-b border-(--edge) px-4 pb-2 pt-3">
+				<h2 className="flex items-center gap-2 font-serif text-[1.7rem] font-semibold">
 					Iniciativa{" "}
-					<span className="font-sans text-sm font-normal text-(--muted)">
+					<span className="border border-(--edge) px-2 py-1 font-mono text-xs font-normal text-(--muted)">
 						{rows.filter((p) => !p.withdrawn).length}
 					</span>
 				</h2>
@@ -186,7 +186,7 @@ export function TurnList({
 					Reforço
 				</button>
 			</div>
-			<div className="mx-2 flex items-center border-b border-(--edge)/60 pb-2 pl-9 text-xs font-semibold text-(--muted)">
+			<div className="mx-1 flex items-center border-b border-(--edge)/80 py-2 pl-9 font-mono text-xs uppercase text-(--muted)">
 				<span className="w-7 @min-[25rem]:w-9 text-center">Inic.</span>
 				<span className="flex-1 pl-2">Participante</span>
 				<span className="w-[4.5rem] @min-[25rem]:w-[5.25rem] text-center">
@@ -214,7 +214,7 @@ export function TurnList({
 					const toggle = () => show(expanded === p.id ? "" : p.id);
 					return (
 						<div
-							className={`rounded-lg ${chosen ? "bg-(--accent)/12 ring-1 ring-(--accent)/45" : marked ? "bg-(--accent)/8" : ""}`}
+							className={`border-b border-(--edge)/50 ${chosen ? "bg-(--accent)/14 outline outline-1 -outline-offset-1 outline-(--accent)/70" : marked ? "bg-(--accent)/8" : ""} ${current ? "border-t-2 border-t-(--accent)" : ""}`}
 						>
 							<div className="flex min-h-17 items-center">
 								<button
@@ -233,12 +233,12 @@ export function TurnList({
 									aria-pressed={chosen}
 									onClick={() => choose(p.id)}
 								>
-									<span className="block text-sm font-semibold wrap-anywhere group-hover:text-(--accent) group-hover:underline @min-[31rem]:text-base">
+									<span className="block font-serif text-lg leading-snug font-semibold wrap-anywhere group-hover:text-(--accent) group-hover:underline">
 										{p.name}
 									</span>
 									<span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-(--muted)">
 										{current && (
-											<span className="inline-flex items-center gap-1 font-semibold text-(--accent)">
+											<span className="inline-flex items-center gap-1 border border-(--accent)/65 px-1 font-mono text-[0.65rem] font-semibold uppercase text-(--accent)">
 												<PiPlayFill />
 												Vez atual
 											</span>
@@ -258,7 +258,7 @@ export function TurnList({
 								</button>
 								<button
 									type="button"
-									className="grid min-h-11 w-[4.5rem] @min-[25rem]:w-[5.25rem] shrink-0 content-center gap-1.5 rounded-md px-2 font-mono text-sm hover:bg-(--surface-raised) hover:text-(--accent)"
+									className="grid min-h-11 w-[4.5rem] @min-[25rem]:w-[5.25rem] shrink-0 content-center gap-1.5 px-2 font-mono text-sm hover:bg-(--surface-raised) hover:text-(--accent)"
 									title="Ajustar vida"
 									aria-label={`Ajustar PV de ${p.name}, ${b.current} de ${b.maximum}`}
 									disabled={busy || editing || p.withdrawn}

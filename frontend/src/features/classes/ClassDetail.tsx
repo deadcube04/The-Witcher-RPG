@@ -70,16 +70,9 @@ export function ClassDetail({
 		});
 	return (
 		<article>
-			<div className="grid items-start gap-6 @min-[46rem]:grid-cols-[minmax(0,36%)_minmax(0,1fr)] @min-[62rem]:gap-12">
-				<div className="relative flex h-72 items-end rounded-xl @min-[46rem]:h-[clamp(31rem,45cqw,42rem)]">
+			<div className="relative isolate grid items-start gap-5 border border-(--edge) bg-(--surface) p-4 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[image:var(--archive-paper-image,url('/textures/nexus-archive-paper.webp'))] before:bg-cover before:bg-center before:opacity-45 before:mix-blend-luminosity [[data-archive-element]_&]:before:mix-blend-soft-light [[data-color-mode=light]_&]:before:opacity-10 sm:p-6 @min-[46rem]:grid-cols-[minmax(0,32%)_minmax(0,1fr)] @min-[62rem]:gap-8">
+				<div className="relative h-72 overflow-hidden border-[6px] border-(--edge) [border-image:var(--archive-paper-image,url('/textures/nexus-archive-paper.webp'))_40_stretch] @min-[46rem]:h-[clamp(26rem,34cqw,34rem)]">
 					<ClassPortrait entry={entry} detail />
-					<h1
-						tabIndex={-1}
-						id="class-heading"
-						className="relative px-5 pb-6 font-serif text-[clamp(2rem,4.5cqw,4.6rem)] leading-none tracking-tight text-[#fff8ee] outline-none"
-					>
-						{entry.name}
-					</h1>
 				</div>
 				<motion.div
 					initial={reduced ? false : { opacity: 0, x: 18 }}
@@ -87,6 +80,13 @@ export function ClassDetail({
 					transition={{ duration: reduced ? 0 : 0.3 }}
 					className="min-w-0 wrap-anywhere"
 				>
+					<h1
+						tabIndex={-1}
+						id="class-heading"
+						className="mb-4 border-b border-(--edge) pb-3 font-serif text-[clamp(2.7rem,5cqw,5.3rem)] font-semibold leading-none tracking-tight outline-none"
+					>
+						{entry.name}
+					</h1>
 					{record.isPending ? (
 						<p role="status">Carregando classe…</p>
 					) : record.isError ? (
@@ -104,7 +104,7 @@ export function ClassDetail({
 							{rules && <ClassTraits rules={rules} />}
 						</>
 					)}
-					<div className="mt-6 border-t border-(--edge) pt-5">
+					<div className="mt-5 border border-(--edge) bg-(--surface-raised) p-4">
 						{list.isPending ? (
 							<p role="status">Carregando trilhas…</p>
 						) : list.isError ? (
@@ -139,7 +139,7 @@ export function ClassDetail({
 								initial={reduced ? false : { opacity: 0.3 }}
 								animate={{ opacity: 1 }}
 								transition={{ duration: 0.18 }}
-								className="mt-4"
+								className="mt-4 border-t border-(--edge) pt-4"
 							>
 								<p role="status" className="sr-only">
 									Trilha selecionada: {current.name}

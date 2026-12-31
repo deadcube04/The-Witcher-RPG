@@ -5,13 +5,15 @@ import {
 	RpgErrorState,
 	RpgSkeleton,
 } from "@/components/feedback/RemoteState";
-import { PageHeader } from "@/components/navigation/PageHeader";
+import {
+	SettingsLayout,
+	SettingsSectionHeading,
+} from "@/features/settings/SettingsLayout";
 import { RpgSelect } from "@/components/primitives/RpgControls";
 import { preferencesApi } from "@/shared/api/domains";
 import { keys, queries, useDomainMutation } from "@/shared/api/queries";
 import { AppearanceThemes } from "@/features/settings/AppearanceThemes";
 import { useThemeMutation } from "@/features/themes/useThemeMutation";
-import { ArchivePanel } from "@/components/layout/ArchiveSurface";
 
 export function AppearancePage() {
 	const preferences = useQuery(queries.preferences);
@@ -42,46 +44,47 @@ export function AppearancePage() {
 			?.availableThemes ?? [];
 	const pending = mutation.isPending || sidebarMutation.isPending;
 	return (
-		<>
-			<PageHeader
-				eyebrow="Configurações / Aparência"
-				title="A atmosfera da sua história"
-				description="Escolha a aparência do NEXUS e mantenha suas histórias por perto."
-			/>
-			<ArchivePanel className="mb-6 grid items-center gap-4 p-5 @min-[44rem]:grid-cols-2">
-				<div>
-					<h2 className="text-xl font-semibold">Menu lateral</h2>
-					<p className="mt-2 text-sm opacity-75">
-						Escolha se o menu lateral permanece aberto ou expande apenas durante
-						a interação.
-					</p>
+		<SettingsLayout
+			active="/settings/appearance"
+			title="Aparência"
+			description="Escolha a aparência do NEXUS e mantenha suas histórias por perto."
+		>
+			<section className="mb-8 border border-(--edge)/70 bg-(--surface) bg-[url('/textures/archive-grain.svg')] bg-blend-overlay p-4 sm:p-5">
+				<SettingsSectionHeading title="Menu lateral" />
+				<div className="grid items-center gap-4 @min-[44rem]:grid-cols-[minmax(0,1fr)_minmax(16rem,0.8fr)]">
+					<div>
+						<p className="max-w-[55ch] text-sm leading-6 text-(--muted)">
+							Escolha se o menu lateral permanece aberto ou expande apenas
+							durante a interação.
+						</p>
+					</div>
+					<RpgSelect
+						label="Exibição do menu"
+						value={preferences.data.sidebarMode}
+						onChange={(value) => {
+							if (
+								value === "collapsed" ||
+								value === "expanded" ||
+								value === "always-collapsed"
+							)
+								sidebarMutation.mutate({ sidebarMode: value });
+						}}
+						disabled={pending}
+						options={[
+							{
+								value: "collapsed",
+								label: "Retraída (expande ao passar o mouse)",
+							},
+							{ value: "expanded", label: "Expandida" },
+							{ value: "always-collapsed", label: "Sempre retraída" },
+						]}
+					/>
 				</div>
-				<RpgSelect
-					label="Exibição do menu"
-					value={preferences.data.sidebarMode}
-					onChange={(value) => {
-						if (
-							value === "collapsed" ||
-							value === "expanded" ||
-							value === "always-collapsed"
-						)
-							sidebarMutation.mutate({ sidebarMode: value });
-					}}
-					disabled={pending}
-					options={[
-						{
-							value: "collapsed",
-							label: "Retraída (expande ao passar o mouse)",
-						},
-						{ value: "expanded", label: "Expandida" },
-						{ value: "always-collapsed", label: "Sempre retraída" },
-					]}
-				/>
 				<MutationFeedback
 					error={sidebarMutation.error}
 					success={sidebarMutation.isSuccess}
 				/>
-			</ArchivePanel>
+			</section>
 			<AppearanceThemes
 				preferences={preferences.data}
 				available={available}
@@ -91,6 +94,6 @@ export function AppearancePage() {
 			<div className="mt-6">
 				<MutationFeedback error={mutation.error} success={mutation.isSuccess} />
 			</div>
-		</>
+		</SettingsLayout>
 	);
 }

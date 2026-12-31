@@ -1,10 +1,13 @@
 import type { ThemeId } from "@/shared/contracts/preferences";
 
+export type ArchiveArtwork = { paper: string; hero: string; header: string };
+
 export type ThemeDefinition = {
 	id: ThemeId;
 	name: string;
 	description: string;
 	mode?: "light" | "dark";
+	archiveArtwork?: ArchiveArtwork;
 	classes: string;
 	decoration: string;
 	mark: string;
@@ -48,125 +51,6 @@ export const defaultTheme = {
 		success: "#a8f58b",
 	},
 } satisfies ResolvedTheme;
-export const themes: ThemeDefinition[] = [
-	{
-		id: "ordem-sangue",
-		name: "Sangue",
-		description: "O impulso precede a razão. Cortes, contraste e matéria viva.",
-		classes:
-			"[--accent:#ff8676] [--media-accent:#ff8676] [--canvas:#160d0e] [--panel:#241214] [--surface:#241214] [--surface-raised:#32191c] [--ink:#ffe9e3] [--muted:#c6aaa6] [--edge:#603236] [--danger:#ff8676] [--success:#b6df9d] [--shadow:#08030499] [--scrim:#120708] [scrollbar-color:var(--edge)_var(--canvas)] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-track]:bg-(--canvas) [&::-webkit-scrollbar-thumb]:bg-(--edge) [&::-webkit-scrollbar-thumb:hover]:bg-(--accent) [--on-accent:var(--canvas)] font-sans",
-		decoration:
-			"border-l-[12px] border-l-(--accent) rounded-tr-[5rem] bg-[radial-gradient(ellipse_at_top_right,#661c2e,transparent_65%)]",
-		mark: "I / PULSO",
-		duration: 0.16,
-		offset: 14,
-		palette: {
-			accent: "#ff8676",
-			canvas: "#160d0e",
-			surface: "#241214",
-			surfaceRaised: "#32191c",
-			ink: "#ffe9e3",
-			muted: "#c6aaa6",
-			edge: "#603236",
-			danger: "#ff8676",
-			success: "#b6df9d",
-		},
-	},
-	{
-		id: "ordem-morte",
-		name: "Morte",
-		description: "O tempo consome tudo. Camadas, vestígios e espirais.",
-		classes:
-			"[--accent:#c7c0a3] [--media-accent:#c7c0a3] [--canvas:#10120f] [--panel:#1d201a] [--surface:#1d201a] [--surface-raised:#292d24] [--ink:#edeedf] [--muted:#afb0a2] [--edge:#4e5343] [--danger:#e27d72] [--success:#b8cf9b] [--shadow:#05060499] [--scrim:#0b0d0a] [scrollbar-color:var(--edge)_var(--canvas)] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-track]:bg-(--canvas) [&::-webkit-scrollbar-thumb]:bg-(--edge) [&::-webkit-scrollbar-thumb:hover]:bg-(--accent) [--on-accent:var(--canvas)] font-sans",
-		decoration:
-			"border-double border-4 border-(--edge) rounded-tl-[4rem] bg-[repeating-radial-gradient(circle_at_90%_50%,transparent_0px,transparent_20px,#4e534322_21px,#4e534322_23px)]",
-		mark: "II / VESTÍGIO",
-		duration: 0.55,
-		offset: 3,
-		palette: {
-			accent: "#c7c0a3",
-			canvas: "#10120f",
-			surface: "#1d201a",
-			surfaceRaised: "#292d24",
-			ink: "#edeedf",
-			muted: "#afb0a2",
-			edge: "#4e5343",
-			danger: "#e27d72",
-			success: "#b8cf9b",
-		},
-	},
-	{
-		id: "ordem-conhecimento",
-		name: "Conhecimento",
-		description:
-			"Todo registro guarda um segredo. Documentos, margens e sinais.",
-		classes:
-			"[--accent:#f0c66c] [--media-accent:#f0c66c] [--canvas:#17150f] [--panel:#252116] [--surface:#252116] [--surface-raised:#332c1d] [--ink:#f5edda] [--muted:#bcb09a] [--edge:#655431] [--danger:#e98274] [--success:#bed795] [--shadow:#08070399] [--scrim:#121008] [scrollbar-color:var(--edge)_var(--canvas)] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-track]:bg-(--canvas) [&::-webkit-scrollbar-thumb]:bg-(--edge) [&::-webkit-scrollbar-thumb:hover]:bg-(--accent) [--on-accent:var(--canvas)] font-sans",
-		decoration:
-			"border-y-4 border-double border-(--accent) bg-[repeating-linear-gradient(0deg,transparent_0px,transparent_31px,#65543144_32px)]",
-		mark: "III / ARQUIVO",
-		duration: 0.24,
-		offset: 0,
-		palette: {
-			accent: "#f0c66c",
-			canvas: "#17150f",
-			surface: "#252116",
-			surfaceRaised: "#332c1d",
-			ink: "#f5edda",
-			muted: "#bcb09a",
-			edge: "#655431",
-			danger: "#e98274",
-			success: "#bed795",
-		},
-	},
-	{
-		id: "ordem-energia",
-		name: "Energia",
-		description:
-			"Nada permanece estável. Sinais digitais e deslocamentos precisos.",
-		classes:
-			"[--accent:#c77dff] [--media-accent:#c77dff] [--canvas:#100817] [--panel:#20102b] [--surface:#20102b] [--surface-raised:#2d173c] [--ink:#f5e9ff] [--muted:#b9a4c6] [--edge:#70418c] [--danger:#ff7b8d] [--success:#a9da9b] [--shadow:#05020899] [--scrim:#0b0510] [scrollbar-color:var(--edge)_var(--canvas)] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-track]:bg-(--canvas) [&::-webkit-scrollbar-thumb]:bg-(--edge) [&::-webkit-scrollbar-thumb:hover]:bg-(--accent) [--on-accent:var(--canvas)] font-sans",
-		decoration:
-			"border border-dashed border-(--accent) shadow-[6px_6px_0_#70418c] bg-[linear-gradient(#70418c33_1px,transparent_1px),linear-gradient(90deg,#70418c33_1px,transparent_1px)] bg-size-[24px_24px]",
-		mark: "IV / SINAL",
-		duration: 0.12,
-		offset: 6,
-		palette: {
-			accent: "#c77dff",
-			canvas: "#100817",
-			surface: "#20102b",
-			surfaceRaised: "#2d173c",
-			ink: "#f5e9ff",
-			muted: "#b9a4c6",
-			edge: "#70418c",
-			danger: "#ff7b8d",
-			success: "#a9da9b",
-		},
-	},
-	{
-		id: "ordem-medo",
-		name: "Medo",
-		description: "O que você não vê também está aqui. Silêncio e espaço.",
-		classes:
-			"[--accent:#e0dfda] [--media-accent:#e0dfda] [--canvas:#101012] [--panel:#19191d] [--surface:#19191d] [--surface-raised:#232329] [--ink:#f1f0ed] [--muted:#aaa9a6] [--edge:#45454e] [--danger:#e6827b] [--success:#b3d29f] [--shadow:#04040599] [--scrim:#0b0b0d] [scrollbar-color:var(--edge)_var(--canvas)] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-track]:bg-(--canvas) [&::-webkit-scrollbar-thumb]:bg-(--edge) [&::-webkit-scrollbar-thumb:hover]:bg-(--accent) [--on-accent:var(--canvas)] font-sans",
-		decoration:
-			"border-t border-(--ink) bg-[radial-gradient(ellipse_at_bottom,#ffffff0a,transparent_70%)]",
-		mark: "V / AUSÊNCIA",
-		duration: 0.7,
-		offset: 0,
-		palette: {
-			accent: "#e0dfda",
-			canvas: "#101012",
-			surface: "#19191d",
-			surfaceRaised: "#232329",
-			ink: "#f1f0ed",
-			muted: "#aaa9a6",
-			edge: "#45454e",
-			danger: "#e6827b",
-			success: "#b3d29f",
-		},
-	},
-];
 export const nexusDark = {
 	id: "nexus",
 	name: "NEXUS Escuro",
@@ -192,6 +76,158 @@ export const nexusDark = {
 		success: "#83d7ad",
 	},
 } satisfies ResolvedTheme;
+export const nexusArchiveDark = {
+	...nexusDark,
+	archiveArtwork: {
+		paper: "/textures/nexus-archive-paper.webp",
+		hero: "/textures/nexus-archive-hero.webp",
+		header: "/textures/nexus-archive-header.webp",
+	},
+	classes:
+		"[--accent:#de7666] [--media-accent:#f0c2a2] [--archive-action:#9c4236] [--archive-action-ink:#fff4df] [--canvas:#111110] [--panel:#1c1b19] [--surface:#1c1b19] [--surface-raised:#2c2821] [--ink:#f1e2c9] [--muted:#c8baa6] [--edge:#80715e] [--archive-paper:#b7a186] [--archive-paper-image:url('/textures/nexus-archive-paper.webp')] [--archive-hero-image:url('/textures/nexus-archive-hero.webp')] [--archive-header-image:url('/textures/nexus-archive-header.webp')] [--danger:#ff9a8c] [--success:#afc99f] [--shadow:#08060466] [--scrim:#14110f] [--on-accent:#21130f] [color-scheme:dark] [scrollbar-color:var(--edge)_var(--canvas)] [scrollbar-width:thin] font-sans",
+	palette: {
+		accent: "#de7666",
+		canvas: "#111110",
+		surface: "#1c1b19",
+		surfaceRaised: "#2c2821",
+		ink: "#f1e2c9",
+		muted: "#c8baa6",
+		edge: "#80715e",
+		danger: "#ff9a8c",
+		success: "#afc99f",
+	},
+} satisfies ResolvedTheme;
+
+export const themes: ThemeDefinition[] = [
+	{
+		...nexusArchiveDark,
+		id: "ordem-sangue",
+		name: "Sangue",
+		description:
+			"O impulso precede a razão. Papel escuro, tinta vermelha e marfim.",
+		mark: "I / PULSO",
+		duration: 0.16,
+		offset: 14,
+	},
+	{
+		id: "ordem-morte",
+		mode: "dark",
+		archiveArtwork: {
+			paper: "/textures/ordem-morte-paper.webp",
+			hero: "/textures/ordem-morte-hero.webp",
+			header: "/textures/ordem-morte-header.webp",
+		},
+		name: "Morte",
+		description: "O tempo consome tudo. Camadas, vestígios e espirais.",
+		classes:
+			"[--accent:#c2c0b4] [--media-accent:#d1cfc1] [--canvas:#10110f] [--panel:#1b1d1b] [--surface:#1b1d1b] [--surface-raised:#282b28] [--ink:#e8e7dc] [--muted:#b3b4aa] [--edge:#777971] [--danger:#e27d72] [--success:#b8cf9b] [--shadow:#05060599] [--scrim:#0f100e] [--on-accent:var(--canvas)] [--archive-action:#54594f] [--archive-action-ink:#f4f2e9] [--archive-paper:#9b9a8f] [--archive-label:#a9a99a] [--archive-label-ink:#10110f] [--archive-dossier:#242623] [--archive-photo-ink:#eeeede] [--archive-photo-muted:#c5c7bb] [--archive-paper-image:url('/textures/ordem-morte-paper.webp')] [--archive-hero-image:url('/textures/ordem-morte-hero.webp')] [--archive-header-image:url('/textures/ordem-morte-header.webp')] [color-scheme:dark] [scrollbar-color:var(--edge)_var(--canvas)] [scrollbar-width:thin] font-sans",
+		decoration:
+			"border border-(--edge) bg-[image:var(--archive-paper-image)] bg-cover bg-center bg-blend-soft-light",
+		mark: "II / VESTÍGIO",
+		duration: 0.55,
+		offset: 3,
+		palette: {
+			accent: "#c2c0b4",
+			canvas: "#10110f",
+			surface: "#1b1d1b",
+			surfaceRaised: "#282b28",
+			ink: "#e8e7dc",
+			muted: "#b3b4aa",
+			edge: "#777971",
+			danger: "#e27d72",
+			success: "#b8cf9b",
+		},
+	},
+	{
+		id: "ordem-conhecimento",
+		mode: "dark",
+		archiveArtwork: {
+			paper: "/textures/ordem-conhecimento-paper.webp",
+			hero: "/textures/ordem-conhecimento-hero.webp",
+			header: "/textures/ordem-conhecimento-header.webp",
+		},
+		name: "Conhecimento",
+		description:
+			"Todo registro guarda um segredo. Documentos, margens e sinais.",
+		classes:
+			"[--accent:#f0c66c] [--media-accent:#eed296] [--canvas:#17130b] [--panel:#272016] [--surface:#272016] [--surface-raised:#392c19] [--ink:#f5ebd2] [--muted:#c5b38e] [--edge:#94723e] [--danger:#e98274] [--success:#bed795] [--shadow:#08060399] [--scrim:#151007] [--on-accent:var(--canvas)] [--archive-action:#876220] [--archive-action-ink:#fff3d2] [--archive-paper:#bd9b5d] [--archive-label:#c5a65f] [--archive-label-ink:#17130b] [--archive-dossier:#302719] [--archive-photo-ink:#fff0cf] [--archive-photo-muted:#e1c98c] [--archive-paper-image:url('/textures/ordem-conhecimento-paper.webp')] [--archive-hero-image:url('/textures/ordem-conhecimento-hero.webp')] [--archive-header-image:url('/textures/ordem-conhecimento-header.webp')] [color-scheme:dark] [scrollbar-color:var(--edge)_var(--canvas)] [scrollbar-width:thin] font-sans",
+		decoration:
+			"border border-(--edge) bg-[image:var(--archive-paper-image)] bg-cover bg-center bg-blend-soft-light",
+		mark: "III / ARQUIVO",
+		duration: 0.24,
+		offset: 0,
+		palette: {
+			accent: "#f0c66c",
+			canvas: "#17130b",
+			surface: "#272016",
+			surfaceRaised: "#392c19",
+			ink: "#f5ebd2",
+			muted: "#c5b38e",
+			edge: "#94723e",
+			danger: "#e98274",
+			success: "#bed795",
+		},
+	},
+	{
+		id: "ordem-energia",
+		mode: "dark",
+		archiveArtwork: {
+			paper: "/textures/ordem-energia-paper.webp",
+			hero: "/textures/ordem-energia-hero.webp",
+			header: "/textures/ordem-energia-header.webp",
+		},
+		name: "Energia",
+		description:
+			"Nada permanece estável. Sinais digitais e deslocamentos precisos.",
+		classes:
+			"[--accent:#d6a1ff] [--media-accent:#8edce6] [--canvas:#120b19] [--panel:#25182e] [--surface:#25182e] [--surface-raised:#382443] [--ink:#f1e6fb] [--muted:#bdaacb] [--edge:#a17bb6] [--danger:#ff7b8d] [--success:#a9da9b] [--shadow:#08040d99] [--scrim:#0e0914] [--on-accent:var(--canvas)] [--archive-action:#684194] [--archive-action-ink:#fff3ff] [--archive-paper:#a28bbd] [--archive-label:#a99bd0] [--archive-label-ink:#120b19] [--archive-dossier:#282032] [--archive-photo-ink:#f5eaff] [--archive-photo-muted:#d9c9ec] [--archive-paper-image:url('/textures/ordem-energia-paper.webp')] [--archive-hero-image:url('/textures/ordem-energia-hero.webp')] [--archive-header-image:url('/textures/ordem-energia-header.webp')] [color-scheme:dark] [scrollbar-color:var(--edge)_var(--canvas)] [scrollbar-width:thin] font-sans",
+		decoration:
+			"border border-(--edge) bg-[image:var(--archive-paper-image)] bg-cover bg-center bg-blend-soft-light",
+		mark: "IV / SINAL",
+		duration: 0.12,
+		offset: 6,
+		palette: {
+			accent: "#d6a1ff",
+			canvas: "#120b19",
+			surface: "#25182e",
+			surfaceRaised: "#382443",
+			ink: "#f1e6fb",
+			muted: "#bdaacb",
+			edge: "#a17bb6",
+			danger: "#ff7b8d",
+			success: "#a9da9b",
+		},
+	},
+	{
+		id: "ordem-medo",
+		mode: "dark",
+		archiveArtwork: {
+			paper: "/textures/ordem-medo-paper.webp",
+			hero: "/textures/ordem-medo-hero.webp",
+			header: "/textures/ordem-medo-header.webp",
+		},
+		name: "Medo",
+		description: "O que você não vê também está aqui. Silêncio e espaço.",
+		classes:
+			"[--accent:#e2e8ee] [--media-accent:#d9e4ec] [--canvas:#0d0f12] [--panel:#1a1d21] [--surface:#1a1d21] [--surface-raised:#292e34] [--ink:#f3f5f7] [--muted:#b9c1c9] [--edge:#747e88] [--danger:#ef9292] [--success:#b3d29f] [--shadow:#03040599] [--scrim:#090a0d] [--on-accent:var(--canvas)] [--archive-action:#4b5660] [--archive-action-ink:#f9fbfd] [--archive-paper:#a5b0bb] [--archive-label:#bbc5cd] [--archive-label-ink:#0d0f12] [--archive-dossier:#22262b] [--archive-photo-ink:#f4f7fa] [--archive-photo-muted:#ced6de] [--archive-paper-image:url('/textures/ordem-medo-paper.webp')] [--archive-hero-image:url('/textures/ordem-medo-hero.webp')] [--archive-header-image:url('/textures/ordem-medo-header.webp')] [color-scheme:dark] [scrollbar-color:var(--edge)_var(--canvas)] [scrollbar-width:thin] font-sans",
+		decoration:
+			"border border-(--edge) bg-[image:var(--archive-paper-image)] bg-cover bg-center bg-blend-soft-light",
+		mark: "V / AUSÊNCIA",
+		duration: 0.7,
+		offset: 0,
+		palette: {
+			accent: "#e2e8ee",
+			canvas: "#0d0f12",
+			surface: "#1a1d21",
+			surfaceRaised: "#292e34",
+			ink: "#f3f5f7",
+			muted: "#b9c1c9",
+			edge: "#747e88",
+			danger: "#ef9292",
+			success: "#b3d29f",
+		},
+	},
+];
 export const nexusLight = {
 	...nexusDark,
 	name: "NEXUS Claro",

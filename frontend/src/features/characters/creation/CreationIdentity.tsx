@@ -36,7 +36,7 @@ export function CreationIdentity({
 	};
 	return (
 		<div className="@container space-y-5">
-			<div className="flex items-center gap-3 @min-[28rem]:gap-5">
+			<div className="flex items-center gap-3 border-b border-(--edge) pb-4 @min-[28rem]:gap-5">
 				<PhotoField
 					compact
 					purpose="character"
@@ -85,7 +85,7 @@ export function CreationIdentity({
 				{campaign && <OrdemIdentity {...common} section="rules" />}
 				<OrdemIdentity {...common} section="progression" />
 			</div>
-			<div className="divide-y divide-(--edge) border-y border-(--edge)">
+			<div className="divide-y divide-(--edge) border-y border-(--edge) bg-(--canvas)/30 px-3">
 				{!campaign && (
 					<details
 						open={decision === "rules"}

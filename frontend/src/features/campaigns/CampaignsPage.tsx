@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { RpgErrorState, RpgSkeleton } from "@/components/feedback/RemoteState";
-import { PageHeader } from "@/components/navigation/PageHeader";
+import { PiPlusThin } from "react-icons/pi";
+import { CampaignMasthead } from "@/features/campaigns/CampaignArchiveLayout";
+import { campaignPrimaryAction } from "@/features/campaigns/campaign-visuals";
 import { queries } from "@/shared/api/queries";
 import { useListFilters } from "@/shared/hooks/useListFilters";
 import { matchesName } from "@/shared/lib/search";
@@ -33,26 +35,25 @@ export function CampaignsPage() {
 			(!filters.systemId || campaign.systemId === filters.systemId),
 	);
 	return (
-		<>
-			<PageHeader
-				eyebrow="02 / Campanhas"
+		<div className="mx-auto max-w-[1640px] space-y-4">
+			<CampaignMasthead
 				title="Suas campanhas"
 				description="Organize suas campanhas e reúna os personagens de cada história."
-				actions={
-					<Link
-						to="/campaigns/new"
-						className="inline-flex min-h-11 items-center rounded-lg bg-(--accent) px-6 text-sm font-bold text-(--on-accent) hover:brightness-110"
-					>
-						Nova campanha
-					</Link>
-				}
 			/>
-			<CampaignFilters
-				filters={filters}
-				systems={systems.data}
-				onChange={update}
-			/>
+			<div className="flex flex-wrap items-end gap-4 border-b border-(--edge) pb-4">
+				<div className="min-w-0 flex-1 basis-80">
+					<CampaignFilters
+						filters={filters}
+						systems={systems.data}
+						onChange={update}
+					/>
+				</div>
+				<Link to="/campaigns/new" className={campaignPrimaryAction}>
+					<PiPlusThin className="size-6" aria-hidden="true" />
+					Nova campanha
+				</Link>
+			</div>
 			<CampaignList campaigns={filtered} systems={systems.data} />
-		</>
+		</div>
 	);
 }

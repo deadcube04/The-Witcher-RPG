@@ -1,5 +1,5 @@
 import { displayImage } from "@/shared/lib/display-image";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 export function RpgImage({
 	src,
@@ -54,10 +54,12 @@ export function Portrait({
 	src: source,
 	name,
 	className,
+	fallback,
 }: {
 	src?: string | null;
 	name: string;
 	className: string;
+	fallback?: ReactNode;
 }) {
 	const [failed, setFailed] = useState<string>();
 	const src = displayImage(source);
@@ -75,8 +77,39 @@ export function Portrait({
 					className="size-full object-cover"
 				/>
 			) : (
-				name.trim().slice(0, 1).toUpperCase()
+				(fallback ?? name.trim().slice(0, 1).toUpperCase())
 			)}
+		</span>
+	);
+}
+
+export function ArchiveImagePlaceholder() {
+	return (
+		<span className="relative isolate grid size-full place-items-center overflow-hidden bg-[color:var(--archive-dossier,#201d18)] bg-[image:var(--archive-paper-image,url('/textures/nexus-archive-paper.webp'))] bg-size-[100%_100%] bg-center">
+			<svg
+				aria-hidden="true"
+				viewBox="0 0 100 52"
+				preserveAspectRatio="none"
+				className="absolute inset-0 size-full text-[#b8a487]/70"
+			>
+				<path
+					d="M 4 4 L 96 48 M 96 4 L 4 48"
+					fill="none"
+					stroke="currentColor"
+					strokeWidth="1.2"
+					vectorEffect="non-scaling-stroke"
+				/>
+				<rect
+					x="4"
+					y="4"
+					width="92"
+					height="44"
+					fill="none"
+					stroke="currentColor"
+					strokeWidth=".65"
+					vectorEffect="non-scaling-stroke"
+				/>
+			</svg>
 		</span>
 	);
 }

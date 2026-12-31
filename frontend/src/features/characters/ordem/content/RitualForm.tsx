@@ -26,8 +26,10 @@ function TierEditor({
 	disabled: boolean;
 }) {
 	return (
-		<section className="space-y-4 rounded-xl border border-(--edge) bg-(--canvas) p-4">
-			<h4 className="font-semibold text-(--accent)">{label}</h4>
+		<section className="space-y-3 border border-(--edge) bg-(--surface-raised) p-4">
+			<h4 className="border-b border-(--edge) pb-3 font-serif text-xl font-semibold text-(--accent)">
+				{label}
+			</h4>
 			<RpgNumber
 				label="Custo de PE"
 				value={value.peCost}
@@ -46,7 +48,7 @@ function TierEditor({
 			{value.rolls.map((roll, index) => (
 				<div
 					key={index}
-					className="grid gap-4 rounded-lg border border-(--edge) p-3 sm:grid-cols-2"
+					className="grid gap-3 border border-(--edge) bg-(--surface) p-3 sm:grid-cols-2"
 				>
 					<RpgInput
 						label="Nome da rolagem"
@@ -130,7 +132,7 @@ export function RitualForm({
 	});
 	return (
 		<RpgForm onSubmit={() => form.handleSubmit()}>
-			<div className="grid gap-5 sm:grid-cols-2">
+			<div className="grid gap-4 sm:grid-cols-2">
 				<form.Field name="name">
 					{(field) => (
 						<RpgInput
@@ -252,7 +254,7 @@ export function RitualForm({
 					/>
 				)}
 			</form.Field>
-			<div className="grid gap-4 lg:grid-cols-3">
+			<div className="grid gap-3 @min-[52rem]:grid-cols-3">
 				<form.Field name="tiers.normal">
 					{(field) => (
 						<TierEditor

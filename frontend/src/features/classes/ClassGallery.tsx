@@ -38,7 +38,7 @@ export function ClassGallery({
 	return (
 		<section
 			aria-label="Escolha uma classe"
-			className="grid gap-3 @min-[36rem]:grid-cols-2 @min-[58rem]:flex @min-[58rem]:flex-wrap"
+			className="grid items-stretch gap-3 @min-[36rem]:grid-cols-2 @min-[67rem]:grid-cols-4"
 		>
 			{items.map((item) => {
 				const selected = active === item.id;
@@ -47,7 +47,6 @@ export function ClassGallery({
 						key={item.id}
 						initial={false}
 						animate={{
-							flexGrow: selected && !reduced ? 3.4 : 1,
 							scale: selected && !reduced ? 1.012 : 1,
 						}}
 						transition={{
@@ -59,7 +58,7 @@ export function ClassGallery({
 								? undefined
 								: { opacity: 0, transition: { duration: 0.16 } }
 						}
-						className="relative h-[clamp(20rem,85vw,28rem)] min-w-0 basis-[18%] @min-[36rem]:h-[32rem] @min-[58rem]:h-[clamp(31rem,calc(100dvh-14rem),52rem)]"
+						className="relative min-w-0"
 					>
 						<Link
 							id={"class-" + item.id}
@@ -81,20 +80,22 @@ export function ClassGallery({
 								}
 							}}
 							onBlur={() => setFocus(undefined)}
-							className="relative flex h-full items-end rounded-xl text-[#fff8ee] focus-visible:outline-2 focus-visible:outline-offset-4"
+							className="relative isolate flex h-full flex-col overflow-hidden border border-(--edge) bg-(--surface) text-(--ink) before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[image:var(--archive-paper-image,url('/textures/nexus-archive-paper.webp'))] before:bg-cover before:opacity-45 before:mix-blend-luminosity [[data-archive-element]_&]:before:mix-blend-soft-light [[data-color-mode=light]_&]:before:opacity-10 hover:border-(--accent) focus-visible:outline-2 focus-visible:outline-offset-4"
 						>
-							<ClassPortrait entry={item} muted={!!active && !selected} />
-							<div className="relative w-full px-4 pb-6 @min-[75rem]:px-6 @min-[75rem]:pb-8">
-								<div className="flex items-center justify-between gap-1 border-b border-white/35 pb-2">
-									<h2 className="font-serif text-3xl leading-tight tracking-tight @min-[58rem]:text-[clamp(1.35rem,2.5cqw,2.8rem)]">
+							<div className="relative h-[clamp(15rem,55vw,20rem)] border-b-[6px] border-(--edge) [border-image:var(--archive-paper-image,url('/textures/nexus-archive-paper.webp'))_40_stretch] @min-[36rem]:h-[20rem] @min-[67rem]:h-[clamp(16rem,24cqw,25rem)]">
+								<ClassPortrait entry={item} muted={!!active && !selected} />
+							</div>
+							<div className="relative flex-1 px-4 py-4 @min-[75rem]:px-5">
+								<div className="flex items-center justify-between gap-2 border-b border-(--edge) pb-2">
+									<h2 className="min-w-0 font-serif text-3xl font-semibold leading-tight tracking-tight wrap-anywhere @min-[67rem]:text-[clamp(1.6rem,2.5cqw,2.6rem)]">
 										{item.name}
 									</h2>
 									<PiArrowRight
 										aria-hidden
-										className="size-5 shrink-0 @min-[58rem]:@max-[68rem]:hidden"
+										className="size-5 shrink-0 text-(--accent)"
 									/>
 								</div>
-								<p className="mt-3 line-clamp-3 min-h-15 text-sm leading-5 text-[#f1ebe2]">
+								<p className="mt-3 min-h-15 text-sm leading-6 text-(--muted)">
 									{caption(item)}
 								</p>
 							</div>

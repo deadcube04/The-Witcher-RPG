@@ -7,8 +7,8 @@ type Fact = [label: string, value: string | number | null | undefined];
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
 	return (
-		<section className="border-t border-(--edge)/45 py-9 first:border-t-0 first:pt-0">
-			<h2 className="mb-6 font-serif text-3xl leading-tight md:text-4xl">
+		<section className="border-t border-(--edge) py-6 first:border-t-0 first:pt-0">
+			<h2 className="mb-4 font-serif text-3xl font-semibold leading-tight text-(--accent)">
 				{title}
 			</h2>
 			{children}
@@ -22,11 +22,13 @@ function Facts({ entries }: { entries: Fact[] }) {
 	);
 	if (available.length === 0) return null;
 	return (
-		<dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
+		<dl className="grid grid-cols-2 gap-px border border-(--edge) bg-(--edge) @min-[48rem]:grid-cols-3 @min-[70rem]:grid-cols-4">
 			{available.map(([label, value]) => (
-				<div key={label} className="border-b border-(--edge)/35 pb-3">
+				<div key={label} className="min-w-0 bg-(--surface-raised) px-3 py-3">
 					<dt className="text-xs text-(--muted)">{label}</dt>
-					<dd className="mt-1 font-serif text-2xl leading-tight">{value}</dd>
+					<dd className="mt-1 break-words font-serif text-2xl font-semibold leading-tight tabular-nums">
+						{value}
+					</dd>
 				</div>
 			))}
 		</dl>
@@ -39,11 +41,11 @@ function Notes({ entries }: { entries: Fact[] }) {
 	);
 	if (available.length === 0) return null;
 	return (
-		<dl className="space-y-4">
+		<dl className="divide-y divide-(--edge)/50">
 			{available.map(([label, value]) => (
 				<div
 					key={label}
-					className="grid gap-1 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-6"
+					className="grid gap-1 py-2.5 @min-[30rem]:grid-cols-[9rem_minmax(0,1fr)] @min-[30rem]:gap-6"
 				>
 					<dt className="text-sm text-(--muted)">{label}</dt>
 					<dd className="whitespace-pre-line text-sm leading-6">{value}</dd>
@@ -61,8 +63,8 @@ function Subsection({
 	children: ReactNode;
 }) {
 	return (
-		<div className="mt-8 first:mt-0">
-			<h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.08em] text-(--muted)">
+		<div className="mt-5 first:mt-0">
+			<h3 className="mb-2 font-mono text-xs font-semibold uppercase tracking-wider text-(--muted)">
 				{title}
 			</h3>
 			{children}
@@ -74,11 +76,11 @@ function Actions({ threat }: { threat: BestiaryThreat }) {
 	if (threat.actions.length === 0) return null;
 	return (
 		<Section title="Ações e ataques">
-			<div className="space-y-8">
+			<div className="space-y-3">
 				{threat.actions.map((action) => (
 					<article
 						key={action.id}
-						className="rounded-[1.5rem] bg-(--surface)/65 p-5 ring-1 ring-(--edge)/35 md:p-7"
+						className="border border-(--edge) bg-(--surface-raised) p-4 md:p-5"
 					>
 						<div className="flex flex-wrap items-baseline justify-between gap-3">
 							<h3 className="font-serif text-2xl">{action.name}</h3>
@@ -131,7 +133,7 @@ function ProtectedRecords({ threat }: { threat: BestiaryThreat }) {
 							<span className="font-serif text-2xl">Habilidades especiais</span>
 						}
 						summary="Pode revelar informações da investigação"
-						className="rounded-2xl bg-(--surface)/65 px-5 py-2 ring-1 ring-(--edge)/35"
+						className="border border-(--edge) bg-(--surface-raised) px-4 py-2"
 						buttonClassName="px-0! text-(--ink)!"
 						panelClassName="pb-5"
 					>
@@ -158,7 +160,7 @@ function ProtectedRecords({ threat }: { threat: BestiaryThreat }) {
 					<RpgDisclosure
 						title={<span className="font-serif text-2xl">Enigma do Medo</span>}
 						summary="Pode revelar um segredo da ameaça"
-						className="rounded-2xl bg-(--surface)/65 px-5 py-2 ring-1 ring-(--edge)/35"
+						className="border border-(--edge) bg-(--surface-raised) px-4 py-2"
 						buttonClassName="px-0! text-(--ink)!"
 						panelClassName="pb-5"
 					>
@@ -186,10 +188,10 @@ export function BestiaryDetailSections({ threat }: { threat: BestiaryThreat }) {
 			threat.presence.immuneNex !== null,
 	);
 	return (
-		<div className="mx-auto max-w-6xl pb-10">
-			<div className="mb-9">
-				<h2 className="font-serif text-4xl md:text-5xl">Ficha da ameaça</h2>
-				<p className="mt-3 text-sm text-(--muted)">
+		<div className="mx-auto max-w-6xl pb-4">
+			<div className="mb-5">
+				<h2 className="font-serif text-4xl font-semibold">Ficha da ameaça</h2>
+				<p className="mt-1 text-sm text-(--muted)">
 					Dados de confronto e capacidades registradas.
 				</p>
 			</div>

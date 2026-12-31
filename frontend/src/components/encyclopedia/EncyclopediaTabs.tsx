@@ -53,7 +53,7 @@ export function EncyclopediaTabs({
 			<div
 				role="tablist"
 				aria-label="Categorias da enciclopédia"
-				className="flex flex-wrap gap-2"
+				className="flex flex-wrap justify-start @min-[70rem]:justify-between gap-x-1 border-b-2 border-(--edge)"
 			>
 				{categories.map((category) => (
 					<Button
@@ -77,7 +77,7 @@ export function EncyclopediaTabs({
 						onFocus={() => setFocused({ category, context: active })}
 						onKeyDown={(event) => onKey(event, category)}
 						onClick={() => onChange(category)}
-						className={`min-h-11! h-auto! max-w-full! rounded-lg! border! px-3! py-2! whitespace-normal! text-sm! font-semibold! focus-visible:outline-2! focus-visible:outline-offset-2! focus-visible:outline-(--accent)! ${active === category ? "border-(--accent)! bg-(--accent)/10! text-(--accent)!" : "border-(--edge)! bg-(--surface)! text-(--muted)! hover:border-(--accent)! hover:text-(--ink)!"}`}
+						className={`min-h-11! h-auto! max-w-full! rounded-none! border-0! border-b-[3px]! px-3! py-1.5! whitespace-normal! font-serif! text-lg! font-semibold! focus-visible:outline-2! focus-visible:outline-offset-2! focus-visible:outline-(--accent)! ${active === category ? "border-(--accent)! bg-transparent! text-(--ink)!" : "border-transparent! bg-transparent! text-(--ink)! hover:border-(--edge)! hover:text-(--ink)!"}`}
 					>
 						{categoryLabels[category]}
 					</Button>

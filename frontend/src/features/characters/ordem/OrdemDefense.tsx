@@ -13,6 +13,7 @@ type Props = {
 	characterId: string;
 	value: OrdemData;
 	onChange?: (next: OrdemData) => void;
+	readiness?: boolean;
 };
 
 function signed(value: number) {
@@ -45,7 +46,12 @@ function DefenseSources({
 	);
 }
 
-export function OrdemDefense({ characterId, value, onChange }: Props) {
+export function OrdemDefense({
+	characterId,
+	value,
+	onChange,
+	readiness = false,
+}: Props) {
 	const [open, setOpen] = useState(false);
 	const defense = useQuery(queries.defense(characterId));
 	if (defense.isPending)
@@ -80,12 +86,23 @@ export function OrdemDefense({ characterId, value, onChange }: Props) {
 				aria-haspopup="dialog"
 				aria-label={`Defesa ${total}. Ver cálculo e ajustes`}
 				onClick={() => setOpen(true)}
-				className="flex min-h-10 w-full items-center gap-2 rounded-sm hover:bg-(--panel) focus-visible:outline-2 focus-visible:outline-(--ink)"
+				className={
+					readiness
+						? "flex min-h-9 w-full items-center justify-center gap-1 border border-transparent hover:border-(--edge) focus-visible:outline-2 focus-visible:outline-(--accent)"
+						: "flex min-h-10 w-full items-center gap-2 rounded-sm hover:bg-(--panel) focus-visible:outline-2 focus-visible:outline-(--ink)"
+				}
 			>
-				<PiShieldBold aria-hidden="true" className="size-6 shrink-0" />
+				<PiShieldBold
+					aria-hidden="true"
+					className={readiness ? "size-4 shrink-0" : "size-6 shrink-0"}
+				/>
 				<span
 					aria-live="polite"
-					className="font-mono text-xl font-bold tabular-nums"
+					className={
+						readiness
+							? "font-serif text-2xl font-semibold tabular-nums"
+							: "font-mono text-xl font-bold tabular-nums"
+					}
 				>
 					{total}
 				</span>

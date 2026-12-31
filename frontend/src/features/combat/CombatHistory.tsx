@@ -45,8 +45,8 @@ function title(e: CombatEvent) {
 }
 export function FinalRoster({ scene }: { scene: Scene }) {
 	return (
-		<section className="space-y-3 rounded-xl border border-(--edge) bg-(--surface) p-5">
-			<h2 className="font-serif text-2xl">
+		<section className="space-y-3 border-y-2 border-(--edge) bg-(--surface) bg-[image:var(--archive-paper-image,url('/textures/nexus-archive-paper.webp'))] bg-size-[100%_100%] bg-blend-soft-light p-5">
+			<h2 className="border-b border-(--edge) pb-3 font-serif text-3xl">
 				Combate encerrado · {scene.round} rodadas
 			</h2>
 			<p>
@@ -59,7 +59,7 @@ export function FinalRoster({ scene }: { scene: Scene }) {
 					return (
 						<li
 							key={p.id}
-							className="flex flex-wrap justify-between gap-3 py-3"
+							className="flex flex-wrap items-baseline justify-between gap-3 py-3"
 						>
 							<strong>
 								{p.name} · {lifeLabel[p.status]} {p.withdrawn && "· Saiu"}
@@ -125,7 +125,7 @@ export function CombatHistory({
 	const items = history.data?.pages.flatMap((p) => p.items) ?? [];
 	return (
 		<section className="space-y-4 p-5 pt-2">
-			<div className="grid items-end gap-3 sm:grid-cols-3">
+			<div className="grid items-end gap-3 border-y border-(--edge) py-3 sm:grid-cols-3">
 				<RpgSelect
 					label="Autor"
 					options={options}
@@ -158,7 +158,7 @@ export function CombatHistory({
 			<div className="divide-y divide-(--edge)">
 				{items.map((e) => (
 					<details className="py-2" key={e.id}>
-						<summary className="min-h-11 cursor-pointer rounded-md px-2 py-3 text-sm hover:bg-(--surface-raised)">
+						<summary className="min-h-11 cursor-pointer px-2 py-3 text-sm hover:bg-(--surface-raised)">
 							<span className="mr-3 font-mono text-xs text-(--muted)">
 								#{e.sequence} · R{e.round} ·{" "}
 								{new Date(e.at).toLocaleTimeString("pt-BR")}

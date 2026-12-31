@@ -1,4 +1,5 @@
 import { can } from "@/shared/api/access";
+import { useReadiness } from "@/components/layout/ReadinessContext";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { RpgErrorState, RpgSkeleton } from "@/components/feedback/RemoteState";
@@ -48,6 +49,7 @@ export function CatalogPickerModal<TChoice extends CatalogChoice>({
 	onClose: () => void;
 }) {
 	const [creating, setCreating] = useState(false);
+	const readiness = useReadiness();
 	return (
 		<RpgModal
 			open={open}
@@ -72,6 +74,8 @@ export function CatalogPickerModal<TChoice extends CatalogChoice>({
 					<div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
 						<RpgSearchInput
 							label="Buscar no catálogo"
+							archiveSearch={readiness}
+							appearance={readiness ? "paper" : undefined}
 							value={query}
 							onChange={onQueryChange}
 							disabled={pending}
@@ -99,7 +103,13 @@ export function CatalogPickerModal<TChoice extends CatalogChoice>({
 					) : error ? (
 						<RpgErrorState error={error} retry={onRetry} />
 					) : items.length === 0 ? (
-						<div className="rounded-xl border border-dashed border-(--edge) p-6 text-sm">
+						<div
+							className={
+								readiness
+									? "border border-dashed border-(--edge) p-6 font-serif text-lg italic text-(--muted)"
+									: "rounded-xl border border-dashed border-(--edge) p-6 text-sm"
+							}
+						>
 							Nenhum resultado. Tente outra busca.
 						</div>
 					) : (
@@ -107,12 +117,24 @@ export function CatalogPickerModal<TChoice extends CatalogChoice>({
 							{items.map((item) => (
 								<li
 									key={item.id}
-									className="rounded-xl border border-(--edge) bg-(--canvas) p-4"
+									className={
+										readiness
+											? "border-l-4 border border-(--edge) bg-(--surface) p-4"
+											: "rounded-xl border border-(--edge) bg-(--canvas) p-4"
+									}
 								>
 									<div className="flex flex-wrap items-start justify-between gap-4">
 										<div className="min-w-0 flex-1 space-y-2">
 											<div className="flex flex-wrap items-center gap-2">
-												<p className="font-semibold">{item.name}</p>
+												<p
+													className={
+														readiness
+															? "font-serif text-xl font-semibold"
+															: "font-semibold"
+													}
+												>
+													{item.name}
+												</p>
 												<span className="rounded-full border border-(--edge) px-2 py-0.5 text-[10px] uppercase tracking-wider opacity-70">
 													{item.source.kind === "official"
 														? "Oficial"

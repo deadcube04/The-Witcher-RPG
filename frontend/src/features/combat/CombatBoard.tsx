@@ -1,3 +1,4 @@
+import { NexusAttackIcon } from "@/components/primitives/NexusFieldIcon";
 import { RpgModal } from "@/components/overlay/RpgModal";
 import {
 	PiArrowRightBold,
@@ -5,7 +6,6 @@ import {
 	PiFlagCheckered,
 	PiCrosshair,
 	PiListBullets,
-	PiSword,
 	PiCaretDownBold,
 	PiArrowLeftBold,
 } from "react-icons/pi";
@@ -99,34 +99,34 @@ export function CombatBoard({ scene, busy, send }: Props) {
 			reveal("sheet-column");
 	};
 	const tool =
-		"inline-flex items-center justify-center gap-2 min-h-11 rounded-lg px-3 text-sm font-semibold hover:bg-(--surface-raised) disabled:opacity-50";
+		"inline-flex items-center justify-center gap-2 min-h-11 border border-transparent px-3 text-sm font-semibold hover:bg-(--surface-raised) disabled:opacity-50";
 	return (
-		<div className="min-w-0 space-y-4 wrap-anywhere">
+		<div className="min-w-0 space-y-5 wrap-anywhere">
 			{active ? (
 				<>
 					<div
 						id="combat-turn"
 						tabIndex={-1}
-						className="sticky top-[45px] z-10 -mx-1 scroll-mt-14 bg-(--canvas) px-1 py-2"
+						className="sticky top-[56px] z-10 scroll-mt-14 bg-(--canvas) py-1"
 					>
-						<div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-(--edge)/70 bg-(--surface) p-2 @min-[40rem]:px-4">
-							<div className="flex items-center gap-2 border-r border-(--edge) pr-3 text-sm font-semibold text-(--muted)">
+						<div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-y-2 border-(--edge) bg-(--surface) bg-[image:var(--archive-paper-image,url('/textures/nexus-archive-paper.webp'))] bg-size-[100%_100%] bg-blend-soft-light p-2 @min-[40rem]:px-4">
+							<div className="flex min-w-20 flex-col items-start justify-center border-r border-(--edge) pr-3 font-mono text-[0.7rem] uppercase tracking-wider text-(--muted)">
 								Rodada{" "}
-								<strong className="font-mono text-xl text-(--accent)">
+								<strong className="font-mono text-2xl leading-none text-(--accent)">
 									{scene.round}
 								</strong>
 							</div>
 							<button
 								type="button"
 								disabled={!current}
-								className="min-h-11 min-w-24 flex-1 rounded-lg px-1 text-left font-semibold hover:text-(--accent)"
+								className="min-h-11 min-w-24 flex-1 px-1 text-left font-serif text-xl font-semibold hover:text-(--accent)"
 								title="Abrir ficha da vez"
 								onClick={() => current && select(current.id)}
 							>
 								<span className="block truncate">
 									{current ? (
 										<>
-											<span className="mr-1 font-normal text-(--muted)">
+											<span className="mr-1 font-sans text-xs font-normal text-(--muted)">
 												Vez de
 											</span>{" "}
 											{current.name}
@@ -206,14 +206,14 @@ export function CombatBoard({ scene, busy, send }: Props) {
 											reveal("sheet-column");
 										}}
 									>
-										<PiSword />
+										<NexusAttackIcon />
 										{inspect ? "Voltar à ação" : "Ação em curso"}
 									</button>
 								</div>
 							)}
 						</div>
 					</div>
-					<div className="grid items-start gap-4 @min-[39rem]:grid-cols-[minmax(18rem,0.88fr)_minmax(0,1.25fr)] @min-[64rem]:gap-6">
+					<div className="grid items-start gap-4 @min-[39rem]:grid-cols-[minmax(17rem,0.8fr)_minmax(0,1.3fr)] @min-[64rem]:gap-6">
 						<div className="min-w-0 @min-[39rem]:sticky @min-[39rem]:top-44">
 							<TurnList
 								scene={scene}
@@ -240,7 +240,7 @@ export function CombatBoard({ scene, busy, send }: Props) {
 									ref={editor}
 									hidden={inspect}
 									tabIndex={-1}
-									className="scroll-mt-60 rounded-xl border border-(--edge) bg-(--surface) focus:outline-none"
+									className="scroll-mt-60 border-y-2 border-(--edge) bg-(--surface) bg-[image:var(--archive-paper-image,url('/textures/nexus-archive-paper.webp'))] bg-size-[100%_100%] bg-blend-soft-light focus:outline-none"
 								>
 									<div className="flex flex-wrap items-center justify-between gap-2 border-b border-(--edge)/60 p-2">
 										<button
@@ -276,7 +276,7 @@ export function CombatBoard({ scene, busy, send }: Props) {
 							)}
 							<div
 								hidden={!!draft && !inspect}
-								className="rounded-xl border border-(--edge)/65 bg-(--surface)"
+								className="border-y-2 border-(--edge) bg-(--surface)"
 							>
 								{draft && (
 									<button
@@ -359,9 +359,9 @@ export function CombatBoard({ scene, busy, send }: Props) {
 				ref={history}
 				id="combat-history"
 				open={!active}
-				className="group/history scroll-mt-56 rounded-xl border border-(--edge)/65 bg-(--surface)"
+				className="group/history scroll-mt-56 border-y-2 border-(--edge) bg-(--surface)"
 			>
-				<summary className="flex min-h-14 list-none items-center gap-3 rounded-xl px-5 font-semibold hover:bg-(--surface-raised)">
+				<summary className="flex min-h-14 list-none items-center gap-3 px-4 font-serif text-xl font-semibold hover:bg-(--surface-raised)">
 					<PiClockCounterClockwise size={20} /> Histórico do combate{" "}
 					<PiCaretDownBold className="ml-auto group-open/history:rotate-180" />
 				</summary>

@@ -24,9 +24,9 @@ export function TargetResults({
 			{rows.map(({ unit, target: t, suggestions, info }) => (
 				<fieldset
 					key={t.id}
-					className="space-y-2 border-t border-(--edge) py-2"
+					className="space-y-3 border border-(--edge) px-3 py-3"
 				>
-					<legend className="pr-2 font-semibold">
+					<legend className="px-2 font-serif text-lg font-semibold">
 						{unit.name} · {unit.resources.PV.current} PV
 					</legend>
 					<RpgSelect

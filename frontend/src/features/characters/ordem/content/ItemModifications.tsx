@@ -38,7 +38,7 @@ function OptionList({
 						{group.map((o) => (
 							<article
 								key={o.id}
-								className="rounded-xl border border-(--edge) bg-(--panel) p-4"
+								className="border border-(--edge) bg-(--panel) bg-[url('/textures/archive-grain.svg')] bg-blend-overlay p-4"
 							>
 								<h5 className="font-semibold">{o.name}</h5>
 								<p className="mt-1 text-xs text-(--accent)">
@@ -115,11 +115,17 @@ export function ItemModifications({
 	const available = options.filter((o) => o.applicable && !o.selected);
 	if (!options.length) return null;
 	return (
-		<section aria-label="Modificações e maldições" className="space-y-2">
+		<section
+			aria-label="Modificações e maldições"
+			className="space-y-2 border-t border-(--edge)/70 pt-3"
+		>
+			<h3 className="font-serif text-xl font-semibold">
+				Modificações e maldições
+			</h3>
 			{applied.map((o) => (
 				<details
 					key={o.id}
-					className="rounded-lg border border-(--edge) bg-(--panel) px-3 text-sm"
+					className="border border-(--edge)/70 bg-(--panel) px-3 text-sm"
 				>
 					<summary className="cursor-pointer py-2 focus-visible:outline-2 focus-visible:outline-(--accent)">
 						{o.name}{" "}
@@ -136,6 +142,9 @@ export function ItemModifications({
 					</div>
 				</details>
 			))}
+			{applied.length === 0 ? (
+				<p className="text-xs text-(--muted)">Nenhuma aplicada.</p>
+			) : null}
 			<RpgButton
 				secondary
 				disabled={pending}

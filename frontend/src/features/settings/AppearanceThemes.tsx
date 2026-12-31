@@ -1,11 +1,12 @@
 import { RpgCheckbox } from "@/components/primitives/RpgControls";
 import {
 	defaultTheme,
-	nexusDark,
+	nexusArchiveDark,
 	nexusLight,
 	themes,
 } from "@/features/themes/definitions";
-import { ThemeChoiceCard } from "@/features/themes/ThemeChoiceCard";
+import { AppearanceThemeCard } from "@/features/settings/AppearanceThemeCard";
+import { SettingsSectionHeading } from "@/features/settings/SettingsLayout";
 import type {
 	PreferencesPatch,
 	ThemeId,
@@ -27,15 +28,13 @@ export function AppearanceThemes({
 	const automatic =
 		preferences.activeThemeId === "nexus" && preferences.colorMode === "system";
 	return (
-		<div className="space-y-10">
-			<section aria-labelledby="nexus-themes">
-				<h2 id="nexus-themes" className="font-serif text-3xl">
-					NEXUS
-				</h2>
-				<p className="mt-2 text-sm text-(--muted)">
-					Uma identidade para todas as suas histórias.
-				</p>
-				<div className="my-5">
+		<div className="space-y-8">
+			<section aria-label="Temas NEXUS">
+				<SettingsSectionHeading
+					title="NEXUS"
+					description="Uma identidade para todas as suas histórias."
+				/>
+				<div className="mb-5 border border-(--edge)/70 bg-(--surface) px-4 py-3">
 					<RpgCheckbox
 						label="Seguir o sistema"
 						checked={automatic}
@@ -56,9 +55,15 @@ export function AppearanceThemes({
 						Escolher uma opção abaixo desativa o automático.
 					</p>
 				</div>
-				<div className="grid gap-6 md:grid-cols-2">
-					{[nexusLight, nexusDark].map((theme) => (
-						<ThemeChoiceCard
+				<div className="grid gap-3 @min-[34rem]:grid-cols-2">
+					{[
+						nexusLight,
+						{
+							...nexusArchiveDark,
+							description: "Papel escuro, marfim e vermelho de impressão.",
+						},
+					].map((theme) => (
+						<AppearanceThemeCard
 							key={theme.mode}
 							theme={theme}
 							active={
@@ -73,19 +78,16 @@ export function AppearanceThemes({
 					))}
 				</div>
 			</section>
-			<section aria-labelledby="ordem-themes">
-				<h2 id="ordem-themes" className="font-serif text-3xl">
-					Ordem
-				</h2>
-				<p className="mb-5 mt-2 text-sm text-(--muted)">
-					Arquivo e os cinco elementos. Todos mantêm sua aparência escura;
-					Arquivo pode ser usado em qualquer sistema.
-				</p>
-				<div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+			<section aria-label="Temas Ordem">
+				<SettingsSectionHeading
+					title="Ordem"
+					description="Arquivo e os cinco elementos. Todos mantêm sua aparência escura; Arquivo pode ser usado em qualquer sistema."
+				/>
+				<div className="grid gap-3 @min-[34rem]:grid-cols-2 @min-[54rem]:grid-cols-3">
 					{[defaultTheme, ...themes].map((theme) => {
 						const id = theme.id === "neutral" ? null : theme.id;
 						return (
-							<ThemeChoiceCard
+							<AppearanceThemeCard
 								key={theme.id}
 								theme={theme}
 								active={preferences.activeThemeId === id}

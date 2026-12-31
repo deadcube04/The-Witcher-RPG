@@ -1,3 +1,7 @@
+import {
+	campaignPanel,
+	campaignSectionLabel,
+} from "@/features/campaigns/campaign-visuals";
 import { RpgCheckbox } from "@/components/primitives/RpgControls";
 import type { SupplementSettings } from "@/shared/contracts/campaign";
 import type { Supplement } from "@/shared/contracts/supplement";
@@ -34,16 +38,14 @@ export function SupplementSettingsPanel({
 	return (
 		<section
 			aria-labelledby="supplement-title"
-			className="rounded-[2rem] bg-(--edge)/35 p-1.5"
+			className="space-y-3 border-y border-(--edge) py-2"
 		>
-			<div className="space-y-6 rounded-[calc(2rem-0.375rem)] bg-(--surface) p-5 md:p-8">
-				<div className="max-w-2xl space-y-2">
-					<p className="font-mono text-[10px] uppercase tracking-[0.18em] text-(--accent)">
-						Expansões da história
-					</p>
+			<div className={`space-y-4 md:p-5 ${campaignPanel}`}>
+				<div className="max-w-2xl space-y-2 border-b border-(--edge) pb-3">
+					<p className={campaignSectionLabel}>Expansões da história</p>
 					<h3
 						id="supplement-title"
-						className="font-serif text-3xl tracking-tight md:text-4xl"
+						className="font-serif text-3xl font-semibold tracking-tight"
 					>
 						Suplementos
 					</h3>
@@ -89,8 +91,8 @@ export function SupplementSettingsPanel({
 							});
 						};
 						return (
-							<div key={supplement.id} className="space-y-6">
-								<div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-(--canvas) px-5 py-5">
+							<div key={supplement.id} className="space-y-4">
+								<div className="flex flex-wrap items-center justify-between gap-3 border border-(--edge) bg-(--canvas) px-4 py-3">
 									<div>
 										<h4 className="font-serif text-2xl">{supplement.name}</h4>
 										<p className="mt-1 text-xs text-(--muted)">
@@ -116,9 +118,11 @@ export function SupplementSettingsPanel({
 									/>
 								</div>
 								{selected && (
-									<div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+									<div className="grid gap-5 @min-[52rem]:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
 										<div className="space-y-3">
-											<h5 className="font-semibold">Conteúdo permitido</h5>
+											<h5 className={campaignSectionLabel}>
+												Conteúdo permitido
+											</h5>
 											<p className="text-xs leading-5 text-(--muted)">
 												Classes e origens seguem as seleções individuais acima.
 											</p>
@@ -138,7 +142,7 @@ export function SupplementSettingsPanel({
 											</div>
 										</div>
 										<div className="space-y-3">
-											<h5 className="font-semibold">Regras opcionais</h5>
+											<h5 className={campaignSectionLabel}>Regras opcionais</h5>
 											<p className="text-xs leading-5 text-(--muted)">
 												As regras escolhidas serão obrigatórias para todas as
 												fichas da campanha. As regras filhas são incluídas
@@ -148,7 +152,7 @@ export function SupplementSettingsPanel({
 												{optionalRules.map((rule) => (
 													<div
 														key={rule.id}
-														className="rounded-xl bg-(--canvas) px-4 py-3"
+														className="border border-(--edge)/70 bg-(--canvas) px-3 py-2"
 													>
 														<RpgCheckbox
 															label={rule.name}

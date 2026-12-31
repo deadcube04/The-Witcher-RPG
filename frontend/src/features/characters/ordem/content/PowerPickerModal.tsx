@@ -54,7 +54,7 @@ export function PowerPickerModal({
 						</p>
 					</RpgEmptyState>
 				) : (
-					<div className="space-y-3">
+					<div className="grid gap-3">
 						{powers.map((power) => (
 							<PowerCard
 								key={power.id}

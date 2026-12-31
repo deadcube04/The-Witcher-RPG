@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <symbol id="icon" viewBox="0 0 48 48">
+    <g fill="none" stroke="var(--nexus-icon-accent,#a94a37)" stroke-width="1.8" stroke-linecap="round"><path d="M5 28a19 19 0 0 1 16-20M27 8a19 19 0 0 1 16 20M8 34l-2-4M40 34l2-4"/></g>
+    <g fill="currentColor"><path d="m24 1 2 5-2 5-2-5zM1 28l4-1.5 4 1.5-4 1.5zM39 28l4-1.5 4 1.5-4 1.5z"/><path d="M13 39V29h8v10zM23 39V28l7-6 10 8v9h-5v-7h-6v7z"/><path d="m7 29 13-11h12l10 11-2 2-11-9-12 9zM15 17V13h18v4l-3-1v-2h-4v3h-3v-3h-4v2zM11 13l13-7 13 7v2l-13-5-13 5zM20 18h8v3h-8z"/><path d="m2 43 9-4 7 3 6-2 8 3 7-4 9 4v2H2z"/></g>
+    <g fill="none" stroke="var(--nexus-icon-accent,#a94a37)" stroke-width="1.4"><path d="M14 35h4m-2-3v6M31 17v3"/></g>
+  </symbol>
+  <use href="#icon"/>
+</svg>

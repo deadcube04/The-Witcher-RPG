@@ -1,4 +1,9 @@
+import { NexusEncyclopediaIcon } from "@/components/primitives/NexusFieldIcon";
 import { NotificationAction } from "@/shared/lib/notification-messages";
+import {
+	campaignPanel,
+	campaignSectionLabel,
+} from "@/features/campaigns/campaign-visuals";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RpgButton } from "@/components/primitives/RpgControls";
@@ -26,11 +31,19 @@ export function CampaignRulesEditor({ campaign }: { campaign: Campaign }) {
 	);
 	if (!editing)
 		return (
-			<section className="rounded-[2rem] bg-(--edge)/35 p-1.5">
-				<div className="flex flex-wrap items-center justify-between gap-4 rounded-[calc(2rem-0.375rem)] bg-(--surface) p-6 md:p-8">
+			<section className="space-y-3 border-y border-(--edge) py-3">
+				<h2 className={`border-b border-(--edge) pb-2 ${campaignSectionLabel}`}>
+					Regras da campanha
+				</h2>
+				<div
+					className={`flex flex-wrap items-center justify-between gap-3 ${campaignPanel}`}
+				>
 					<div>
-						<h2 className="font-serif text-3xl">Regras da campanha</h2>
-						<p className="mt-2 text-sm text-(--muted)">
+						<NexusEncyclopediaIcon
+							aria-hidden="true"
+							className="size-8 text-(--muted)"
+						/>
+						<p className="mt-2 font-serif text-xl text-(--ink)">
 							{campaign.settings.supplement
 								? "Sobrevivendo ao Horror ativo"
 								: "Suplemento desligado"}
@@ -68,10 +81,13 @@ export function CampaignRulesEditor({ campaign }: { campaign: Campaign }) {
 		value: CampaignSelection,
 	) => setSettings({ ...settings, [key]: value });
 	return (
-		<section aria-label="Editar regras da campanha" className="space-y-6">
+		<section
+			aria-label="Editar regras da campanha"
+			className="space-y-4 border-y border-(--edge) py-3"
+		>
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div>
-					<h2 className="font-serif text-3xl">Regras da campanha</h2>
+					<h2 className={campaignSectionLabel}>Regras da campanha</h2>
 					<p className="mt-1 text-sm text-(--muted)">
 						As fichas existentes precisam continuar compatíveis com as escolhas.
 					</p>

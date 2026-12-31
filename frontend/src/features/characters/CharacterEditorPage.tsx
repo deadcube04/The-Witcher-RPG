@@ -24,7 +24,7 @@ import {
 	ArchiveEyebrow,
 	ArchivePanel,
 } from "@/components/layout/ArchiveSurface";
-import { RpgImage } from "@/components/media/RpgImage";
+import { CharacterArchivePortrait } from "@/features/characters/CharacterArchivePortrait";
 
 export function CharacterEditorPage() {
 	const { characterId = "" } = useParams({ strict: false });
@@ -121,8 +121,8 @@ export function CharacterEditorPage() {
 	const system = systems.data.find((entry) => entry.id === systemId);
 	if (!characterId && system?.status === "preview")
 		return (
-			<div className="space-y-4 p-6">
-				<h1 className="text-2xl">Sistema em prévia</h1>
+			<div className="relative isolate space-y-4 border border-(--edge) bg-(--surface) before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[url('/textures/archive-grain.svg')] before:opacity-[0.13] before:mix-blend-soft-light p-6">
+				<h1 className="font-serif text-4xl">Sistema em prévia</h1>
 				<p>A criação de fichas está disponível em Ordem Paranormal 1.1.</p>
 				<Link to="/characters" className="underline">
 					Voltar para fichas
@@ -167,7 +167,7 @@ export function CharacterEditorPage() {
 							? `/campaigns/${campaign.id}`
 							: "/characters"
 				}
-				className="mb-6 inline-block py-2 text-sm underline"
+				className="mb-3 inline-flex min-h-11 items-center border-b border-(--edge) py-2 text-sm underline-offset-4 hover:underline"
 			>
 				← Voltar
 			</Link>
@@ -176,7 +176,10 @@ export function CharacterEditorPage() {
 				title={characterId ? "Editar personagem" : "Dê vida a um personagem"}
 			/>
 			<div className="grid gap-6 @min-[48rem]:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
-				<ArchivePanel className="p-5 md:p-8" label="Dados do personagem">
+				<ArchivePanel
+					className="relative isolate rounded-none! border-(--edge)! bg-(--surface)! before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[url('/textures/archive-grain.svg')] before:opacity-[0.13] before:mix-blend-soft-light p-4 md:p-6"
+					label="Dados do personagem"
+				>
 					<CharacterForm
 						key={characterId}
 						revision={character.data?.revision}
@@ -200,20 +203,22 @@ export function CharacterEditorPage() {
 						}}
 					/>
 				</ArchivePanel>
-				<aside className="rounded-3xl border border-(--edge)/60 bg-(--surface) p-6 xl:sticky xl:top-24">
+				<aside className="relative isolate border-[8px] border-[color:var(--archive-paper,#b9a587)] [border-image:var(--archive-paper-image,url('/textures/nexus-archive-paper.webp'))_40_stretch] bg-[color:var(--archive-dossier,#29241e)] p-5 text-[color:var(--archive-photo-ink,#f4e8d4)] before:absolute before:inset-0 before:-z-10 before:bg-[image:var(--archive-paper-image,url('/textures/nexus-archive-paper.webp'))] before:bg-size-[100%_100%] xl:sticky xl:top-24">
 					<ArchiveEyebrow>Resumo da ficha</ArchiveEyebrow>
 					<div className="my-8 grid place-items-center">
-						<RpgImage
+						<CharacterArchivePortrait
 							src={initial.imageUrl}
-							alt="Retrato do personagem"
-							className="size-36 rounded-full"
+							name={initial.name}
+							className="h-48 w-36 rounded-none"
 						/>
 					</div>
 					<p className="font-serif text-3xl leading-none">
 						{initial.name || "Personagem sem nome"}
 					</p>
-					<p className="mt-3 text-sm text-(--muted)">{system.name}</p>
-					<p className="mt-6 border-t border-(--edge)/60 pt-5 text-xs leading-6 text-(--muted)">
+					<p className="mt-3 text-sm text-[color:var(--archive-photo-muted,#d9c9b2)]">
+						{system.name}
+					</p>
+					<p className="mt-6 border-t border-[color:var(--archive-paper,#b9a587)]/60 pt-5 text-sm leading-6 text-[color:var(--archive-photo-muted,#d9c9b2)]">
 						Identidade, regras e narrativa permanecem em uma única página
 						contínua.
 					</p>

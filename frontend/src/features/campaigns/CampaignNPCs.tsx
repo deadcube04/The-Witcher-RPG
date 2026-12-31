@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PiPlusThin, PiUserSwitchThin } from "react-icons/pi";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { RpgButton, RpgSelect } from "@/components/primitives/RpgControls";
@@ -81,7 +82,7 @@ function ConvertSheet({
 					})),
 				]}
 			/>
-			<p className="wrap-anywhere">
+			<p className="wrap-anywhere border-y border-(--edge) py-3 font-serif text-lg text-(--ink)">
 				A ficha {sheet && <strong>{sheet.name} </strong>}sairá da sua lista
 				pessoal e ficará disponível como NPC em <strong>{campaign.name}</strong>
 				. Todos os dados serão mantidos na mesma ficha.
@@ -132,9 +133,17 @@ export function CampaignNPCs({ campaign, system }: Props) {
 	return (
 		<>
 			<div className="flex flex-wrap gap-3">
-				<RpgButton onClick={() => setMode("create")}>Criar NPC</RpgButton>
+				<RpgButton secondary onClick={() => setMode("create")}>
+					<span className="inline-flex items-center gap-2">
+						<PiPlusThin aria-hidden="true" className="size-5" />
+						Criar NPC
+					</span>
+				</RpgButton>
 				<RpgButton secondary onClick={() => setMode("convert")}>
-					Converter ficha em NPC
+					<span className="inline-flex items-center gap-2">
+						<PiUserSwitchThin aria-hidden="true" className="size-5" />
+						Converter ficha em NPC
+					</span>
 				</RpgButton>
 			</div>
 			<RpgModal

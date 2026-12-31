@@ -48,52 +48,53 @@ export function BestiaryCard({
 						String(scrollContainer.scrollTop),
 					);
 			}}
-			className="group block h-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--accent)"
+			className="group block h-full rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--accent)"
 		>
 			<motion.article
 				whileHover={reduced ? undefined : { y: -4 }}
 				whileTap={reduced ? undefined : { scale: 0.99 }}
 				transition={{ duration: reduced ? 0 : 0.32, ease: [0.32, 0.72, 0, 1] }}
-				className="flex h-full flex-col rounded-xl bg-(--surface)/60 p-1.5 ring-1 ring-(--edge)/30"
+				className={`relative isolate flex h-full flex-col overflow-hidden rounded-sm border border-(--edge)/70 bg-(--surface) before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[image:var(--archive-paper-image,url('/textures/nexus-archive-paper.webp'))] before:bg-cover before:bg-center before:opacity-60 before:mix-blend-luminosity [[data-archive-element]_&]:before:mix-blend-soft-light [[data-theme=neutral]_&]:before:opacity-20 [[data-theme=neutral]_&]:before:mix-blend-soft-light [[data-color-mode=light]_&]:before:bg-[url('/textures/archive-grain.svg')] [[data-color-mode=light]_&]:before:opacity-10 [[data-color-mode=light]_&]:before:mix-blend-soft-light group-hover:border-(--accent) ${visual?.classes ?? ""}`}
 			>
-				<div className="overflow-hidden rounded-lg bg-[#151413]">
+				<div className="overflow-hidden border-b border-(--edge) bg-[#151413]">
 					<BestiaryPortrait
 						src={threat.imageUrl}
 						name={threat.name}
+						archive
 						element={element}
-						className="h-40 w-full"
+						className="h-44 w-full sm:h-48"
 					/>
 				</div>
-				<div className="flex flex-1 flex-col p-3">
+				<div className="flex flex-1 flex-col px-3 py-2">
 					<div className="flex items-start justify-between gap-4">
 						<div className="min-w-0">
-							<p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-(--accent)">
-								{visual?.name ?? "Sem elemento"}
-							</p>
-							<h3 className="mt-1 font-serif text-2xl leading-[1.05] tracking-tight text-(--ink)">
+							<h3 className="font-serif text-[1.8rem] font-semibold leading-[1.05] tracking-tight text-(--ink)">
 								{threat.name}
 							</h3>
+							<p className="mt-1.5 inline-flex bg-[color:color-mix(in_srgb,var(--element,var(--ink))_75%,#241e17)] [[data-color-mode=light]_&]:bg-[color:color-mix(in_srgb,var(--element,#d5c1a1)_75%,#241e17)] px-3 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wide text-[#171311]">
+								{visual?.name ?? "Sem elemento"}
+							</p>
 						</div>
-						<div className="shrink-0 text-right">
+						<div className="shrink-0 border-l border-(--edge) pl-3 text-right">
 							<span className="block text-[11px] text-(--muted)">VD</span>
-							<span className="mt-1 block font-serif text-3xl leading-none">
+							<span className="mt-1 block font-serif text-4xl font-semibold leading-none tabular-nums">
 								{threat.challengeValue ?? "—"}
 							</span>
 						</div>
 					</div>
 					{threat.description && (
-						<p className="mt-2 line-clamp-2 text-sm leading-6 text-(--muted)">
+						<p className="mt-1 line-clamp-1 font-serif text-sm leading-5 text-(--muted)">
 							{threat.description}
 						</p>
 					)}
-					<div className="mt-auto flex items-end justify-between gap-3 pt-3">
+					<div className="mt-auto flex items-center justify-between gap-3 pt-1">
 						<p className="text-xs text-(--muted)">
 							{threat.beingType ?? "Tipo não identificado"}
 							{threat.size ? ` · ${threat.size}` : ""}
 						</p>
 						<span
 							aria-hidden="true"
-							className="grid size-9 shrink-0 place-items-center rounded-full bg-(--accent)/10 text-(--accent) ring-1 ring-(--accent)/25"
+							className="grid size-6 shrink-0 place-items-center text-(--accent)"
 						>
 							<PiArrowUpRightThin className="text-lg" />
 						</span>

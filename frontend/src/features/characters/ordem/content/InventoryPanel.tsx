@@ -1,6 +1,5 @@
 import { NotificationAction } from "@/shared/lib/notification-messages";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
 	RpgEmptyState,
@@ -22,6 +21,7 @@ import type {
 import { CatalogPickerModal } from "@/features/characters/ordem/content/CatalogPickerModal";
 import { ContentPanelHeader } from "@/features/characters/ordem/content/ContentPanelHeader";
 import { InventoryCard } from "@/features/characters/ordem/content/InventoryCard";
+import { InventoryList } from "@/features/characters/ordem/content/InventoryList";
 import { InventoryForm } from "@/features/characters/ordem/content/InventoryForm";
 import { emptyInventoryInput } from "@/features/characters/ordem/content/content-defaults";
 import {
@@ -59,13 +59,14 @@ function toInput(definition: OrdemInventoryDefinition): OrdemInventoryInput {
 }
 
 export function InventoryPanel({ characterId }: { characterId: string }) {
-	const reduced = useReducedMotion();
 	const feedback = useRpgRollFeedback();
 	const [query, setQuery] = useState("");
 	const [kind, setKind] = useState("all");
 	const [catalogQuery, setCatalogQuery] = useState("");
 	const [catalogOpen, setCatalogOpen] = useState(false);
-	const [expandedId, setExpandedId] = useState<string | null>(null);
+	const [selectedId, setSelectedId] = useState<string | null>(null);
+	const layoutRef = useRef<HTMLDivElement>(null);
+	const detailRef = useRef<HTMLDivElement>(null);
 	const [editor, setEditor] = useState<EditorState | null>(null);
 	const [removeTarget, setRemoveTarget] =
 		useState<CharacterInventoryItem | null>(null);
@@ -144,6 +145,23 @@ export function InventoryPanel({ characterId }: { characterId: string }) {
 		);
 	});
 
+	const selected =
+		visible.find((item) => item.entry.id === selectedId) ?? visible[0];
+	const detailId = `inventory-detail-${characterId}`;
+
+	function selectItem(id: string) {
+		setSelectedId(id);
+		if (
+			layoutRef.current &&
+			(layoutRef.current.clientWidth < 832 ||
+				!window.matchMedia("(min-width: 1024px) and (min-height: 700px)")
+					.matches)
+		) {
+			detailRef.current?.focus({ preventScroll: true });
+			detailRef.current?.scrollIntoView({ block: "start" });
+		}
+	}
+
 	const saveNew = async (input: OrdemInventoryInput) => {
 		const definition = await createHomebrew.mutateAsync(input);
 		await add.mutateAsync(definition.id);
@@ -179,87 +197,121 @@ export function InventoryPanel({ characterId }: { characterId: string }) {
 			/>
 		);
 	return (
-		<div>
+		<div
+			ref={layoutRef}
+			className="@container/inventory flex min-h-0 min-w-0 flex-col [@media(min-width:1024px)_and_(min-height:700px)]:h-full"
+		>
 			{feedback.holder}
-			<ContentPanelHeader
-				count={inventory.data.length}
-				query={query}
-				onQueryChange={setQuery}
-				filter={kind}
-				onFilterChange={setKind}
-				filterLabel="Tipo"
-				filterOptions={inventoryKindOptions}
-				onAdd={() => setCatalogOpen(true)}
-			/>
 			{mutationError ? (
 				<p
 					role="alert"
-					className="mb-4 border-l-2 border-(--danger) pl-3 text-sm"
+					className="mb-3 shrink-0 border border-(--danger)/60 px-3 py-2 text-sm text-(--danger)"
 				>
 					{mutationError.message}
 				</p>
 			) : null}
-			{visible.length === 0 ? (
-				<RpgEmptyState
-					title={
-						inventory.data.length === 0
-							? "Inventário vazio"
-							: "Nenhum item encontrado"
-					}
+			<div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 [@media(min-width:1024px)_and_(min-height:700px)]:overflow-y-auto [@media(min-width:1024px)_and_(min-height:700px)]:@min-[52rem]/inventory:grid [@media(min-width:1024px)_and_(min-height:700px)]:@min-[52rem]/inventory:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] [@media(min-width:1024px)_and_(min-height:700px)]:@min-[52rem]/inventory:grid-rows-[minmax(0,1fr)] [@media(min-width:1024px)_and_(min-height:700px)]:@min-[52rem]/inventory:overflow-hidden">
+				<section
+					aria-label="Inventário do agente"
+					className="flex min-h-0 min-w-0 shrink-0 flex-col border border-(--edge) bg-(--surface) bg-[url('/textures/archive-grain.svg')] bg-blend-overlay [@media(min-width:1024px)_and_(min-height:700px)]:@min-[52rem]/inventory:overflow-hidden"
 				>
-					<p className="text-sm opacity-70">
-						Adicione conteúdo do catálogo ou crie um item homebrew.
-					</p>
-				</RpgEmptyState>
-			) : (
-				<div className="space-y-3">
-					<AnimatePresence initial={false}>
-						{visible.map((item) => (
-							<motion.div
-								key={item.entry.id}
-								initial={reduced ? false : { opacity: 0, x: 16 }}
-								animate={{ opacity: 1, x: 0 }}
-								exit={reduced ? undefined : { opacity: 0, x: 16 }}
+					<div className="shrink-0 border-b border-(--edge)/70 px-3 pt-2">
+						<ContentPanelHeader
+							readiness
+							title="Inventário do agente"
+							count={inventory.data.length}
+							query={query}
+							onQueryChange={setQuery}
+							filter={kind}
+							onFilterChange={setKind}
+							filterLabel="Tipo"
+							filterOptions={inventoryKindOptions}
+							onAdd={() => setCatalogOpen(true)}
+						/>
+					</div>
+					<div className="min-h-0 min-w-0 flex-1 px-2 pb-3 [@media(min-width:1024px)_and_(min-height:700px)]:@min-[52rem]/inventory:overflow-y-auto">
+						{visible.length === 0 ? (
+							<RpgEmptyState
+								title={
+									inventory.data.length === 0
+										? "Inventário vazio"
+										: "Nenhum item encontrado"
+								}
 							>
-								<InventoryCard
-									characterId={characterId}
-									item={item}
-									expanded={expandedId === item.entry.id}
-									pending={pending}
-									onToggle={() =>
-										setExpandedId((current) =>
-											current === item.entry.id ? null : item.entry.id,
-										)
-									}
-									onUpdate={(patch) =>
-										updateEntry.mutate({ entryId: item.entry.id, patch })
-									}
-									onRemove={() =>
-										item.linkedAttackCount > 0
-											? setRemoveTarget(item)
-											: removeEntry.mutate({ entryId: item.entry.id })
-									}
-									onCreateAttack={() => addAttack.mutate(item.entry.id)}
-									onEditDefinition={() =>
-										setEditor({
-											definition: item.definition,
-											entryId: item.entry.id,
-											mode:
-												item.definition.source.kind === "official"
-													? "duplicate"
-													: "edit",
-										})
-									}
-									onRoll={(label, expression) => {
-										const input = parseDiceExpression(expression);
-										if (input) feedback.show(label, rollDice(input));
-									}}
-								/>
-							</motion.div>
-						))}
-					</AnimatePresence>
+								<p className="text-sm text-(--muted)">
+									{inventory.data.length === 0
+										? "Adicione conteúdo do catálogo ou crie um item homebrew."
+										: "Tente outra busca ou altere o filtro de tipo."}
+								</p>
+							</RpgEmptyState>
+						) : (
+							<InventoryList
+								items={visible}
+								selectedId={selected?.entry.id}
+								detailId={detailId}
+								onSelect={selectItem}
+							/>
+						)}
+					</div>
+				</section>
+				<div
+					ref={detailRef}
+					id={detailId}
+					tabIndex={-1}
+					role="region"
+					aria-label="Detalhes do item"
+					className="@container/detail min-h-0 min-w-0 shrink-0 scroll-mt-4 border border-(--edge) bg-(--surface) bg-[url('/textures/archive-grain.svg')] bg-blend-overlay p-3 focus-visible:outline-2 focus-visible:outline-(--accent) [@media(min-width:1024px)_and_(min-height:700px)]:@min-[52rem]/inventory:overflow-y-auto"
+				>
+					{selected ? (
+						<>
+							<button
+								type="button"
+								onClick={() =>
+									document
+										.getElementById(`inventory-row-${selected.entry.id}`)
+										?.focus()
+								}
+								className="mb-3 min-h-9 text-sm font-semibold underline underline-offset-4 focus-visible:outline-2 [@media(min-width:1024px)_and_(min-height:700px)]:@min-[52rem]/inventory:hidden"
+							>
+								Voltar ao item no inventário
+							</button>
+							<InventoryCard
+								key={selected.entry.id}
+								characterId={characterId}
+								item={selected}
+								pending={pending}
+								onUpdate={(patch) =>
+									updateEntry.mutate({ entryId: selected.entry.id, patch })
+								}
+								onRemove={() =>
+									selected.linkedAttackCount > 0
+										? setRemoveTarget(selected)
+										: removeEntry.mutate({ entryId: selected.entry.id })
+								}
+								onCreateAttack={() => addAttack.mutate(selected.entry.id)}
+								onEditDefinition={() =>
+									setEditor({
+										definition: selected.definition,
+										entryId: selected.entry.id,
+										mode:
+											selected.definition.source.kind === "official"
+												? "duplicate"
+												: "edit",
+									})
+								}
+								onRoll={(label, expression) => {
+									const input = parseDiceExpression(expression);
+									if (input) feedback.show(label, rollDice(input));
+								}}
+							/>
+						</>
+					) : (
+						<p className="text-sm leading-6 text-(--muted)">
+							Nenhum item para consultar.
+						</p>
+					)}
 				</div>
-			)}
+			</div>
 			<CatalogPickerModal
 				open={catalogOpen}
 				title="Adicionar item"

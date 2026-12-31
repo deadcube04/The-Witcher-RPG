@@ -8,35 +8,13 @@ import {
 	PiLightningThin,
 	PiSpiralThin,
 } from "react-icons/pi";
-import { RpgExpandableCard } from "@/components/data-display/RpgExpandableCard";
-import { RpgStatChip } from "@/components/data-display/RpgStatChip";
 import { RpgButton, RpgInput } from "@/components/primitives/RpgControls";
-import { RpgVisualProvider } from "@/components/primitives/RpgVisualProvider";
-import { nexusDark } from "@/features/themes/definitions";
 import type {
 	CharacterRitual,
 	RitualElement,
 	RitualTier,
 } from "@/shared/contracts/ordem-ritual";
 import { parseDiceExpression } from "@/features/dice/roll";
-
-const ritualCardTheme = {
-	...nexusDark,
-	name: "Rituais",
-	classes:
-		"text-(--ink) [--ink:#f6eee2] [--muted:#cbbdaf] [--surface:#262228] [--surface-raised:#302a31] [--panel:#302a31] [--edge:#8d7e80] [--danger:#ff9ca2] [--on-accent:#241e23] [color-scheme:dark]",
-	palette: {
-		...nexusDark.palette,
-		accent: "#e8c898",
-		canvas: "#201d22",
-		surface: "#262228",
-		surfaceRaised: "#302a31",
-		ink: "#f6eee2",
-		muted: "#cbbdaf",
-		edge: "#8d7e80",
-		danger: "#b0384c",
-	},
-};
 
 const elementDetails: Record<
 	RitualElement,
@@ -45,29 +23,93 @@ const elementDetails: Record<
 	blood: {
 		label: "Sangue",
 		icon: PiDropThin,
-		classes: "[--canvas:#2e1c20] [--accent:#f09b92]",
+		classes: "text-[#ed938b] [[data-color-mode=light]_&]:text-[#913a35]",
 	},
 	death: {
 		label: "Morte",
 		icon: PiSpiralThin,
-		classes: "[--canvas:#24241f] [--accent:#d8cdb5]",
+		classes: "text-[#d0c69f] [[data-color-mode=light]_&]:text-[#655b38]",
 	},
 	knowledge: {
 		label: "Conhecimento",
 		icon: PiEyeThin,
-		classes: "[--canvas:#2d241a] [--accent:#edc67e]",
+		classes: "text-[#e9c47c] [[data-color-mode=light]_&]:text-[#795518]",
 	},
 	energy: {
 		label: "Energia",
 		icon: PiLightningThin,
-		classes: "[--canvas:#292031] [--accent:#d8adec]",
+		classes: "text-[#d3a6e6] [[data-color-mode=light]_&]:text-[#733b8f]",
 	},
 	fear: {
 		label: "Medo",
 		icon: PiGhostThin,
-		classes: "[--canvas:#1f252b] [--accent:#b9d1df]",
+		classes: "text-[#b9d1df] [[data-color-mode=light]_&]:text-[#376579]",
 	},
 };
+
+function RitualIdentity({
+	ritual,
+	detail = false,
+}: {
+	ritual: CharacterRitual;
+	detail?: boolean;
+}) {
+	const definition = ritual.definition;
+	const element = elementDetails[definition.element];
+	const Icon = element.icon;
+	return (
+		<>
+			<Icon
+				aria-hidden="true"
+				className={`size-8 shrink-0 ${element.classes}`}
+			/>
+			<div className="min-w-0 flex-1">
+				{detail ? (
+					<h4
+						id="ritual-detail-heading"
+						className="wrap-anywhere font-serif text-2xl font-semibold leading-tight"
+					>
+						{definition.name}
+					</h4>
+				) : (
+					<span className="block wrap-anywhere font-serif text-xl font-semibold leading-tight">
+						{definition.name}
+					</span>
+				)}
+				<span
+					className={`block text-sm leading-5 ${detail ? element.classes : "text-(--muted)"}`}
+				>
+					{element.label} · {definition.circle}º círculo
+				</span>
+			</div>
+			<span className="shrink-0 border border-(--edge) bg-(--surface-raised) px-2 py-1 text-xs font-medium text-(--ink)">
+				{definition.source.kind === "official" ? "Oficial" : "Homebrew"}
+			</span>
+		</>
+	);
+}
+
+export function RitualListItem({
+	ritual,
+	selected,
+	onSelect,
+}: {
+	ritual: CharacterRitual;
+	selected: boolean;
+	onSelect: () => void;
+}) {
+	return (
+		<button
+			type="button"
+			aria-pressed={selected}
+			aria-controls="ritual-detail"
+			onClick={onSelect}
+			className={`flex w-full min-w-0 items-center gap-3 border px-3 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) ${selected ? "border-(--accent) bg-[color:color-mix(in_srgb,var(--accent)_15%,var(--surface))]" : "border-(--edge) bg-(--surface) hover:border-(--accent)"}`}
+		>
+			<RitualIdentity ritual={ritual} />
+		</button>
+	);
+}
 
 function TierSummary({
 	label,
@@ -82,32 +124,41 @@ function TierSummary({
 }) {
 	const roll = tier.rolls[0];
 	return (
-		<RpgStatChip
-			label={`${label} · ${tier.peCost} PE`}
-			value={roll?.expression ?? "Efeito"}
-			onActivate={
-				roll && parseDiceExpression(roll.expression)
-					? () => onRoll(`${ritualName} · ${label}`, roll.expression)
-					: undefined
-			}
-		/>
+		<div className="flex flex-wrap items-center justify-start gap-3">
+			<h5 className="border border-(--edge) bg-(--surface) px-2 py-1 font-serif text-base font-semibold">
+				{label}
+			</h5>
+			<span className="font-mono text-sm font-semibold tabular-nums">
+				{tier.peCost} PE
+			</span>
+			{roll && parseDiceExpression(roll.expression) ? (
+				<button
+					type="button"
+					aria-label={`Rolar ${label}: ${roll.expression}`}
+					onClick={() => onRoll(`${ritualName} — ${label}`, roll.expression)}
+					className="min-h-10 border border-(--edge) bg-(--surface) px-3 font-mono text-sm hover:border-(--accent) focus-visible:outline-2"
+				>
+					{roll.expression}
+				</button>
+			) : (
+				<span className="text-sm text-(--muted)">
+					{roll?.expression ?? "Efeito"}
+				</span>
+			)}
+		</div>
 	);
 }
 
 export function RitualCard({
 	ritual,
-	expanded,
 	pending,
-	onToggle,
 	onRoll,
 	onNotesChange,
 	onEditDefinition,
 	onRemove,
 }: {
 	ritual: CharacterRitual;
-	expanded: boolean;
 	pending: boolean;
-	onToggle: () => void;
 	onRoll: (label: string, expression: string) => void;
 	onNotesChange: (notes: string) => void;
 	onEditDefinition: () => void;
@@ -115,82 +166,58 @@ export function RitualCard({
 }) {
 	const [notes, setNotes] = useState(ritual.entry.notes);
 	const definition = ritual.definition;
-	const details = elementDetails[definition.element];
-	const Icon = details.icon;
-	const card = (
-		<RpgExpandableCard
-			id={`ritual-${ritual.entry.id}`}
-			expanded={expanded}
-			onToggle={onToggle}
-			leading={<Icon aria-hidden="true" className="size-9" />}
-			title={definition.name}
-			subtitle={`${definition.circle}º círculo · ${details.label} · ${definition.source.kind === "official" ? "Oficial" : "Homebrew"}`}
-			className={`${ritualCardTheme.classes} ${details.classes}`}
-			animateLayout={false}
-			summary={
-				definition.tiers ? (
-					<div className="grid grid-cols-3 gap-2">
-						<TierSummary
-							label="Normal"
-							tier={definition.tiers.normal}
-							onRoll={onRoll}
-							ritualName={definition.name}
-						/>
-						<TierSummary
-							label="Discente"
-							tier={definition.tiers.discente}
-							onRoll={onRoll}
-							ritualName={definition.name}
-						/>
-						<TierSummary
-							label="Verdadeiro"
-							tier={definition.tiers.verdadeiro}
-							onRoll={onRoll}
-							ritualName={definition.name}
-						/>
-					</div>
-				) : (
-					<RpgStatChip
-						label="Versões"
-						value={
-							definition.versions.length > 0
-								? `${definition.versions.length} publicadas`
-								: "Não cadastradas"
-						}
-					/>
-				)
-			}
-		>
-			<p className="text-sm leading-6 opacity-80">
-				{definition.description || "Sem descrição."}
-			</p>
-			<dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+	return (
+		<article className="@container flex min-w-0 flex-col gap-3">
+			<header className="flex min-w-0 items-center gap-3 border-b border-(--edge) pb-3">
+				<RitualIdentity ritual={ritual} detail />
+			</header>
+			<dl className="grid grid-cols-2 gap-px border border-(--edge) bg-(--edge) text-sm @min-[24rem]:grid-cols-3 @min-[38rem]:grid-cols-6 [&>div]:min-w-0 [&>div]:bg-(--surface) [&>div]:px-2 [&>div]:py-2.5 [&_dd]:mt-0.5 [&_dd]:wrap-anywhere">
 				<div>
-					<dt className="text-xs uppercase opacity-55">Execução</dt>
+					<dt className="text-[11px] font-semibold uppercase tracking-wide text-(--muted)">
+						Execução
+					</dt>
 					<dd>{definition.execution || "—"}</dd>
 				</div>
 				<div>
-					<dt className="text-xs uppercase opacity-55">Alcance</dt>
+					<dt className="text-[11px] font-semibold uppercase tracking-wide text-(--muted)">
+						Alcance
+					</dt>
 					<dd>{definition.rangeText || "—"}</dd>
 				</div>
 				<div>
-					<dt className="text-xs uppercase opacity-55">Alvo</dt>
+					<dt className="text-[11px] font-semibold uppercase tracking-wide text-(--muted)">
+						Alvo
+					</dt>
 					<dd>{definition.targetText || "—"}</dd>
 				</div>
 				<div>
-					<dt className="text-xs uppercase opacity-55">Área</dt>
+					<dt className="text-[11px] font-semibold uppercase tracking-wide text-(--muted)">
+						Área
+					</dt>
 					<dd>{definition.areaText || "—"}</dd>
 				</div>
 				<div>
-					<dt className="text-xs uppercase opacity-55">Duração</dt>
+					<dt className="text-[11px] font-semibold uppercase tracking-wide text-(--muted)">
+						Duração
+					</dt>
 					<dd>{definition.durationText || "—"}</dd>
 				</div>
 				<div>
-					<dt className="text-xs uppercase opacity-55">Resistência</dt>
+					<dt className="text-[11px] font-semibold uppercase tracking-wide text-(--muted)">
+						Resistência
+					</dt>
 					<dd>{definition.resistanceText || "—"}</dd>
 				</div>
 			</dl>
-			<div className="grid gap-3 lg:grid-cols-3">
+			<p className="whitespace-pre-wrap wrap-anywhere text-sm leading-6 text-(--ink)">
+				{definition.description || "Sem descrição."}
+			</p>
+			<div className="space-y-2">
+				{!definition.tiers && definition.versions.length > 0 && (
+					<p className="text-xs text-(--muted)">
+						{definition.versions.length} versões publicadas
+					</p>
+				)}
 				{definition.tiers ? (
 					(["normal", "discente", "verdadeiro"] as const).map((key) => {
 						const tier = definition.tiers?.[key];
@@ -198,12 +225,17 @@ export function RitualCard({
 						return (
 							<section
 								key={key}
-								className="space-y-3 rounded-lg border border-(--edge)/60 bg-(--surface-raised) p-3"
+								className="space-y-2 border border-(--edge) bg-(--surface-raised)/75 p-3"
 							>
-								<h4 className="font-semibold capitalize">
-									{key} · {tier.peCost} PE
-								</h4>
-								<p className="text-xs leading-5 opacity-75">{tier.effect}</p>
+								<TierSummary
+									label={key.charAt(0).toUpperCase() + key.slice(1)}
+									tier={tier}
+									ritualName={definition.name}
+									onRoll={onRoll}
+								/>
+								<p className="whitespace-pre-wrap wrap-anywhere text-sm leading-6 text-(--ink)">
+									{tier.effect}
+								</p>
 								<div className="flex flex-wrap gap-2">
 									{tier.rolls.map((roll) => (
 										<button
@@ -216,7 +248,7 @@ export function RitualCard({
 													roll.expression,
 												)
 											}
-											className="rounded-sm border border-(--edge) px-3 py-2 font-mono text-xs hover:border-(--accent) focus-visible:outline-2 focus-visible:outline-(--accent) disabled:cursor-not-allowed disabled:opacity-50"
+											className="min-h-10 rounded-sm border border-(--edge) px-3 py-2 font-mono text-xs hover:border-(--accent) focus-visible:outline-2 focus-visible:outline-(--accent) disabled:cursor-not-allowed disabled:opacity-50"
 										>
 											{roll.label}: {roll.expression}
 										</button>
@@ -229,12 +261,12 @@ export function RitualCard({
 					definition.versions.map((version) => (
 						<section
 							key={version.version}
-							className="space-y-2 rounded-xl border border-(--edge) bg-(--surface-raised) p-4"
+							className="space-y-2 border border-(--edge) bg-(--surface-raised)/75 p-3"
 						>
-							<h4 className="font-semibold capitalize">
+							<h4 className="inline-block border border-(--edge)/70 bg-(--surface) px-2 py-1 font-serif text-base font-semibold capitalize">
 								{version.version} · p. {version.sourcePage}
 							</h4>
-							<p className="text-xs opacity-70">
+							<p className="text-xs leading-5 text-(--muted)">
 								{version.additionalPeCost === null
 									? "Custo adicional não informado"
 									: `+${version.additionalPeCost} PE`}
@@ -243,7 +275,7 @@ export function RitualCard({
 									: ""}
 								{version.affinityRequired ? " · requer afinidade" : ""}
 							</p>
-							<p className="whitespace-pre-wrap text-sm leading-6">
+							<p className="whitespace-pre-wrap wrap-anywhere text-sm leading-6">
 								{version.effectText}
 							</p>
 						</section>
@@ -264,7 +296,7 @@ export function RitualCard({
 				multiline
 				disabled={pending}
 			/>
-			<div className="flex flex-wrap gap-3 border-t border-(--edge) pt-4">
+			<div className="flex flex-wrap justify-end gap-2 border-t border-(--edge) pt-3">
 				{can("homebrew") && (
 					<RpgButton secondary disabled={pending} onClick={onEditDefinition}>
 						{definition.source.kind === "official"
@@ -276,7 +308,6 @@ export function RitualCard({
 					Remover da ficha
 				</RpgButton>
 			</div>
-		</RpgExpandableCard>
+		</article>
 	);
-	return <RpgVisualProvider theme={ritualCardTheme}>{card}</RpgVisualProvider>;
 }

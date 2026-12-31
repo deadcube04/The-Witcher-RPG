@@ -30,9 +30,9 @@ type Props = {
 	add: (entries: (Entry & { npc?: boolean })[]) => void;
 };
 const choice =
-	"flex min-h-14 w-full items-center gap-3 rounded-lg p-2 text-left text-sm hover:bg-(--surface-raised) aria-pressed:bg-(--accent)/10 aria-pressed:text-(--accent) disabled:opacity-60";
+	"flex min-h-14 w-full items-center gap-3 border-b border-(--edge)/55 px-2 py-2 text-left text-sm hover:bg-(--surface-raised) aria-pressed:bg-(--accent)/14 aria-pressed:text-(--accent) disabled:opacity-60";
 const pager =
-	"grid size-11 place-items-center rounded-lg text-(--accent) hover:bg-(--surface-raised) disabled:opacity-40";
+	"grid size-11 place-items-center border border-transparent text-(--accent) hover:bg-(--surface-raised) disabled:opacity-40";
 function ThreatPicker({ add, single }: Pick<Props, "add" | "single">) {
 	const [q, search] = useState(""),
 		[page, go] = useState(1),
@@ -75,7 +75,7 @@ function ThreatPicker({ add, single }: Pick<Props, "add" | "single">) {
 				<>
 					<div
 						key={page + "-" + q}
-						className="max-h-64 space-y-1 overflow-y-auto overscroll-contain p-1"
+						className="max-h-72 overflow-y-auto overscroll-contain"
 					>
 						{list.data.items.map((t) => {
 							const key = primaryElementKey(t.elements);
@@ -90,10 +90,10 @@ function ThreatPicker({ add, single }: Pick<Props, "add" | "single">) {
 									<img
 										src={key ? elementVisuals[key].art : archiveArt.ordem}
 										alt=""
-										className="size-10 shrink-0 rounded-md object-cover"
+										className="size-11 shrink-0 border border-(--edge) object-cover"
 									/>
 									<span className="min-w-0 flex-1 wrap-anywhere">
-										<strong>{t.name}</strong>
+										<strong className="font-serif text-lg">{t.name}</strong>
 										<span className="block text-xs text-(--muted)">
 											{t.elements.map((e) => e.name).join(" · ") ||
 												t.beingType ||
@@ -222,19 +222,19 @@ export function ParticipantPicker({ campaignId, used, add, single }: Props) {
 		tab ?? (agents?.length || !can("bestiary") ? "Agentes" : "Ameaças");
 	const choices = active === "NPC" ? sheets.data?.filter((s) => s.npc) : agents;
 	return (
-		<section className="min-w-0 space-y-4 rounded-xl border border-(--edge)/65 bg-(--surface) p-4 @min-[48rem]:p-5">
-			<h2 className="flex items-center gap-2 font-serif text-2xl font-semibold">
+		<section className="min-w-0 space-y-4 border-t-2 border-b border-(--edge) bg-(--surface)/85 bg-[image:var(--archive-paper-image,url('/textures/nexus-archive-paper.webp'))] bg-size-[100%_100%] bg-blend-soft-light p-4 @min-[48rem]:p-5">
+			<h2 className="flex items-center gap-2 border-b border-(--edge) pb-3 font-serif text-[1.7rem] font-semibold">
 				<PiUsers className="text-(--accent)" aria-hidden />
 				Participantes
 			</h2>
-			<div className="grid grid-cols-3 rounded-lg bg-(--canvas) p-1">
+			<div className="grid auto-cols-fr grid-flow-col border-y border-(--edge) bg-(--canvas)/70">
 				{["Agentes", "Ameaças", "NPC"]
 					.filter((t) => t !== "Ameaças" || can("bestiary"))
 					.map((t) => (
 						<button
 							key={t}
 							type="button"
-							className="min-h-11 rounded-md text-sm font-semibold text-(--muted) hover:text-(--ink) aria-pressed:bg-(--surface-raised) aria-pressed:text-(--accent)"
+							className="min-h-11 border-b-2 border-transparent px-1 text-sm font-semibold text-(--muted) hover:text-(--ink) aria-pressed:border-(--accent) aria-pressed:bg-(--accent)/12 aria-pressed:text-(--ink)"
 							aria-pressed={active === t}
 							onClick={() => choose(t)}
 						>
@@ -287,7 +287,7 @@ export function ParticipantPicker({ campaignId, used, add, single }: Props) {
 										])
 									}
 								>
-									<span className="min-w-0 flex-1 font-semibold wrap-anywhere">
+									<span className="min-w-0 flex-1 font-serif text-lg font-semibold wrap-anywhere">
 										{c.name}
 									</span>
 									<span className="text-sm text-(--muted)">

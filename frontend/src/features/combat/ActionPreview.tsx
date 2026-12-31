@@ -16,7 +16,7 @@ function Results({
 		scene.participants.find((p) => p.id === id)?.name ?? "sem autoria";
 	return items.map((r) => (
 		<div
-			className="space-y-1 border-l-2 border-(--edge) pl-3"
+			className="space-y-1 border-y border-(--edge) px-3 py-2"
 			key={r.id + r.resource}
 		>
 			<p className="font-semibold">
@@ -179,7 +179,7 @@ export function ActionPreview({
 	const data = valid ? preview.data : undefined;
 	const first = data?.event.results[0];
 	return (
-		<section className="space-y-2 border-t border-(--edge) pt-4">
+		<section className="space-y-3 border-t-2 border-(--edge) bg-(--canvas)/55 p-4">
 			{preview.isError && (
 				<p role="alert">
 					{preview.error.message} Confira alvos, valores e ações posteriores.
