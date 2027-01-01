@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const errorCodeSchema = z.enum([
 	"INVALID_REQUEST",
+	"ASSISTED_CREATION_SKILLS_INVALID",
 	"USER_NOT_FOUND",
 	"CAMPAIGN_NOT_FOUND",
 	"COMBAT_NOT_FOUND",

@@ -21,7 +21,19 @@ export default defineConfig({
 					});
 				},
 			},
-			"/api": { target: "http://127.0.0.1:8080", changeOrigin: true },
+			"/api": {
+				target: "http://127.0.0.1:8080",
+				changeOrigin: true,
+				proxyTimeout: 35_000,
+				// The same Windows loopback issue affects large JSON responses.
+				agent: new Agent({ keepAlive: true }),
+				headers: { connection: "keep-alive" },
+				configure(proxy) {
+					proxy.on("proxyRes", (upstream, _request, downstream) => {
+						upstream.on("error", () => downstream.destroy());
+					});
+				},
+			},
 		},
 	},
 	resolve: {

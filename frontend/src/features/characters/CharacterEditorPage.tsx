@@ -188,6 +188,7 @@ export function CharacterEditorPage() {
 					<CharacterForm
 						key={characterId}
 						revision={character.data?.revision}
+						assistedLevelUp={character.data?.assistedLevelUp}
 						initial={initial}
 						campaigns={can("linked") ? campaigns.data : []}
 						systems={systems.data.filter(

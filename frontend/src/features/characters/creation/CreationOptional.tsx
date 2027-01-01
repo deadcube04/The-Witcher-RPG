@@ -6,6 +6,8 @@ import {
 	RpgNumber,
 } from "@/components/primitives/RpgControls";
 import { RpgSheetTabs } from "@/components/navigation/RpgSheetTabs";
+import { AutomaticPowersPreview } from "@/features/characters/creation/AutomaticPowersPreview";
+import { manualCreationPowers } from "@/features/characters/creation/assisted-creation";
 import {
 	inventoryKindLabel,
 	ritualElementLabel,
@@ -124,8 +126,16 @@ function Catalog({
 		tab === "items"
 			? value.items.some((i) => i.id === id)
 			: value[tab].includes(id);
+	const availablePowers = tab === "powers" && context.assistedCreation
+		? new Set(manualCreationPowers(
+			context.powers.map((power) => power.id),
+			context.powers,
+			context.assistedCreation.automaticPowers.map((power) => power.id),
+		))
+		: undefined;
 	const entries = context[tab].filter(
 		(e) =>
+			(!availablePowers || availablePowers.has(e.id)) &&
 			(!selected || has(e.id)) &&
 			`${e.name} ${summary(e)}`
 				.toLocaleLowerCase()
@@ -133,6 +143,9 @@ function Catalog({
 	);
 	return (
 		<div className="space-y-3">
+			{tab === "powers" && context.assistedCreation && (
+				<AutomaticPowersPreview powers={context.assistedCreation.automaticPowers} />
+			)}
 			<RpgInput
 				label={`Buscar em ${tabLabels[tab]}`}
 				value={query}

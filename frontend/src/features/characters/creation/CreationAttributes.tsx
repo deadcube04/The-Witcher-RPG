@@ -4,6 +4,7 @@ import {
 	remainingAttributePoints,
 } from "@/features/characters/creation/attribute-budget";
 import { useState } from "react";
+import { assessAssistedSkills, type AssistedSkillBudget } from "@/features/characters/creation/assisted-creation";
 import {
 	RpgInput,
 	RpgNumber,
@@ -32,18 +33,68 @@ type Props = {
 	onSkills: (value: Selections["skills"]) => void;
 	skip: () => void;
 	open: boolean;
+	assisted?: boolean;
+	budget?: AssistedSkillBudget;
 };
 function Skills({
 	skills,
 	options,
 	onSkills,
-}: Pick<Props, "skills" | "options" | "onSkills">) {
+	budget,
+}: Pick<Props, "skills" | "options" | "onSkills" | "budget">) {
 	const [search, setSearch] = useState("");
+	const assessment = budget ? assessAssistedSkills(skills, options, budget) : null;
+	const fixed = new Set(budget?.fixedIds);
+	const nameOf = (id: string) => options.skills.find((skill) => skill.id === id)?.name ?? id;
 	const available = options.skills.filter((s) =>
 		s.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
 	);
 	return (
 		<div className="space-y-4">
+			{budget && assessment && (
+				<section className="space-y-2 border border-(--edge) bg-(--surface) p-3 text-sm">
+					<p role="status" className={assessment.remaining < 0 ? "font-semibold text-(--danger)" : "font-semibold"}>
+						Treinadas: {assessment.trainedCount} / {budget.total}
+						{" · "}
+						{assessment.remaining < 0
+							? `${-assessment.remaining} acima do limite — retire escolhas manuais`
+							: `${assessment.remaining} restantes`}
+					</p>
+					<p className="text-(--muted)">
+						As perícias obrigatórias já entram no total. Escolha as restantes e os grupos indicados. Neste passo, apenas treinamento +5 ou leigo; graus superiores são resolvidos pela evolução assistida.
+					</p>
+					{!!budget.fixedIds.length && (
+						<p>Obrigatórias: {budget.fixedIds.map(nameOf).join(", ")}.</p>
+					)}
+					{!!budget.groups.length && (
+						<ul className="space-y-1">
+							{budget.groups.map((group) => (
+								<li key={group.label}>
+									<strong>{group.label}:</strong>{" "}
+									{group.alternatives.map((alternative) => alternative.map(nameOf).join(" + ")).join(" ou ")}
+									{" · "}
+									<span className={assessment.missingGroups.includes(group.label) ? "text-(--danger)" : "text-(--success)"}>
+										{assessment.missingGroups.includes(group.label) ? "Pendente" : "Concluído"}
+									</span>
+								</li>
+							))}
+						</ul>
+					)}
+					{budget.masterChoices > 0 && (
+						<p>{budget.masterChoices} escolha(s) a confirmar com o mestre, incluídas no total acima.</p>
+					)}
+					{budget.notes.map((note, index) => <p key={index} className="text-(--muted)">{note}</p>)}
+					{!!assessment.missingFixed.length && (
+						<p role="alert">Treinamentos obrigatórios indisponíveis: {assessment.missingFixed.map(nameOf).join(", ")}.</p>
+					)}
+					{!!assessment.invalidTrainingIds.length && (
+						<p role="alert" className="text-(--danger)">Ajuste para leigo ou +5: {assessment.invalidTrainingIds.map(nameOf).join(", ")}.</p>
+					)}
+					{!!assessment.duplicateIds.length && (
+						<p role="alert" className="text-(--danger)">Revise as escolhas duplicadas: {assessment.duplicateIds.map(nameOf).join(", ")}.</p>
+					)}
+				</section>
+			)}
 			<RpgInput label="Buscar perícia" value={search} onChange={setSearch} />
 			{!available.length && <p>Nenhuma perícia encontrada.</p>}
 			{available.map(({ id, name, baseAttributeId }) => {
@@ -58,6 +109,12 @@ function Skills({
 							}
 						: undefined);
 				const others = skills.filter((s) => s.id !== id);
+				const mandatory = fixed.has(id);
+				const currentTraining = options.trainingLevels.find((t) => t.id === selected?.trainingLevelId);
+				const atLimit = !!assessment && assessment.remaining <= 0 && !(currentTraining && currentTraining.bonus > 0);
+				const advanced = budget && selected?.trainingLevelId && currentTraining?.bonus !== 5 && currentTraining?.bonus !== 0
+					? { value: selected.trainingLevelId, label: `${currentTraining?.name ?? "Treinamento inválido"} — ajuste para +5 ou leigo`, disabled: true }
+					: null;
 				const change = (patch: Partial<Selections["skills"][number]>) => {
 					const attributeId = patch.attributeId ?? selected?.attributeId;
 					if (attributeId)
@@ -78,7 +135,10 @@ function Skills({
 						key={id}
 						className="grid min-w-0 gap-3 border-b border-(--edge) pb-4 @min-[28rem]:grid-cols-2"
 					>
-						<legend className="mb-2 font-serif text-xl">{name}</legend>
+						<legend className="mb-2 font-serif text-xl">
+							{name}
+							{mandatory && <span className="ml-2 font-sans text-xs text-(--accent)">Concessão obrigatória</span>}
+						</legend>
 						<RpgSelect
 							label="Atributo"
 							value={selected?.attributeId ?? ""}
@@ -92,16 +152,18 @@ function Skills({
 							onChange={(attributeId) => change({ attributeId })}
 						/>
 						<RpgSelect
-							disabled={!selected}
+							disabled={!selected || mandatory}
 							label="Treinamento"
 							value={selected?.trainingLevelId ?? ""}
 							options={[
 								{ label: "Leigo", value: "" },
+								...(advanced ? [advanced] : []),
 								...options.trainingLevels
-									.filter((t) => t.bonus > 0)
+									.filter((t) => budget ? t.bonus === 5 : t.bonus > 0)
 									.map((t) => ({
 										label: `${t.name} (+${t.bonus})`,
 										value: t.id,
+										disabled: atLimit,
 									})),
 							]}
 							onChange={(trainingLevelId) =>
@@ -119,7 +181,8 @@ function Skills({
 								/>
 								<button
 									type="button"
-									className="min-h-11 self-end text-sm underline"
+									disabled={mandatory}
+									className="min-h-11 self-end text-sm underline disabled:opacity-50"
 									onClick={() => onSkills(others)}
 								>
 									Restaurar padrão
@@ -133,10 +196,11 @@ function Skills({
 	);
 }
 export function CreationAttributes(props: Props) {
-	const { data, onChange, skills, skip, open } = props;
+	const { data, onChange, skills, skip, open, assisted, budget } = props;
+	const count = budget ? assessAssistedSkills(skills, props.options, budget).trainedCount : skills.length;
 	const remaining = remainingAttributePoints(data.attributes);
 	const hasZero = Object.values(data.attributes).includes(0);
-	const paired = props.options.origins.some(
+	const paired = !assisted && props.options.origins.some(
 		(origin) =>
 			origin.id === data.originId &&
 			origin.slug === "as09-treinado-pela-hell-hunters",
@@ -199,16 +263,18 @@ export function CreationAttributes(props: Props) {
 				))}
 			</dl>
 			<div className="border-t border-(--edge)">
-				<button
-					type="button"
-					onClick={skip}
-					className="float-right min-h-14 text-sm text-(--accent) underline underline-offset-4"
-				>
-					Fazer depois
-				</button>
-				<details open={open} id="creation-skills">
+				{!assisted && (
+					<button
+						type="button"
+						onClick={skip}
+						className="float-right min-h-14 text-sm text-(--accent) underline underline-offset-4"
+					>
+						Fazer depois
+					</button>
+				)}
+				<details open={assisted || open} id="creation-skills">
 					<summary className="min-h-14 cursor-pointer py-3 font-serif text-2xl">
-						Perícias ({skills.length})
+						Perícias ({assisted && !budget ? "calculando" : count}{budget && ` / ${budget.total}`})
 					</summary>
 					{paired && (
 						<div className="my-3 space-y-2 border border-(--edge) bg-(--surface) p-3">
@@ -237,7 +303,11 @@ export function CreationAttributes(props: Props) {
 							</div>
 						</div>
 					)}
-					<Skills {...props} />
+					{assisted && !budget ? (
+						<p role="status" className="pb-3 text-sm text-(--muted)">
+							Aguardando as regras atualizadas da criação assistida para editar perícias.
+						</p>
+					) : <Skills {...props} />}
 				</details>
 			</div>
 		</div>

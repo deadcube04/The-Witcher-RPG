@@ -44,7 +44,11 @@ paths:
     post:
       summary: Resolve allowed character creation choices
       responses:
-        "200": {description: Creation context}
+        "200":
+          description: Creation context
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CreationContext'}
         "400": {description: Invalid input}
         "403": {description: Missing permission}
   /api/v1/character-sheets/creation:
@@ -2850,6 +2854,56 @@ components:
             intellect: 2
             presence: 2
             vigor: 2
+
+    CreationContext:
+      type: object
+      required: [options, items, rituals, powers, resources, assistedCreation]
+      properties:
+        options: {$ref: '#/components/schemas/CharacterOptions'}
+        items: {type: array, items: {$ref: '#/components/schemas/InventoryDefinition'}}
+        rituals: {type: array, items: {$ref: '#/components/schemas/RitualDefinition'}}
+        powers: {type: array, items: {$ref: '#/components/schemas/SupplementPower'}}
+        resources:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/Resources'
+        assistedCreation:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/AssistedCreation'
+    AssistedCreation:
+      type: object
+      required: [initialNex, initialLevel, trailAvailable, automaticPowers, skills]
+      properties:
+        initialNex: {type: integer, minimum: 0, maximum: 99}
+        initialLevel: {type: [integer, 'null'], minimum: 1, maximum: 20}
+        trailAvailable: {type: boolean}
+        automaticPowers:
+          type: array
+          items:
+            type: object
+            required: [id, name, detail, milestone]
+            properties:
+              id: {type: string, format: uuid}
+              name: {type: string}
+              detail: {type: string}
+              milestone: {type: integer}
+        skills:
+          type: object
+          required: [total, fixedIds, groups, masterChoices, notes]
+          properties:
+            total: {type: integer, minimum: 0}
+            fixedIds: {type: array, items: {type: string, format: uuid}}
+            groups:
+              type: array
+              items:
+                type: object
+                required: [label, alternatives]
+                properties:
+                  label: {type: string}
+                  alternatives: {type: array, items: {type: array, items: {type: string, format: uuid}}}
+            masterChoices: {type: integer, minimum: 0}
+            notes: {type: array, items: {type: string}}
 
     CharacterOptions:
       type: object

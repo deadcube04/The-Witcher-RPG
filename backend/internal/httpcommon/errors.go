@@ -25,6 +25,8 @@ func Failure(c *gin.Context, logger *slog.Logger, err error, missing string) {
 	switch {
 	case errors.Is(err, apperr.ErrNotFound):
 		WriteError(c, http.StatusNotFound, missing)
+	case errors.Is(err, apperr.ErrAssistedCreationSkills):
+		WriteError(c, http.StatusBadRequest, "ASSISTED_CREATION_SKILLS_INVALID")
 	case errors.Is(err, apperr.ErrInvalid):
 		WriteError(c, http.StatusBadRequest, "INVALID_REQUEST")
 	case errors.Is(err, apperr.ErrPreview), errors.Is(err, apperr.ErrConflict), errors.Is(err, gorm.ErrDuplicatedKey):
@@ -47,6 +49,8 @@ func ErrorMessage(code string) string {
 	switch code {
 	case "CONFLICT":
 		return "Os dados foram alterados. Confira a versão atual."
+	case "ASSISTED_CREATION_SKILLS_INVALID":
+		return "Confira a quantidade de perícias treinadas, as concessões obrigatórias e os grupos de escolha."
 	case "INVALID_REQUEST":
 		return "Confira os campos informados."
 	case "USER_NOT_FOUND":

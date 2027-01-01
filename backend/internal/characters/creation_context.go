@@ -10,11 +10,12 @@ import (
 )
 
 type CreationContext struct {
-	Options   domain.CharacterOptions       `json:"options"`
-	Items     []content.InventoryDefinition `json:"items"`
-	Rituals   []content.RitualDefinition    `json:"rituals"`
-	Powers    []supplements.Power           `json:"powers"`
-	Resources *domain.Resources             `json:"resources"`
+	Options          domain.CharacterOptions       `json:"options"`
+	Items            []content.InventoryDefinition `json:"items"`
+	Rituals          []content.RitualDefinition    `json:"rituals"`
+	Powers           []supplements.Power           `json:"powers"`
+	Resources        *domain.Resources             `json:"resources"`
+	AssistedCreation *AssistedCreation             `json:"assistedCreation"`
 }
 
 func (s *Character) CreationContext(ctx context.Context, in domain.CharacterInput) (CreationContext, error) {
@@ -74,9 +75,17 @@ func (s *Character) CreationContext(ctx context.Context, in domain.CharacterInpu
 		origins = append(origins, option)
 	}
 	out.Options.Origins = origins
+	assisted := false
+	if in.CampaignID != nil && !in.NPC {
+		cfg, e := s.repo.readAssistedSettings(ctx, *in.CampaignID)
+		if e != nil {
+			return out, e
+		}
+		assisted = cfg != nil
+	}
 	trails := []domain.TrailOption{}
 	for _, option := range out.Options.Trails {
-		if option.ClassID != in.SystemData.ClassID {
+		if option.ClassID != in.SystemData.ClassID || assisted && !assistedCreationTrailAvailable(in.SystemData) {
 			continue
 		}
 		if err := s.repo.SupplementDefinitionAllowed(ctx, c, "core.archetype_definition", option.ID, "trails"); err != nil {
@@ -88,6 +97,12 @@ func (s *Character) CreationContext(ctx context.Context, in domain.CharacterInpu
 		trails = append(trails, option)
 	}
 	out.Options.Trails = trails
+	if assisted {
+		out.AssistedCreation, err = s.assistedCreationPreview(ctx, in, out.Options)
+		if err != nil {
+			return out, err
+		}
+	}
 	items, err := s.repo.InventoryCatalog(ctx, in.SystemID, "", "", access.IDsFor("items"))
 	if err != nil {
 		return out, err
@@ -126,6 +141,21 @@ func (s *Character) CreationContext(ctx context.Context, in domain.CharacterInpu
 		effective := progression
 		if power.NEXBased {
 			effective = in.SystemData.NEX
+		}
+		if out.AssistedCreation != nil {
+			if !assistedCreationPowerAllowed(power, in.SystemData) {
+				continue
+			}
+			automatic := false
+			for _, p := range out.AssistedCreation.AutomaticPowers {
+				if p.ID == power.ID {
+					automatic = true
+					break
+				}
+			}
+			if automatic {
+				continue
+			}
 		}
 		if power.RequiredProgression == nil || *power.RequiredProgression <= float64(effective) {
 			powers = append(powers, power)

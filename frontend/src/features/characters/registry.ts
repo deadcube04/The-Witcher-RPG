@@ -11,6 +11,7 @@ import { OrdemView } from "@/features/characters/ordem/OrdemView";
 
 export type SheetEditorProps = {
 	npc?: boolean;
+	assistedLevelUp?: boolean;
 	value: CharacterInput["systemData"];
 	onChange: (value: CharacterInput["systemData"]) => void;
 	disabled?: boolean;

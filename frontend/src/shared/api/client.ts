@@ -4,6 +4,7 @@ import { apiErrorSchema, type ErrorCode } from "@/shared/contracts/api-error";
 
 const messages: Record<ErrorCode, string> = {
 	INVALID_REQUEST: "Confira os campos informados.",
+	ASSISTED_CREATION_SKILLS_INVALID: "Confira a quantidade de perícias treinadas, as concessões obrigatórias e os grupos de escolha.",
 	USER_NOT_FOUND: "Perfil não encontrado.",
 	COMBAT_NOT_FOUND: "Combate não encontrado.",
 	CAMPAIGN_NOT_FOUND: "Campanha não encontrada.",

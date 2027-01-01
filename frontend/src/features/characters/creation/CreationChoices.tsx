@@ -3,12 +3,15 @@ import { motion, useReducedMotion } from "motion/react";
 import { PiArrowUpRight, PiCheck, PiMagnifyingGlass } from "react-icons/pi";
 import { can } from "@/shared/api/access";
 import { RpgInput } from "@/components/primitives/RpgControls";
+import { AutomaticPowersPreview } from "@/features/characters/creation/AutomaticPowersPreview";
+import { assistedTrailAvailable } from "@/features/characters/creation/assisted-creation";
 import {
 	ChoiceDetails,
 	ClassHighlights,
 } from "@/features/characters/creation/ChoiceDetails";
 import { classArt, captions } from "@/features/characters/creation/artwork";
 import type {
+	AssistedCreation,
 	CreationContext,
 	Decision,
 } from "@/features/characters/creation/model";
@@ -245,18 +248,23 @@ export function CreationChoices({
 	options,
 	supplement,
 	decision,
+	assisted = false,
+	assistedCreation,
 	onChange,
 }: {
 	data: OrdemData;
 	options: CreationContext["options"];
 	supplement?: Supplement;
 	decision?: Decision;
+	assisted?: boolean;
+	assistedCreation?: AssistedCreation | null;
 	onChange: (d: OrdemData) => void;
 }) {
 	const survivor = data.progressionMode === "survivor";
 	const classId = survivor ? data.survivorClassId : data.classId;
 	const trailId = survivor ? data.survivorTrailId : data.trailId;
-	const showTrail = !survivor || (data.survivorStage ?? 1) >= 2;
+	const showTrail = (!survivor || (data.survivorStage ?? 1) >= 2) &&
+		(!assisted || !!assistedCreation?.trailAvailable);
 	const [open, setOpen] = useState<Decision | undefined>(
 		decision ??
 			(!classId
@@ -329,9 +337,19 @@ export function CreationChoices({
 							classId: id,
 							trailId: id === data.classId ? data.trailId : null,
 						});
-						setOpen(data.originId ? "trail" : "origin");
+						setOpen(data.originId ? (showTrail ? "trail" : undefined) : "origin");
 					}}
 				/>
+			)}
+			{assisted && assistedCreation && (
+				<AutomaticPowersPreview powers={assistedCreation.automaticPowers} />
+			)}
+			{classId && assisted && !showTrail && (
+				<p className="border-t border-(--edge) py-3 text-sm text-(--muted)" id="creation-trail">
+					{assistedTrailAvailable(data.nex, data.progressionMode === "level-nex" ? data.level ?? 1 : null)
+						? "Aguardando as opções de trilha atualizadas."
+						: "Trilha desbloqueada a partir de NEX 10% ou nível 2 na progressão separada."}
+				</p>
 			)}
 			{classId &&
 				(["origin", "trail"] as const).map((key) => {

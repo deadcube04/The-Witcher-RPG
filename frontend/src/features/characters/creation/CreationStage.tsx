@@ -187,6 +187,7 @@ export function CreationFooter({
 	phase,
 	disabled,
 	blocked,
+	advanceBlocked = false,
 	pending,
 	go,
 	advance,
@@ -196,6 +197,7 @@ export function CreationFooter({
 	phase: Phase;
 	disabled: boolean;
 	blocked: boolean;
+	advanceBlocked?: boolean;
 	pending: boolean;
 	go: Go;
 	advance: (skip?: boolean) => void;
@@ -246,7 +248,7 @@ export function CreationFooter({
 					Criar personagem
 				</RpgButton>
 			) : (
-				<RpgButton disabled={disabled} onClick={() => advance()}>
+				<RpgButton disabled={disabled || advanceBlocked} onClick={() => advance()}>
 					Continuar
 				</RpgButton>
 			)}

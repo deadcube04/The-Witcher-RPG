@@ -73,7 +73,7 @@ func milestoneChoices(slug string, d domain.OrdemData, from, to int, restrictedR
 			out = append(out, LevelUpGain{Kind: kind, Name: name, Detail: detail, Milestone: step})
 		}
 		if step == 10 && d.TrailID == nil {
-			add("trail", "Escolha de trilha", "Escolha uma trilha da sua classe na edição da ficha. As habilidades fixas daquela trilha entram automaticamente após a escolha.")
+			add("trail", "Escolha de trilha", "Escolha uma trilha da sua classe no aviso de evolução. As habilidades fixas daquela trilha entram automaticamente após a escolha.")
 		}
 		if (step == 40 || step == 65 || step == 99) && d.TrailID == nil {
 			add("reference", "Habilidade de trilha", "A habilidade fixa deste patamar será adicionada quando a trilha for escolhida.")

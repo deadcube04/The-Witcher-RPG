@@ -1,9 +1,15 @@
 import { CharacterLevelUpInbox } from "@/features/characters/CharacterLevelUpInbox";
-import { can } from "@/shared/api/access";
+import { can, current } from "@/shared/api/access";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDebouncer } from "@tanstack/react-pacer";
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+	type ReactNode,
+	useEffect,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from "react";
 import { createLevelUpCoordinator } from "@/features/characters/level-up-coordinator";
 import { refreshLevelUpSheet } from "@/features/characters/level-up-refresh";
 import { levelUpQuery } from "@/shared/api/level-up";
@@ -63,11 +69,22 @@ export function EditableCharacterSheet({
 	);
 	const queryClient = useQueryClient();
 	const [levelUp] = useState(createLevelUpCoordinator);
-	const levelUpState = useSyncExternalStore(levelUp.subscribe, levelUp.getSnapshot);
-	const enabledLevelUp = !!character.campaignId && !character.npc && sheetKey === character.id;
-	const levelUpEvents = useQuery({ ...levelUpQuery(sheetKey), enabled: enabledLevelUp });
-	const guidedBasePowers = !!character.assistedLevelUp ||
-		(!!enabledLevelUp && !!levelUpEvents.data?.some((event) => !event.completedAt));
+	const levelUpState = useSyncExternalStore(
+		levelUp.subscribe,
+		levelUp.getSnapshot,
+	);
+	const enabledLevelUp = !!character.campaignId && !character.npc;
+	const canResolveLevelUp =
+		enabledLevelUp && character.ownerId === current()?.id;
+	const progressionLocked = enabledLevelUp && !!character.assistedLevelUp;
+	const levelUpEvents = useQuery({
+		...levelUpQuery(sheetKey),
+		enabled: enabledLevelUp,
+	});
+	const guidedBasePowers =
+		!!character.assistedLevelUp ||
+		(!!enabledLevelUp &&
+			!!levelUpEvents.data?.some((event) => !event.completedAt));
 	const scene = useQuery({ ...activeQuery, enabled: can("combat") }).data
 		?.scene;
 	const offline = useCombatSync(
@@ -114,7 +131,11 @@ export function EditableCharacterSheet({
 			const version = draftVersion.current;
 			queueRef.current = queueRef.current.then(async () => {
 				try {
-					if (queued !== generation.current || version !== draftVersion.current || !dirty.current)
+					if (
+						queued !== generation.current ||
+						version !== draftVersion.current ||
+						!dirty.current
+					)
 						return;
 					const snapshot = draftRef.current;
 					const saved = await characterApi.update(sheetKey, {
@@ -209,7 +230,10 @@ export function EditableCharacterSheet({
 					});
 					if (!dirty.current && !skillsDirty.current) setStatus("saved");
 				} catch {
-					if (queued === skillsGeneration.current && version === skillsVersion.current)
+					if (
+						queued === skillsGeneration.current &&
+						version === skillsVersion.current
+					)
 						setStatus("error");
 				}
 			});
@@ -224,6 +248,7 @@ export function EditableCharacterSheet({
 			previous.kind === "ordem-paranormal" &&
 			data.kind === "ordem-paranormal" &&
 			(previous.level !== data.level || previous.nex !== data.nex);
+		if (progressionLocked && progressionChanged) return;
 		dirty.current = true;
 		setDraftPending(true);
 		setDraft(next);
@@ -270,8 +295,13 @@ export function EditableCharacterSheet({
 		});
 	const retryLevelUpRefresh = () =>
 		void levelUp.retryRefresh(refreshAfterLevelUp).catch(() => undefined);
-	const levelUpBlocked = draftPending || skillsPending || conflict ||
-		skillsQuery.isPending || skillsQuery.isError || levelUpState !== "idle";
+	const levelUpBlocked =
+		draftPending ||
+		skillsPending ||
+		conflict ||
+		skillsQuery.isPending ||
+		skillsQuery.isError ||
+		levelUpState !== "idle";
 	const retrySaves = () => {
 		setStatus("pending");
 		if (dirty.current) {
@@ -325,6 +355,7 @@ export function EditableCharacterSheet({
 			<CharacterLevelUpInbox
 				sheetRef={sheetKey}
 				enabled={enabledLevelUp}
+				canResolve={canResolveLevelUp}
 				blocked={levelUpBlocked}
 				busy={levelUpState === "running"}
 				refreshRequired={levelUpState === "refresh-required"}
@@ -402,8 +433,12 @@ export function EditableCharacterSheet({
 				</p>
 			)}
 			{levelUpState === "refresh-required" && (
-				<div role="alert" className="flex flex-wrap items-center gap-2 border border-(--danger) p-3">
-					Dados da evolução ainda não atualizados. Edição temporariamente bloqueada.
+				<div
+					role="alert"
+					className="flex flex-wrap items-center gap-2 border border-(--danger) p-3"
+				>
+					Dados da evolução ainda não atualizados. Edição temporariamente
+					bloqueada.
 					<RpgButton secondary onClick={retryLevelUpRefresh}>
 						Recarregar ficha
 					</RpgButton>
@@ -412,7 +447,11 @@ export function EditableCharacterSheet({
 			{status === "error" && (draftPending || skillsPending) && !conflict && (
 				<div role="alert" className="flex flex-wrap items-center gap-2">
 					Alterações pendentes não salvas.
-					<RpgButton secondary onClick={retrySaves} disabled={levelUpState !== "idle"}>
+					<RpgButton
+						secondary
+						onClick={retrySaves}
+						disabled={levelUpState !== "idle"}
+					>
 						Tentar salvar alterações
 					</RpgButton>
 				</div>
@@ -466,6 +505,7 @@ export function EditableCharacterSheet({
 							characterId={sheetKey}
 							value={draft.systemData}
 							readiness
+							progressionLocked={progressionLocked}
 							onChange={(systemData) => updateDraft({ ...draft, systemData })}
 						/>
 					}

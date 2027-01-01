@@ -15,6 +15,7 @@ import { queries } from "@/shared/api/queries";
 import type { Campaign } from "@/shared/contracts/campaign";
 import type { OrdemData } from "@/shared/contracts/character-sheet";
 import { campaignProgression } from "@/shared/lib/campaign-progression";
+import { assistedTrailAvailable } from "@/features/characters/creation/assisted-creation";
 import {
 	expandSupplementRuleIds,
 	selectableSupplementRules,
@@ -23,6 +24,7 @@ import {
 
 export function OrdemIdentity({
 	npc,
+	assistedLevelUp = false,
 	value,
 	onChange,
 	disabled,
@@ -36,6 +38,7 @@ export function OrdemIdentity({
 	onSupplementRulesChange,
 }: {
 	npc?: boolean;
+	assistedLevelUp?: boolean;
 	section?: "all" | "rules" | "progression";
 	value: OrdemData;
 	onChange: (value: OrdemData) => void;
@@ -153,7 +156,11 @@ export function OrdemIdentity({
 		);
 	});
 	const survivor = value.progressionMode === "survivor";
-	const progressionLocked = !!campaign?.settings.assistedLevelUp && !npc;
+	const progressionLocked = (assistedLevelUp || !!campaign?.settings.assistedLevelUp) && !npc;
+	const trailAvailable = !progressionLocked || assistedTrailAvailable(
+		value.nex,
+		value.progressionMode === "level-nex" ? value.level ?? 1 : null,
+	);
 	return (
 		<section
 			className={section === "all" ? "space-y-5" : "@container space-y-4"}
@@ -433,7 +440,7 @@ export function OrdemIdentity({
 						)}
 						{section === "all" && !survivor && (
 							<RpgSelect
-								label="Trilha"
+								label={trailAvailable ? "Trilha" : "Trilha (NEX 10% / nível 2)"}
 								value={value.trailId ?? ""}
 								onChange={(trailId) =>
 									onChange({ ...value, trailId: trailId || null })
@@ -447,7 +454,7 @@ export function OrdemIdentity({
 								]}
 								disabled={
 									disabled ||
-									(progressionLocked && !!value.trailId) ||
+									(progressionLocked && (!!value.trailId || !trailAvailable)) ||
 									options.isPending ||
 									!!options.error
 								}
