@@ -44,6 +44,7 @@ export function InventoryCard({
 	const options = useQuery(queries.modifications(characterId, item.entry.id));
 	const stats = options.data?.find((option) => option.selected)?.before;
 	const definition = item.definition;
+	const supplements = useQuery(queries.supplements);
 	const damage =
 		stats?.damage ??
 		(definition.kind === "weapon" ? definition.damageExpression : null);
@@ -112,7 +113,12 @@ export function InventoryCard({
 			</div>
 			{definition.supplementId && (
 				<div className="grid gap-2 border border-(--edge)/70 bg-(--panel) p-3 text-xs leading-5 @min-[27rem]/detail:grid-cols-2">
-					<p>Sobrevivendo ao Horror · página {definition.sourcePage ?? "—"}</p>
+					<p>
+						{supplements.data?.find(
+							(entry) => entry.id === definition.supplementId,
+						)?.name ?? "Suplemento"}{" "}
+						· página {definition.sourcePage ?? "—"}
+					</p>
 					{definition.printedCategory && (
 						<p>Categoria impressa: {definition.printedCategory}</p>
 					)}
@@ -133,7 +139,11 @@ export function InventoryCard({
 			{definition.kind === "weapon" ? (
 				<div className="grid grid-cols-2 gap-2 [&_span.truncate]:whitespace-normal [&_span.truncate]:wrap-anywhere @min-[34rem]/detail:grid-cols-4">
 					<RpgStatChip
-						label="Dano"
+						label={
+							definition.additionalDamage?.length
+								? `Dano · ${definition.damageType}`
+								: "Dano"
+						}
 						value={damage ?? "Não cadastrado"}
 						onActivate={
 							damage && parseDiceExpression(damage)
@@ -153,7 +163,35 @@ export function InventoryCard({
 						label="Alcance"
 						value={(stats?.rangeText ?? definition.rangeText) || "—"}
 					/>
-					<RpgStatChip label="Tipo" value={definition.damageType || "—"} />
+					<RpgStatChip
+						label="Tipo"
+						value={
+							[
+								definition.damageType,
+								...(definition.additionalDamage ?? []).map(
+									(component) => component.damageType,
+								),
+							]
+								.filter(Boolean)
+								.join(" + ") || "-"
+						}
+					/>
+					{definition.additionalDamage?.map((component, index) => (
+						<RpgStatChip
+							key={index}
+							label={`Dano · ${component.damageType}`}
+							value={component.expression}
+							onActivate={
+								parseDiceExpression(component.expression)
+									? () =>
+											onRoll(
+												`Dano ${component.damageType} · ${definition.name}`,
+												component.expression,
+											)
+									: undefined
+							}
+						/>
+					))}
 				</div>
 			) : null}
 			{options.isPending ? (
@@ -192,13 +230,16 @@ export function InventoryCard({
 						{item.linkedAttackCount > 0 ? "Ataque vinculado" : "Criar ataque"}
 					</RpgButton>
 				) : null}
-				{can("homebrew") && (
-					<RpgButton secondary disabled={pending} onClick={onEditDefinition}>
-						{definition.source.kind === "official"
-							? "Duplicar como homebrew"
-							: "Editar homebrew"}
-					</RpgButton>
-				)}
+				{can("homebrew") &&
+					!(
+						definition.kind === "weapon" && definition.additionalDamage?.length
+					) && (
+						<RpgButton secondary disabled={pending} onClick={onEditDefinition}>
+							{definition.source.kind === "official"
+								? "Duplicar como homebrew"
+								: "Editar homebrew"}
+						</RpgButton>
+					)}
 				<RpgButton danger disabled={pending} onClick={onRemove}>
 					Remover da ficha
 				</RpgButton>

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { idSchema, nameSchema, textSchema } from "@/shared/contracts/common";
+import { damageComponentSchema } from "@/shared/contracts/ordem-inventory";
 import { contentSourceSchema } from "@/shared/contracts/content-source";
 
 export const ordemAttackInputSchema = z.strictObject({
@@ -18,6 +19,7 @@ export const ordemAttackInputSchema = z.strictObject({
 });
 
 export const ordemAttackDefinitionSchema = ordemAttackInputSchema.extend({
+	additionalDamage: z.array(damageComponentSchema).optional(),
 	skillId: idSchema.nullable().optional(),
 	testExpression: z.string().nullable(),
 	criticalThreshold: z.number().int().nullable(),

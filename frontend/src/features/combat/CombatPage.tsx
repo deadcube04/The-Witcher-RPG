@@ -1,3 +1,4 @@
+import { CampaignOperations } from "@/features/campaigns/CampaignOperations";
 import { ArchiveImage } from "@/components/media/ArchiveImage";
 import {
 	NexusAttackIcon,
@@ -257,6 +258,7 @@ function CampaignTable({ campaignId }: { campaignId: string }) {
 				</Link>
 			)}
 			<PastScenes campaignId={campaignId} />
+			<CampaignOperations campaignId={campaignId} />
 		</div>
 	);
 }

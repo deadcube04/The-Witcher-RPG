@@ -18,6 +18,8 @@ export const bestiaryElementSchema = z.strictObject({
 });
 export const bestiarySummarySchema = z.strictObject({
 	id: bestiaryIdSchema,
+	supplementId: bestiaryIdSchema.nullable().optional(),
+	sourceName: z.string().optional(),
 	name: z.string(),
 	description: z.string().nullable(),
 	imageUrl: z.string().nullable(),
@@ -30,6 +32,7 @@ export const bestiarySummarySchema = z.strictObject({
 });
 export const bestiaryOptionsSchema = z.strictObject({
 	elements: z.array(bestiaryOptionSchema),
+	sources: z.array(bestiaryOptionSchema).optional(),
 	types: z.array(bestiaryOptionSchema),
 	sizes: z.array(bestiaryOptionSchema),
 	minVD: z.number().int(),
@@ -138,6 +141,8 @@ export type BestiaryElement = z.infer<typeof bestiaryElementSchema>;
 export type BestiarySummary = z.infer<typeof bestiarySummarySchema>;
 export type BestiaryFilters = {
 	q?: string;
+	sourceId?: string;
+	campaignId?: string;
 	elementId?: string;
 	beingTypeId?: string;
 	sizeId?: string;

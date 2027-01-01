@@ -19,13 +19,15 @@ var ErrValueChanged = errors.New("supplement value changed")
 var Categories = []string{"survivor", "trails", "powers", "rituals", "items", "modifications", "threats"}
 
 type Rule struct {
-	ID         string  `json:"id"`
-	ParentID   *string `json:"parentId"`
-	Slug       string  `json:"slug"`
-	Name       string  `json:"name"`
-	Optional   bool    `json:"optional" gorm:"column:is_optional"`
-	SourcePage int     `json:"sourcePage" gorm:"column:source_page_start"`
-	Text       string  `json:"text" gorm:"column:rule_text"`
+	ID            string  `json:"id"`
+	SupplementID  string  `json:"supplementId,omitempty"`
+	ParentID      *string `json:"parentId"`
+	Slug          string  `json:"slug"`
+	Name          string  `json:"name"`
+	Optional      bool    `json:"optional" gorm:"column:is_optional"`
+	ReferenceOnly bool    `json:"referenceOnly,omitempty"`
+	SourcePage    int     `json:"sourcePage" gorm:"column:source_page_start"`
+	Text          string  `json:"text" gorm:"column:rule_text"`
 }
 
 type Survivor struct {
@@ -125,12 +127,17 @@ func (s *Service) Catalog(ctx context.Context) ([]Catalog, error) {
 	}
 	out := make([]Catalog, 0, len(rows))
 	for _, row := range rows {
-		item := Catalog{ID: row.ID, SystemID: row.SystemID, Slug: row.Slug, Name: row.Name, Categories: append([]string{}, Categories...), Rules: []Rule{}}
-		if err := s.db.WithContext(ctx).Table("ordem.supplement_rule").Select("id, parent_id, slug, name, is_optional, source_page_start, rule_text").Where("supplement_id = ?", row.ID).Order("source_page_start, name").Scan(&item.Rules).Error; err != nil {
+		item := Catalog{ID: row.ID, SystemID: row.SystemID, Slug: row.Slug, Name: row.Name, Categories: []string{}, Rules: []Rule{}}
+		categories, err := SourceCategories(ctx, s.db, row.ID)
+		if err != nil {
+			return nil, err
+		}
+		item.Categories = categories
+		if err := s.db.WithContext(ctx).Table("ordem.supplement_rule").Select("id, supplement_id, parent_id, slug, name, is_optional, reference_only, source_page_start, rule_text").Where("supplement_id = ?", row.ID).Order("source_page_start, name").Scan(&item.Rules).Error; err != nil {
 			return nil, fmt.Errorf("supplement rules: %w", err)
 		}
 		var survivor Survivor
-		err := s.db.WithContext(ctx).Table("ordem.supplement_survivor_class").Select("id, name, initial_pv, initial_pe, initial_san, pv_per_stage, pe_per_stage, san_per_stage, trained_skills_rule, proficiency_rule").Where("supplement_id = ?", row.ID).Take(&survivor).Error
+		err = s.db.WithContext(ctx).Table("ordem.supplement_survivor_class").Select("id, name, initial_pv, initial_pe, initial_san, pv_per_stage, pe_per_stage, san_per_stage, trained_skills_rule, proficiency_rule").Where("supplement_id = ?", row.ID).Take(&survivor).Error
 		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, fmt.Errorf("survivor class: %w", err)
 		}
@@ -385,4 +392,26 @@ func (s *Service) HiddenTargets(ctx context.Context, supplementID string, kinds 
 		result[id] = true
 	}
 	return result, nil
+}
+
+func (s *Service) HiddenTargetsForSources(ctx context.Context, sources, kinds []string) (map[string]bool, error) {
+	out := map[string]bool{}
+	for _, id := range sources {
+		hidden, err := s.HiddenTargets(ctx, id, kinds)
+		if err != nil {
+			return nil, err
+		}
+		for target := range hidden {
+			out[target] = true
+		}
+	}
+	return out, nil
+}
+
+func SourceCategories(ctx context.Context, db *gorm.DB, id string) ([]string, error) {
+	rows := []string{}
+	if err := db.WithContext(ctx).Table("ordem.supplement_supported_category").Select("category").Where("supplement_id=?", id).Order("category").Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	return rows, nil
 }

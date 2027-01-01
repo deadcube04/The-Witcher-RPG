@@ -3,6 +3,7 @@ import { MutationFeedback } from "@/components/feedback/RemoteState";
 import { RpgForm } from "@/components/forms/RpgForm";
 import {
 	RpgButton,
+	RpgCheckbox,
 	RpgInput,
 	RpgNumber,
 	RpgSelect,
@@ -11,6 +12,7 @@ import {
 	type OrdemRitualInput,
 	ordemRitualInputSchema,
 	type RitualTier,
+	ritualElementSchema,
 } from "@/shared/contracts/ordem-ritual";
 import { fieldError } from "@/shared/lib/form-error";
 
@@ -156,8 +158,15 @@ export function RitualForm({
 									value === "knowledge" ||
 									value === "energy" ||
 									value === "fear"
-								)
+								) {
 									field.handleChange(value);
+									form.setFieldValue(
+										"additionalElements",
+										(form.getFieldValue("additionalElements") ?? []).filter(
+											(item) => item !== value,
+										),
+									);
+								}
 							}}
 							options={[
 								{ value: "blood", label: "Sangue" },
@@ -170,6 +179,48 @@ export function RitualForm({
 						/>
 					)}
 				</form.Field>
+				<form.Subscribe selector={(state) => state.values.element}>
+					{(primary) => (
+						<form.Field name="additionalElements">
+							{(field) => (
+								<fieldset className="space-y-2 sm:col-span-2">
+									<legend className="text-sm font-medium">
+										Elementos adicionais
+									</legend>
+									<div className="flex flex-wrap gap-4">
+										{ritualElementSchema.options
+											.filter((value) => value !== primary)
+											.map((value) => (
+												<RpgCheckbox
+													key={value}
+													label={
+														{
+															blood: "Sangue",
+															death: "Morte",
+															knowledge: "Conhecimento",
+															energy: "Energia",
+															fear: "Medo",
+														}[value]
+													}
+													checked={(field.state.value ?? []).includes(value)}
+													disabled={pending}
+													onChange={(checked) =>
+														field.handleChange(
+															checked
+																? [...(field.state.value ?? []), value]
+																: (field.state.value ?? []).filter(
+																		(item) => item !== value,
+																	),
+														)
+													}
+												/>
+											))}
+									</div>
+								</fieldset>
+							)}
+						</form.Field>
+					)}
+				</form.Subscribe>
 				<form.Field name="circle">
 					{(field) => (
 						<RpgNumber

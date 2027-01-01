@@ -1,3 +1,4 @@
+import { enabledSupplements } from "@/shared/contracts/campaign";
 import { RpgForm } from "@/components/forms/RpgForm";
 import { RpgButton, RpgCheckbox } from "@/components/primitives/RpgControls";
 import { MutationFeedback } from "@/components/feedback/RemoteState";
@@ -104,7 +105,10 @@ export function CampaignSettingsStep({
 			: draft.classes.allowedIds.length;
 	const visibleOrigins = options.origins.filter(
 		(option) =>
-			!option.supplementId || option.supplementId === draft.supplement?.id,
+			!option.supplementId ||
+			enabledSupplements(draft).some(
+				(entry) => entry.id === option.supplementId,
+			),
 	);
 	const originCount =
 		draft.origins.mode === "all"
@@ -130,11 +134,12 @@ export function CampaignSettingsStep({
 					<SupplementSettingsPanel
 						supplements={supplements}
 						systemId={system.id}
-						value={draft.supplement}
-						onChange={(supplement) =>
+						value={enabledSupplements(draft)}
+						onChange={(supplements) =>
 							onDraft({
 								...draft,
-								supplement,
+								supplement: supplements[0] ?? null,
+								supplements,
 								origins:
 									draft.origins.mode === "selected"
 										? {
@@ -144,7 +149,9 @@ export function CampaignSettingsStep({
 														(option) =>
 															option.id === id &&
 															(!option.supplementId ||
-																option.supplementId === supplement?.id),
+																supplements.some(
+																	(entry) => entry.id === option.supplementId,
+																)),
 													),
 												),
 											}
@@ -195,9 +202,7 @@ export function CampaignSettingsStep({
 							? "todas, incluindo futuras"
 							: `${originCount} selecionadas`}
 					</p>
-					<p className="mt-1">
-						Suplemento: {draft.supplement ? "ativo" : "desligado"}
-					</p>
+					<p className="mt-1">Suplemento: {enabledSupplements(draft).length}</p>
 				</div>
 			</aside>
 		</div>

@@ -8,12 +8,12 @@ func (a *API) listItemModifications(c *gin.Context) {
 		writeError(c, 400, "INVALID_REQUEST")
 		return
 	}
-	sid, enabled, err := a.characters.CatalogVisibility(c.Request.Context(), characterID, "modifications")
+	sources, err := a.characters.CatalogVisibility(c.Request.Context(), characterID, "modifications")
 	if err != nil {
 		a.failure(c, err, "CHARACTER_NOT_FOUND")
 		return
 	}
-	items, err := a.supplements.Modifications(c.Request.Context(), characterID, entryID, sid, enabled)
+	items, err := a.supplements.ModificationsForSources(c.Request.Context(), characterID, entryID, sources)
 	if err != nil {
 		a.failure(c, err, "CONTENT_NOT_FOUND")
 		return
@@ -34,12 +34,12 @@ func (a *API) setItemModification(c *gin.Context) {
 		writeError(c, 400, "INVALID_REQUEST")
 		return
 	}
-	sid, enabled, err := a.characters.CatalogVisibility(c.Request.Context(), characterID, "modifications")
+	sources, err := a.characters.CatalogVisibility(c.Request.Context(), characterID, "modifications")
 	if err != nil {
 		a.failure(c, err, "CHARACTER_NOT_FOUND")
 		return
 	}
-	if err := a.supplements.SetModification(c.Request.Context(), characterID, entryID, sid, enabled, modificationID, *input.Selected); err != nil {
+	if err := a.supplements.SetModificationForSources(c.Request.Context(), characterID, entryID, sources, modificationID, *input.Selected); err != nil {
 		a.failure(c, err, "CONTENT_NOT_FOUND")
 		return
 	}

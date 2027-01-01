@@ -1,3 +1,4 @@
+import { RitualRetentionPanel } from "@/features/characters/ordem/content/RitualRetentionPanel";
 import { NotificationAction } from "@/shared/lib/notification-messages";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -42,6 +43,9 @@ function toInput(definition: OrdemRitualDefinition): OrdemRitualInput {
 		name: definition.name,
 		description: definition.description,
 		element: definition.element,
+		additionalElements: definition.elements?.filter(
+			(value) => value !== definition.element,
+		),
 		circle: definition.circle,
 		execution: definition.execution,
 		rangeText: definition.rangeText,
@@ -125,7 +129,10 @@ export function RitualsPanel({ characterId }: { characterId: string }) {
 	const visible = (rituals.data ?? []).filter((ritual) => {
 		return (
 			matchesName(ritual.definition.name, query) &&
-			(element === "all" || ritual.definition.element === element)
+			(element === "all" ||
+				(ritual.definition.elements ?? [ritual.definition.element]).some(
+					(value) => value === element,
+				))
 		);
 	});
 	const selected =
@@ -184,6 +191,7 @@ export function RitualsPanel({ characterId }: { characterId: string }) {
 					filterOptions={ritualElementOptions}
 					onAdd={() => setCatalogOpen(true)}
 				/>
+				<RitualRetentionPanel characterId={characterId} />
 			</div>
 			{mutationError ? (
 				<p
@@ -276,7 +284,7 @@ export function RitualsPanel({ characterId }: { characterId: string }) {
 					add.mutate(definition.id, { onSuccess: () => setCatalogOpen(false) })
 				}
 				renderMeta={(definition) =>
-					`${definition.circle}º círculo · ${ritualElementLabel(definition.element)}`
+					`${definition.circle}º círculo · ${(definition.elements ?? [definition.element]).map(ritualElementLabel).join(" + ")}`
 				}
 				renderActions={(definition) => (
 					<>

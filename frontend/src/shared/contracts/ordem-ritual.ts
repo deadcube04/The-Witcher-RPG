@@ -27,6 +27,7 @@ export const ordemRitualInputSchema = z.strictObject({
 	name: nameSchema,
 	description: textSchema,
 	element: ritualElementSchema,
+	additionalElements: z.array(ritualElementSchema).optional(),
 	circle: z.number().int().min(1).max(4),
 	execution: z.string().trim().max(120),
 	rangeText: z.string().trim().max(120),
@@ -43,6 +44,8 @@ export const ordemRitualInputSchema = z.strictObject({
 
 export const ordemRitualDefinitionSchema = ordemRitualInputSchema.extend({
 	tiers: ordemRitualInputSchema.shape.tiers.nullable(),
+	elements: z.array(ritualElementSchema).optional(),
+	peCost: z.number().int().nullable().optional(),
 	id: idSchema,
 	systemId: idSchema,
 	source: contentSourceSchema,

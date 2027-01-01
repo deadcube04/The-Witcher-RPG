@@ -7,6 +7,7 @@ import {
 	RpgSkeleton,
 } from "@/components/feedback/RemoteState";
 import { ContentPanelHeader } from "@/features/characters/ordem/content/ContentPanelHeader";
+import { RepeatablePowerChoices } from "@/features/characters/ordem/content/RepeatablePowerChoices";
 import { PowerCard } from "@/features/characters/ordem/content/PowerCard";
 import { PowerPickerModal } from "@/features/characters/ordem/content/PowerPickerModal";
 import { powerTypeOptions } from "@/features/characters/ordem/content/power-options";
@@ -43,14 +44,20 @@ export function PowersPanel({
 		progression.progressionMode === "level-nex"
 			? (progression.level ?? 1) * 5
 			: progression.nex;
-	const selected = powers.data.filter((power) => power.selected);
+	const choices = powers.data.filter((power) => power.choiceKind);
+	const selected = powers.data.filter(
+		(power) => power.selected && !power.choiceKind,
+	);
 	const visible = selected.filter(
 		(power) =>
 			matchesName(power.name, query) &&
 			(type === "all" || power.abilityType === type),
 	);
 	const available = powers.data.filter(
-		(power) => !power.selected && matchesName(power.name, catalogQuery),
+		(power) =>
+			!power.choiceKind &&
+			!power.selected &&
+			matchesName(power.name, catalogQuery),
 	);
 	return (
 		<section
@@ -61,7 +68,7 @@ export function PowersPanel({
 				<ContentPanelHeader
 					title="Poderes do agente"
 					readiness
-					count={selected.length}
+					count={selected.length + choices.filter((p) => p.selected).length}
 					query={query}
 					onQueryChange={setQuery}
 					filter={type}
@@ -74,6 +81,9 @@ export function PowersPanel({
 					}}
 				/>
 			</div>
+			{choices.length > 0 && (
+				<RepeatablePowerChoices characterId={characterId} powers={choices} />
+			)}
 			{mutation.error && !catalogOpen && (
 				<p
 					role="alert"
@@ -102,7 +112,7 @@ export function PowersPanel({
 						<PowerCard
 							key={power.id}
 							power={power}
-							currentProgression={current}
+							currentProgression={power.nexBased ? progression.nex : current}
 							pending={mutation.isPending}
 							onChoose={() =>
 								mutation.mutate({ id: power.id, selected: false })
@@ -117,6 +127,7 @@ export function PowersPanel({
 				onQueryChange={setCatalogQuery}
 				powers={available}
 				currentProgression={current}
+				currentNEX={progression.nex}
 				pending={mutation.isPending}
 				error={mutation.error}
 				onAdd={(power) =>

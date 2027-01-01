@@ -113,6 +113,9 @@ func (s *Repository) UpdateRitualEntry(ctx context.Context, characterID, entryID
 		return RitualEntry{}, err
 	}
 	if id, ok := fields["ability_id"]; ok {
+		if err := s.ensureRitualNotRetained(ctx, characterID, entryID); err != nil {
+			return RitualEntry{}, err
+		}
 		d, err := s.homebrewRitual(ctx, id.(string))
 		if err != nil {
 			return RitualEntry{}, err
@@ -138,12 +141,26 @@ func (s *Repository) DeleteRitualEntry(ctx context.Context, characterID, entryID
 	if _, err := s.Character(ctx, characterID); err != nil {
 		return err
 	}
+	if err := s.ensureRitualNotRetained(ctx, characterID, entryID); err != nil {
+		return err
+	}
 	result := s.DB.WithContext(ctx).Exec("DELETE FROM core.character_ability WHERE id=? AND character_id=?", entryID, characterID)
 	if result.Error != nil {
 		return result.Error
 	}
 	if result.RowsAffected == 0 {
 		return apperr.ErrNotFound
+	}
+	return nil
+}
+
+func (s *Repository) ensureRitualNotRetained(ctx context.Context, characterID, entryID string) error {
+	var count int64
+	if err := s.DB.WithContext(ctx).Table("ordem.character_ritual_retention").Where("character_id=? AND entry_id=?", characterID, entryID).Count(&count).Error; err != nil {
+		return err
+	}
+	if count > 0 {
+		return apperr.ErrInUse
 	}
 	return nil
 }

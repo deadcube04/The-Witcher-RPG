@@ -114,6 +114,7 @@ export const creationApi = {
 			| "systemId"
 			| "campaignId"
 			| "supplementId"
+			| "supplementIds"
 			| "supplementRuleIds"
 			| "systemData"
 		>,

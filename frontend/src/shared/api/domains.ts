@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
 	type CampaignInput,
 	campaignSchema,
+	masterEntrySchema,
 	ordemCampaignSettingsSchema,
 } from "@/shared/contracts/campaign";
 import {
@@ -161,6 +162,12 @@ export const systemsApi = {
 		),
 };
 export const campaignApi = {
+	masterLibrary: (id: string, signal?: AbortSignal) =>
+		request(
+			`/campaigns/${encodeURIComponent(id)}/master-library`,
+			z.array(masterEntrySchema),
+			{ signal },
+		),
 	resolveInvite: (code: string, signal?: AbortSignal) =>
 		request("/campaign-invites/resolve", campaignSchema, {
 			method: "POST",
@@ -270,6 +277,28 @@ export const supplementReviewApi = {
 		),
 };
 export const characterApi = {
+	changeRetention: (
+		id: string,
+		expectedRevision: number,
+		retention: {
+			action:
+				| "retain"
+				| "release"
+				| "release-success"
+				| "release-all"
+				| "activate"
+				| "convert-scene"
+				| "convert-scene-focus";
+			ritualEntryId?: string;
+			retentionId?: string;
+			cost?: number;
+			prepared?: boolean;
+		},
+	) =>
+		request(sheetPath(id), characterSchema, {
+			method: "PATCH",
+			body: JSON.stringify({ expectedRevision, retention }),
+		}),
 	createNPC: (campaignId: string, input: CharacterInput) =>
 		request(
 			"/campaigns/" + encodeURIComponent(campaignId) + "/npcs",
@@ -299,6 +328,21 @@ export const characterApi = {
 		request(`${sheetPath(id)}/powers`, z.array(supplementPowerSchema), {
 			signal,
 		}),
+	setPowerChoice: (
+		id: string,
+		powerId: string,
+		targetId: string,
+		rank: number,
+		confirmDependencies: boolean,
+	) =>
+		request(
+			`${sheetPath(id)}/powers/${encodeURIComponent(powerId)}`,
+			z.undefined(),
+			{
+				method: "PUT",
+				body: JSON.stringify({ targetId, rank, confirmDependencies }),
+			},
+		),
 	setPower: (id: string, powerId: string, selected: boolean) =>
 		request(
 			`${sheetPath(id)}/powers/${encodeURIComponent(powerId)}`,
@@ -575,6 +619,8 @@ export const bestiaryApi = {
 			withSearch("/ordem/bestiary", {
 				query: filters.q,
 				elementId: filters.elementId,
+				sourceId: filters.sourceId,
+				campaignId: filters.campaignId,
 				beingTypeId: filters.beingTypeId,
 				sizeId: filters.sizeId,
 				vdMin: filters.vdMin,
@@ -591,6 +637,8 @@ export const bestiaryApi = {
 			withSearch(`/ordem/bestiary/${encodeURIComponent(id)}`, {
 				query: filters.q,
 				elementId: filters.elementId,
+				sourceId: filters.sourceId,
+				campaignId: filters.campaignId,
 				beingTypeId: filters.beingTypeId,
 				sizeId: filters.sizeId,
 				vdMin: filters.vdMin,

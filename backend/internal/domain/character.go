@@ -51,6 +51,7 @@ type Character struct {
 	SystemID          string    `json:"systemId"`
 	CampaignID        *string   `json:"campaignId"`
 	SupplementID      *string   `json:"supplementId"`
+	SupplementIDs     []string  `json:"supplementIds,omitempty"`
 	SupplementRuleIDs []string  `json:"supplementRuleIds"`
 	Description       string    `json:"description"`
 	ImageURL          string    `json:"imageUrl"`
@@ -78,6 +79,7 @@ type CharacterInput struct {
 	SystemID          string    `json:"systemId" binding:"required,uuid"`
 	CampaignID        *string   `json:"campaignId"`
 	SupplementID      *string   `json:"supplementId"`
+	SupplementIDs     []string  `json:"supplementIds,omitempty"`
 	SupplementRuleIDs []string  `json:"supplementRuleIds"`
 	Description       string    `json:"description"`
 	ImageURL          string    `json:"imageUrl"`

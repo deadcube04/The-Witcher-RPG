@@ -56,7 +56,13 @@ const definitionFields = {
 const inventoryDefinitionBaseSchema = inventoryBaseSchema.extend({
 	spaces: z.number().int().min(0).max(99).nullable(),
 });
+export const damageComponentSchema = z.strictObject({
+	expression: z.string(),
+	damageType: z.string(),
+});
+
 const weaponDefinitionFields = {
+	additionalDamage: z.array(damageComponentSchema).optional(),
 	damageExpression: z.string().nullable(),
 	criticalThreshold: z.number().int().nullable(),
 	criticalMultiplier: z.number().int().nullable(),

@@ -1,3 +1,7 @@
+import {
+	activeSupplementIds,
+	campaignRuleIds,
+} from "@/shared/lib/active-supplements";
 import type { Campaign } from "@/shared/contracts/campaign";
 import type { OrdemData } from "@/shared/contracts/character-sheet";
 import type { Supplement } from "@/shared/contracts/supplement";
@@ -7,11 +11,11 @@ export function campaignProgression(
 	campaign?: Campaign,
 	supplement?: Supplement,
 ): "nex" | "level-nex" | "patent" | undefined {
-	if (!campaign || (campaign.settings.supplement && !supplement))
+	if (!campaign || (activeSupplementIds(campaign).length > 0 && !supplement))
 		return undefined;
 	const ids = expandSupplementRuleIds(
 		supplement?.rules ?? [],
-		campaign.settings.supplement?.ruleIds ?? [],
+		campaignRuleIds(campaign),
 	);
 	const enabled = (slug: string) =>
 		supplement?.rules.some(

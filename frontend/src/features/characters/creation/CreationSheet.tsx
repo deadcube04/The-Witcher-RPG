@@ -1,3 +1,4 @@
+import { campaignRuleIds } from "@/shared/lib/active-supplements";
 import { motion, useReducedMotion } from "motion/react";
 import { PiPencilSimple, PiUser } from "react-icons/pi";
 import { current } from "@/shared/api/access";
@@ -135,7 +136,7 @@ function SheetResources({
 	const d = draft.input.systemData;
 	const rules = expandSupplementRuleIds(
 		supplement?.rules ?? [],
-		campaign?.settings.supplement?.ruleIds ?? draft.input.supplementRuleIds,
+		campaign ? campaignRuleIds(campaign) : draft.input.supplementRuleIds,
 	);
 	const determination = r
 		? !!r.determination
@@ -199,7 +200,7 @@ export function CreationSheet(props: SheetProps) {
 	const story = narrative.filter(([key]) => input[key]);
 	const ruleIds = expandSupplementRuleIds(
 		supplement?.rules ?? [],
-		campaign?.settings.supplement?.ruleIds ?? input.supplementRuleIds,
+		campaign ? campaignRuleIds(campaign) : input.supplementRuleIds,
 	);
 	const ruleNames = supplement?.rules
 		.filter((r) => !r.parentId && ruleIds.includes(r.id))

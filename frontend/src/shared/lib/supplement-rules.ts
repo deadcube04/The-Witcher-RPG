@@ -17,6 +17,7 @@ export function selectableSupplementRules(
 		.filter(
 			(rule) =>
 				rule.optional &&
+				!rule.referenceOnly &&
 				rule.parentId === null &&
 				coreRuleSlugs.includes(rule.slug),
 		)

@@ -16,19 +16,25 @@ type GORMRepository struct{ db *gorm.DB }
 func NewRepository(db *gorm.DB) *GORMRepository { return &GORMRepository{db: db} }
 
 type catalogRow struct {
-	ID          string
-	Name        string
-	Description *string
-	ImageURL    *string
-	BeingTypeID *string
-	BeingType   *string
-	Challenge   *int `gorm:"column:challenge_value"`
-	SizeID      *string
-	Size        *string
+	ID           string
+	SupplementID *string
+	SourceName   string
+	Name         string
+	Description  *string
+	ImageURL     *string
+	BeingTypeID  *string
+	BeingType    *string
+	Challenge    *int `gorm:"column:challenge_value"`
+	SizeID       *string
+	Size         *string
 }
 
 func (r *GORMRepository) Options(ctx context.Context) (Options, error) {
-	out := Options{Elements: []Option{}, Types: []Option{}, Sizes: []Option{}}
+	out := Options{Elements: []Option{}, Types: []Option{}, Sizes: []Option{}, Sources: []Option{}}
+	if err := r.db.WithContext(ctx).Table("core.rpg_character c").Select("s.id, s.name").Joins("JOIN core.rpg_supplement s ON s.id=c.supplement_id").Where("c.character_type='THREAT'").Group("s.id,s.name").Order("s.name").Scan(&out.Sources).Error; err != nil {
+		return Options{}, fmt.Errorf("list bestiary sources: %w", err)
+	}
+	out.Sources = append([]Option{{ID: "base", Name: "Livro básico"}}, out.Sources...)
 	if err := r.db.WithContext(ctx).Table("ordem.element AS e").
 		Select("e.id, e.name").
 		Joins("JOIN ordem.threat_element AS te ON te.element_id = e.id").
@@ -87,9 +93,10 @@ func (r *GORMRepository) List(ctx context.Context, filter Filters) (Page, error)
 	}
 	var rows []catalogRow
 	if err := r.filteredQuery(ctx, filter).
-		Select("c.id, c.name, c.description, c.image_url, bt.id AS being_type_id, bt.name AS being_type, t.challenge_value, ts.id AS size_id, ts.name AS size").
+		Select("c.id, c.supplement_id, COALESCE(s.name,'Livro básico') AS source_name, c.name, c.description, c.image_url, bt.id AS being_type_id, bt.name AS being_type, t.challenge_value, ts.id AS size_id, ts.name AS size").
 		Joins("LEFT JOIN ordem.being_type AS bt ON bt.id = t.being_type_id").
 		Joins("LEFT JOIN ordem.threat_size AS ts ON ts.id = t.size_id").
+		Joins("LEFT JOIN core.rpg_supplement s ON s.id=c.supplement_id").
 		Order(orderBy(filter)).
 		Limit(filter.PageSize).Offset((filter.Page - 1) * filter.PageSize).
 		Scan(&rows).Error; err != nil {
@@ -98,7 +105,7 @@ func (r *GORMRepository) List(ctx context.Context, filter Filters) (Page, error)
 	items := make([]ThreatSummary, 0, len(rows))
 	ids := make([]string, 0, len(rows))
 	for _, row := range rows {
-		items = append(items, ThreatSummary{ID: row.ID, Name: row.Name, Description: row.Description, ImageURL: row.ImageURL, BeingTypeID: row.BeingTypeID, BeingType: row.BeingType, Challenge: row.Challenge, SizeID: row.SizeID, Size: row.Size, Elements: []Element{}})
+		items = append(items, ThreatSummary{ID: row.ID, SupplementID: row.SupplementID, SourceName: row.SourceName, Name: row.Name, Description: row.Description, ImageURL: row.ImageURL, BeingTypeID: row.BeingTypeID, BeingType: row.BeingType, Challenge: row.Challenge, SizeID: row.SizeID, Size: row.Size, Elements: []Element{}})
 		ids = append(ids, row.ID)
 	}
 	elements, err := r.elementsByThreatID(ctx, ids)
@@ -119,6 +126,8 @@ func (r *GORMRepository) List(ctx context.Context, filter Filters) (Page, error)
 func (r *GORMRepository) Get(ctx context.Context, id string, filter Filters) (Threat, Navigation, error) {
 	var row struct {
 		ID                   string
+		SupplementID         *string
+		SourceName           string
 		Name                 string
 		Description          *string
 		ImageURL             *string
@@ -158,10 +167,11 @@ func (r *GORMRepository) Get(ctx context.Context, id string, filter Filters) (Th
 		VulnerabilitiesText  *string
 	}
 	err := r.db.WithContext(ctx).Table("core.rpg_character AS c").
-		Select("c.id, c.name, c.description, c.image_url, c.appearance, c.personality AS behavior, c.background AS history, bt.id AS being_type_id, bt.name AS being_type, bt.description AS being_type_description, t.challenge_value, ts.id AS size_id, ts.name AS size, t.source_ref, t.defense, t.hit_points, t.wounded_at, t.agility, t.strength, t.intellect, t.presence, t.vigor, t.perception_test, t.initiative_test, t.fortitude_test, t.reflexes_test, t.will_test, t.senses, t.movement_text, t.disturbing_presence, t.presence_dt, t.presence_damage, t.presence_immune_nex, t.fear_enigma_summary, t.statblock_data ->> 'group' AS element_group, t.statblock_data ->> 'resistances_text' AS resistances_text, t.statblock_data ->> 'immunities_text' AS immunities_text, t.statblock_data ->> 'vulnerabilities_text' AS vulnerabilities_text").
+		Select("c.id, c.supplement_id, COALESCE(s.name,'Livro básico') AS source_name, c.name, c.description, c.image_url, c.appearance, c.personality AS behavior, c.background AS history, bt.id AS being_type_id, bt.name AS being_type, bt.description AS being_type_description, t.challenge_value, ts.id AS size_id, ts.name AS size, t.source_ref, t.defense, t.hit_points, t.wounded_at, t.agility, t.strength, t.intellect, t.presence, t.vigor, t.perception_test, t.initiative_test, t.fortitude_test, t.reflexes_test, t.will_test, t.senses, t.movement_text, t.disturbing_presence, t.presence_dt, t.presence_damage, t.presence_immune_nex, t.fear_enigma_summary, t.statblock_data ->> 'group' AS element_group, t.statblock_data ->> 'resistances_text' AS resistances_text, t.statblock_data ->> 'immunities_text' AS immunities_text, t.statblock_data ->> 'vulnerabilities_text' AS vulnerabilities_text").
 		Joins("JOIN ordem.threat AS t ON t.character_id = c.id").
 		Joins("LEFT JOIN ordem.being_type AS bt ON bt.id = t.being_type_id").
 		Joins("LEFT JOIN ordem.threat_size AS ts ON ts.id = t.size_id").
+		Joins("LEFT JOIN core.rpg_supplement s ON s.id=c.supplement_id").
 		Where("c.id = ? AND c.character_type = ? AND c.rpg_system_id = (SELECT id FROM core.rpg_system WHERE slug = ?)", id, "THREAT", "ordem-paranormal").Take(&row).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -170,7 +180,7 @@ func (r *GORMRepository) Get(ctx context.Context, id string, filter Filters) (Th
 		return Threat{}, Navigation{}, fmt.Errorf("get bestiary entry: %w", err)
 	}
 	item := Threat{
-		ThreatSummary: ThreatSummary{ID: row.ID, Name: row.Name, Description: row.Description, ImageURL: row.ImageURL, BeingTypeID: row.BeingTypeID, BeingType: row.BeingType, Challenge: row.Challenge, SizeID: row.SizeID, Size: row.Size, Elements: []Element{}},
+		ThreatSummary: ThreatSummary{ID: row.ID, SupplementID: row.SupplementID, SourceName: row.SourceName, Name: row.Name, Description: row.Description, ImageURL: row.ImageURL, BeingTypeID: row.BeingTypeID, BeingType: row.BeingType, Challenge: row.Challenge, SizeID: row.SizeID, Size: row.Size, Elements: []Element{}},
 		Appearance:    row.Appearance, Behavior: row.Behavior, History: row.History,
 		BeingTypeDescription: row.BeingTypeDescription, SourceRef: row.SourceRef,
 		MainStats: MainStats{Defense: row.Defense, HitPoints: row.HitPoints, WoundedAt: row.WoundedAt, Agility: row.Agility, Strength: row.Strength, Intellect: row.Intellect, Presence: row.Presence, Vigor: row.Vigor},
@@ -216,6 +226,14 @@ func (r *GORMRepository) filteredQuery(ctx context.Context, filter Filters) *gor
 			) AS search_scores`).
 			Where(`(search_scores.fts_match OR search_scores.fuzzy_rank >= 0.25
 				OR strpos(core.normalize_fuzzy_query(c.name), search_params.fuzzy_query) > 0)`)
+	}
+	if filter.SourceID == "base" {
+		query = query.Where("c.supplement_id IS NULL")
+	} else if filter.SourceID != "" {
+		query = query.Where("c.supplement_id=?", filter.SourceID)
+	}
+	if filter.CampaignID != "" {
+		query = query.Where("(c.supplement_id IS NULL OR EXISTS(SELECT 1 FROM ordem.campaign_supplement_category sc WHERE sc.campaign_id=? AND sc.supplement_id=c.supplement_id AND sc.category='threats'))", filter.CampaignID)
 	}
 	if filter.ElementID == "none" {
 		query = query.Where("NOT EXISTS (SELECT 1 FROM ordem.threat_element AS te WHERE te.threat_id = t.character_id)")

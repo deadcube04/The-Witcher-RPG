@@ -14,27 +14,28 @@ const selectionSchema = z
 	})
 	.refine((value) => value.mode !== "all" || value.allowedIds.length === 0);
 
+export const supplementSettingsSchema = z.strictObject({
+	id: idSchema,
+	categories: z.array(
+		z.enum([
+			"survivor",
+			"trails",
+			"powers",
+			"rituals",
+			"items",
+			"modifications",
+			"threats",
+		]),
+	),
+	ruleIds: z.array(idSchema),
+});
+
 export const ordemCampaignSettingsSchema = z.strictObject({
 	kind: z.literal("ordem-paranormal"),
 	classes: selectionSchema,
 	origins: selectionSchema,
-	supplement: z
-		.strictObject({
-			id: idSchema,
-			categories: z.array(
-				z.enum([
-					"survivor",
-					"trails",
-					"powers",
-					"rituals",
-					"items",
-					"modifications",
-					"threats",
-				]),
-			),
-			ruleIds: z.array(idSchema),
-		})
-		.nullable(),
+	supplement: supplementSettingsSchema.nullable(),
+	supplements: z.array(supplementSettingsSchema).optional(),
 });
 
 export const campaignInputSchema = z.strictObject({
@@ -58,3 +59,23 @@ export type CampaignSelection = z.infer<typeof selectionSchema>;
 export type SupplementSettings = NonNullable<
 	Campaign["settings"]["supplement"]
 >;
+
+export function enabledSupplements(settings: {
+	supplement: SupplementSettings | null;
+	supplements?: SupplementSettings[];
+}): SupplementSettings[] {
+	return (
+		settings.supplements ?? (settings.supplement ? [settings.supplement] : [])
+	);
+}
+
+export const masterEntrySchema = z.strictObject({
+	id: idSchema,
+	supplementId: idSchema,
+	sourceName: z.string(),
+	title: z.string(),
+	kind: z.enum(["dossie", "missao", "mecanica", "entrevista", "referencia"]),
+	pageStart: z.number().int().positive(),
+	pageEnd: z.number().int().positive(),
+	summary: z.string(),
+});

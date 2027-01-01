@@ -8,6 +8,8 @@ const MaxPageNumber = 100000
 
 type Filters struct {
 	Query       string
+	SourceID    string
+	CampaignID  string
 	ElementID   string
 	BeingTypeID string
 	SizeID      string
@@ -25,6 +27,7 @@ type Option struct {
 
 type Options struct {
 	Elements []Option `json:"elements"`
+	Sources  []Option `json:"sources"`
 	Types    []Option `json:"types"`
 	Sizes    []Option `json:"sizes"`
 	MinVD    int      `json:"minVD"`
@@ -38,16 +41,18 @@ type Element struct {
 }
 
 type ThreatSummary struct {
-	ID          string    `json:"id"`
-	Name        string    `json:"name"`
-	Description *string   `json:"description"`
-	ImageURL    *string   `json:"imageUrl"`
-	BeingTypeID *string   `json:"beingTypeId"`
-	BeingType   *string   `json:"beingType"`
-	Challenge   *int      `json:"challengeValue"`
-	SizeID      *string   `json:"sizeId"`
-	Size        *string   `json:"size"`
-	Elements    []Element `json:"elements"`
+	ID           string    `json:"id"`
+	SupplementID *string   `json:"supplementId"`
+	SourceName   string    `json:"sourceName"`
+	Name         string    `json:"name"`
+	Description  *string   `json:"description"`
+	ImageURL     *string   `json:"imageUrl"`
+	BeingTypeID  *string   `json:"beingTypeId"`
+	BeingType    *string   `json:"beingType"`
+	Challenge    *int      `json:"challengeValue"`
+	SizeID       *string   `json:"sizeId"`
+	Size         *string   `json:"size"`
+	Elements     []Element `json:"elements"`
 }
 
 type Page struct {

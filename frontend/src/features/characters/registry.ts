@@ -16,6 +16,8 @@ export type SheetEditorProps = {
 	disabled?: boolean;
 	campaign?: Campaign;
 	supplementId?: string | null;
+	supplementIds?: string[];
+	onSupplementsChange?: (ids: string[], ruleIds: string[]) => void;
 	onSupplementChange?: (value: string | null) => void;
 	supplementRuleIds?: string[];
 	onSupplementRulesChange?: (value: string[]) => void;

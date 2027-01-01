@@ -1,7 +1,10 @@
 import { storageKeyFor } from "@/shared/api/access";
 import { z } from "zod";
 import type { CampaignSelection } from "@/shared/contracts/campaign";
-import type { SupplementSettings } from "@/shared/contracts/campaign";
+import {
+	supplementSettingsSchema,
+	type SupplementSettings,
+} from "@/shared/contracts/campaign";
 
 const storageKey = "campaign-creation-draft-v1";
 const databaseName = "nexus-campaign-drafts";
@@ -20,24 +23,8 @@ const draftSchema = z.strictObject({
 	sheetMode: z.enum(["", "guided", "free"]).transform(() => "guided" as const),
 	classes: selectionSchema,
 	origins: selectionSchema,
-	supplement: z
-		.strictObject({
-			id: z.uuid(),
-			categories: z.array(
-				z.enum([
-					"survivor",
-					"trails",
-					"powers",
-					"rituals",
-					"items",
-					"modifications",
-					"threats",
-				]),
-			),
-			ruleIds: z.array(z.uuid()),
-		})
-		.nullable()
-		.default(null),
+	supplement: supplementSettingsSchema.nullable().default(null),
+	supplements: z.array(supplementSettingsSchema).optional(),
 	uploadedCoverUrl: z.string(),
 });
 
@@ -51,6 +38,7 @@ export type CampaignDraft = {
 	classes: CampaignSelection;
 	origins: CampaignSelection;
 	supplement: SupplementSettings | null;
+	supplements?: SupplementSettings[];
 	uploadedCoverUrl: string;
 };
 

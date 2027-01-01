@@ -19,7 +19,7 @@ func (r *Repository) add(ctx context.Context, s *Scene, entries []Entry) error {
 			ids = append(ids, v.ReferenceID)
 		}
 	}
-	threats, err := r.threats(ctx, ids, s.SystemID)
+	threats, err := r.threats(ctx, ids, s.SystemID, s.CampaignID)
 	if err != nil {
 		return err
 	}

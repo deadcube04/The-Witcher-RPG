@@ -1,3 +1,4 @@
+import { enabledSupplements } from "@/shared/contracts/campaign";
 import { NexusEncyclopediaIcon } from "@/components/primitives/NexusFieldIcon";
 import { NotificationAction } from "@/shared/lib/notification-messages";
 import {
@@ -44,9 +45,9 @@ export function CampaignRulesEditor({ campaign }: { campaign: Campaign }) {
 							className="size-8 text-(--muted)"
 						/>
 						<p className="mt-2 font-serif text-xl text-(--ink)">
-							{campaign.settings.supplement
-								? "Sobrevivendo ao Horror ativo"
-								: "Suplemento desligado"}
+							{enabledSupplements(campaign.settings).length
+								? `${enabledSupplements(campaign.settings).length} suplemento(s) ativo(s)`
+								: "Nenhum suplemento ativo"}
 						</p>
 					</div>
 					<RpgButton
@@ -107,7 +108,9 @@ export function CampaignRulesEditor({ campaign }: { campaign: Campaign }) {
 				options={options.data.origins.filter(
 					(option) =>
 						!option.supplementId ||
-						option.supplementId === settings.supplement?.id,
+						enabledSupplements(settings).some(
+							(entry) => entry.id === option.supplementId,
+						),
 				)}
 				selection={settings.origins}
 				onChange={(value) => updateSelection("origins", value)}
@@ -115,11 +118,12 @@ export function CampaignRulesEditor({ campaign }: { campaign: Campaign }) {
 			<SupplementSettingsPanel
 				supplements={supplements.data}
 				systemId={campaign.systemId}
-				value={settings.supplement}
-				onChange={(supplement) =>
+				value={enabledSupplements(settings)}
+				onChange={(supplements) =>
 					setSettings({
 						...settings,
-						supplement,
+						supplement: supplements[0] ?? null,
+						supplements,
 						origins:
 							settings.origins.mode === "selected"
 								? {
@@ -129,7 +133,9 @@ export function CampaignRulesEditor({ campaign }: { campaign: Campaign }) {
 												(option) =>
 													option.id === id &&
 													(!option.supplementId ||
-														option.supplementId === supplement?.id),
+														supplements.some(
+															(entry) => entry.id === option.supplementId,
+														)),
 											),
 										),
 									}

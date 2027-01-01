@@ -57,16 +57,22 @@ func (s *Character) ListAllowed(ctx context.Context, standalone, linked bool) ([
 func (s *Character) Get(ctx context.Context, id string) (domain.Character, error) {
 	return s.repo.Character(ctx, id)
 }
-func (s *Character) CatalogVisibility(ctx context.Context, characterID, category string) (string, bool, error) {
+func (s *Character) CatalogVisibility(ctx context.Context, characterID, category string) ([]string, error) {
 	character, err := s.repo.Character(ctx, characterID)
 	if err != nil {
-		return "", false, err
+		return nil, err
 	}
-	access, err := s.repo.SupplementAccess(ctx, character.SystemID, character.RuleCampaignID(), character.SupplementID, character.SupplementRuleIDs)
+	access, err := s.repo.SupplementAccess(ctx, character.SystemID, character.RuleCampaignID(), character.SupplementID, character.SupplementRuleIDs, character.SupplementIDs)
 	if err != nil {
-		return "", false, err
+		return nil, err
 	}
-	return access.ID, access.Categories[category], nil
+	ids := []string{}
+	for _, id := range access.IDs {
+		if access.Allows(id, category) {
+			ids = append(ids, id)
+		}
+	}
+	return ids, nil
 }
 func (s *Character) Options(ctx context.Context) (domain.CharacterOptions, error) {
 	systems, err := s.repo.Systems(ctx)
@@ -164,14 +170,17 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 			return apperr.ErrCampaignRestriction
 		}
 	}
-	if ruleCampaign == nil && in.SupplementID != nil {
-		expanded, err := s.repo.ExpandRuleIDs(ctx, *in.SupplementID, in.SupplementRuleIDs)
+	if ruleCampaign == nil {
+		if in.SupplementIDs == nil && in.SupplementID != nil {
+			in.SupplementIDs = []string{*in.SupplementID}
+		}
+		expanded, err := s.repo.ExpandSelectedRules(ctx, in.SupplementIDs, in.SupplementRuleIDs)
 		if err != nil {
 			return err
 		}
 		in.SupplementRuleIDs = expanded
 	}
-	access, err := s.repo.SupplementAccess(ctx, in.SystemID, ruleCampaign, in.SupplementID, in.SupplementRuleIDs)
+	access, err := s.repo.SupplementAccess(ctx, in.SystemID, ruleCampaign, in.SupplementID, in.SupplementRuleIDs, in.SupplementIDs)
 	if err != nil {
 		return err
 	}
@@ -231,7 +240,7 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 		}
 		d.PELimit = limit
 	case "level-nex":
-		if access.ID == "" || !access.Rules["nex-experiencia-p100-separando-nivel-e-nex"] || d.Level == nil || *d.Level < 1 || *d.Level > 20 || d.NEX < 0 || d.NEX > 99 || d.Patent != nil || d.SurvivorClassID != nil {
+		if len(access.IDs) == 0 || !access.Rules["nex-experiencia-p100-separando-nivel-e-nex"] || d.Level == nil || *d.Level < 1 || *d.Level > 20 || d.NEX < 0 || d.NEX > 99 || d.Patent != nil || d.SurvivorClassID != nil {
 			return ErrInvalid
 		}
 		steps = *d.Level - 1
@@ -245,7 +254,7 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 		}
 		d.PELimit = limit
 	case "patent":
-		if access.ID == "" || !access.Rules["evolucao-por-patentes"] || !access.Rules["jogando-sem-sanidade"] || d.Patent == nil || d.Level != nil || d.SurvivorClassID != nil || d.NEX < 0 || d.NEX > 99 {
+		if len(access.IDs) == 0 || !access.Rules["evolucao-por-patentes"] || !access.Rules["jogando-sem-sanidade"] || d.Patent == nil || d.Level != nil || d.SurvivorClassID != nil || d.NEX < 0 || d.NEX > 99 {
 			return ErrInvalid
 		}
 		ranks := map[string]int{"recruta": 0, "operador": 1, "agente-especial": 2, "oficial-de-operacoes": 3, "agente-de-elite": 4}
@@ -256,10 +265,14 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 		steps = rank
 		d.PELimit = []int{1, 3, 6, 10, 15}[rank]
 	case "survivor":
-		if access.ID == "" || !access.Categories["survivor"] || d.SurvivorClassID == nil || d.SurvivorStage == nil || *d.SurvivorStage < 1 || *d.SurvivorStage > 5 || d.ClassID != "" || d.NEX != 0 || d.Level != nil || d.Patent != nil {
+		if len(access.IDs) == 0 || !access.Categories["survivor"] || d.SurvivorClassID == nil || d.SurvivorStage == nil || *d.SurvivorStage < 1 || *d.SurvivorStage > 5 || d.ClassID != "" || d.NEX != 0 || d.Level != nil || d.Patent != nil {
 			return ErrInvalid
 		}
-		survivor, err = s.repo.SurvivorRule(ctx, *d.SurvivorClassID, access.ID)
+		source, err := s.repo.SurvivorSource(ctx, *d.SurvivorClassID, access)
+		if err != nil {
+			return err
+		}
+		survivor, err = s.repo.SurvivorRule(ctx, *d.SurvivorClassID, source)
 		if err != nil {
 			return err
 		}
@@ -267,7 +280,7 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 			if d.SurvivorTrailID == nil {
 				return ErrInvalid
 			}
-			valid, err := s.repo.SurvivorTrailValid(ctx, *d.SurvivorTrailID, *d.SurvivorClassID, access.ID)
+			valid, err := s.repo.SurvivorTrailValid(ctx, *d.SurvivorTrailID, *d.SurvivorClassID, source)
 			if err != nil {
 				return err
 			}
@@ -292,10 +305,10 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 			if err != nil {
 				return ErrInvalid
 			}
-			if trailSupplement != "" && (trailSupplement != access.ID || !access.Categories["trails"]) {
+			if trailSupplement != "" && !access.Allows(trailSupplement, "trails") {
 				return apperr.ErrCampaignRestriction
 			}
-			if err := s.repo.SupplementDefinitionAllowed(ctx, domain.Character{SystemID: in.SystemID, CampaignID: ruleCampaign, SupplementID: in.SupplementID}, "core.archetype_definition", *d.TrailID, "trails"); err != nil {
+			if err := s.repo.SupplementDefinitionAllowed(ctx, domain.Character{SystemID: in.SystemID, CampaignID: ruleCampaign, SupplementID: in.SupplementID, SupplementIDs: in.SupplementIDs, SupplementRuleIDs: in.SupplementRuleIDs}, "core.archetype_definition", *d.TrailID, "trails"); err != nil {
 				return err
 			}
 		}
@@ -314,10 +327,10 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 		if err != nil {
 			return err
 		}
-		if originSupplement != "" && originSupplement != access.ID {
+		if originSupplement != "" && !access.Allows(originSupplement, "") {
 			return apperr.ErrCampaignRestriction
 		}
-		if err := s.repo.SupplementDefinitionAllowed(ctx, domain.Character{SystemID: in.SystemID, CampaignID: ruleCampaign, SupplementID: in.SupplementID}, "core.origin_definition", *d.OriginID, ""); err != nil {
+		if err := s.repo.SupplementDefinitionAllowed(ctx, domain.Character{SystemID: in.SystemID, CampaignID: ruleCampaign, SupplementID: in.SupplementID, SupplementIDs: in.SupplementIDs, SupplementRuleIDs: in.SupplementRuleIDs}, "core.origin_definition", *d.OriginID, ""); err != nil {
 			return err
 		}
 	}

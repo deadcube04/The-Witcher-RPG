@@ -2,6 +2,7 @@ package httpserver
 
 import (
 	"RPG-manager/backend/internal/apperr"
+	"slices"
 
 	"github.com/gin-gonic/gin"
 )
@@ -12,24 +13,24 @@ func (a *API) inventoryCatalog(c *gin.Context) {
 		writeError(c, 400, "INVALID_REQUEST")
 		return
 	}
-	value, err := a.catalog.Inventory(c.Request.Context(), query, kind)
-	if err != nil {
-		a.failure(c, err, "CONTENT_NOT_FOUND")
-		return
-	}
-	supplementID, enabled, err := a.catalogAccess(c, "items")
+	sources, err := a.catalogAccess(c, "items")
 	if err != nil {
 		a.failure(c, err, "CHARACTER_NOT_FOUND")
 		return
 	}
-	hidden, err := a.supplements.HiddenTargets(c.Request.Context(), supplementID, []string{"item", "item_detail"})
+	value, err := a.catalog.Inventory(c.Request.Context(), query, kind, sources)
+	if err != nil {
+		a.failure(c, err, "CONTENT_NOT_FOUND")
+		return
+	}
+	hidden, err := a.supplements.HiddenTargetsForSources(c.Request.Context(), sources, []string{"item", "item_detail"})
 	if err != nil {
 		a.failure(c, err, "CONTENT_NOT_FOUND")
 		return
 	}
 	visible := value[:0]
 	for _, item := range value {
-		if item.SupplementID == nil || (enabled && *item.SupplementID == supplementID && !hidden[item.ID]) {
+		if item.SupplementID == nil || (slices.Contains(sources, *item.SupplementID) && !hidden[item.ID]) {
 			visible = append(visible, item)
 		}
 	}
@@ -41,36 +42,36 @@ func (a *API) ritualCatalog(c *gin.Context) {
 		writeError(c, 400, "INVALID_REQUEST")
 		return
 	}
-	value, err := a.catalog.Rituals(c.Request.Context(), query, element)
-	if err != nil {
-		a.failure(c, err, "CONTENT_NOT_FOUND")
-		return
-	}
-	supplementID, enabled, err := a.catalogAccess(c, "rituals")
+	sources, err := a.catalogAccess(c, "rituals")
 	if err != nil {
 		a.failure(c, err, "CHARACTER_NOT_FOUND")
 		return
 	}
-	hidden, err := a.supplements.HiddenTargets(c.Request.Context(), supplementID, []string{"ability", "ability_detail", "ritual"})
+	value, err := a.catalog.Rituals(c.Request.Context(), query, element, sources)
+	if err != nil {
+		a.failure(c, err, "CONTENT_NOT_FOUND")
+		return
+	}
+	hidden, err := a.supplements.HiddenTargetsForSources(c.Request.Context(), sources, []string{"ability", "ability_detail", "ritual"})
 	if err != nil {
 		a.failure(c, err, "CONTENT_NOT_FOUND")
 		return
 	}
 	visible := value[:0]
 	for _, item := range value {
-		if item.SupplementID == nil || (enabled && *item.SupplementID == supplementID && !hidden[item.ID]) {
+		if item.SupplementID == nil || (slices.Contains(sources, *item.SupplementID) && !hidden[item.ID]) {
 			visible = append(visible, item)
 		}
 	}
 	c.JSON(200, visible)
 }
-func (a *API) catalogAccess(c *gin.Context, category string) (string, bool, error) {
+func (a *API) catalogAccess(c *gin.Context, category string) ([]string, error) {
 	id := c.Query("characterId")
 	if id == "" {
-		return "", false, nil
+		return []string{}, nil
 	}
 	if !validID(id) {
-		return "", false, apperr.ErrInvalid
+		return nil, apperr.ErrInvalid
 	}
 	return a.characters.CatalogVisibility(c.Request.Context(), id, category)
 }
@@ -80,24 +81,24 @@ func (a *API) attackCatalog(c *gin.Context) {
 		writeError(c, 400, "INVALID_REQUEST")
 		return
 	}
-	value, err := a.catalog.Attacks(c.Request.Context(), query, source)
-	if err != nil {
-		a.failure(c, err, "CONTENT_NOT_FOUND")
-		return
-	}
-	supplementID, enabled, err := a.catalogAccess(c, "items")
+	sources, err := a.catalogAccess(c, "items")
 	if err != nil {
 		a.failure(c, err, "CHARACTER_NOT_FOUND")
 		return
 	}
-	hidden, err := a.supplements.HiddenTargets(c.Request.Context(), supplementID, []string{"item", "item_detail"})
+	value, err := a.catalog.Attacks(c.Request.Context(), query, source, sources)
+	if err != nil {
+		a.failure(c, err, "CONTENT_NOT_FOUND")
+		return
+	}
+	hidden, err := a.supplements.HiddenTargetsForSources(c.Request.Context(), sources, []string{"item", "item_detail"})
 	if err != nil {
 		a.failure(c, err, "CONTENT_NOT_FOUND")
 		return
 	}
 	visible := value[:0]
 	for _, attack := range value {
-		if attack.SupplementID == nil || (enabled && *attack.SupplementID == supplementID && (attack.SourceItemDefinitionID == nil || !hidden[*attack.SourceItemDefinitionID])) {
+		if attack.SupplementID == nil || (slices.Contains(sources, *attack.SupplementID) && (attack.SourceItemDefinitionID == nil || !hidden[*attack.SourceItemDefinitionID])) {
 			visible = append(visible, attack)
 		}
 	}

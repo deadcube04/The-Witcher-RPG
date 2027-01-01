@@ -28,7 +28,7 @@ func (s *Character) CreationContext(ctx context.Context, in domain.CharacterInpu
 			return out, ErrSystemMismatch
 		}
 	}
-	access, err := s.repo.SupplementAccess(ctx, in.SystemID, in.CampaignID, in.SupplementID, in.SupplementRuleIDs)
+	access, err := s.repo.SupplementAccess(ctx, in.SystemID, in.CampaignID, in.SupplementID, in.SupplementRuleIDs, in.SupplementIDs)
 	if err != nil {
 		return out, err
 	}
@@ -36,7 +36,7 @@ func (s *Character) CreationContext(ctx context.Context, in domain.CharacterInpu
 	if err != nil {
 		return out, err
 	}
-	c := domain.Character{SystemID: in.SystemID, CampaignID: in.CampaignID, SupplementID: in.SupplementID, SupplementRuleIDs: in.SupplementRuleIDs}
+	c := domain.Character{SystemID: in.SystemID, CampaignID: in.CampaignID, SupplementID: in.SupplementID, SupplementIDs: in.SupplementIDs, SupplementRuleIDs: in.SupplementRuleIDs}
 	classes := []domain.Option{}
 	for _, option := range out.Options.Classes {
 		if in.CampaignID != nil {
@@ -85,7 +85,7 @@ func (s *Character) CreationContext(ctx context.Context, in domain.CharacterInpu
 		trails = append(trails, option)
 	}
 	out.Options.Trails = trails
-	items, err := s.repo.InventoryCatalog(ctx, in.SystemID, "", "")
+	items, err := s.repo.InventoryCatalog(ctx, in.SystemID, "", "", access.IDsFor("items"))
 	if err != nil {
 		return out, err
 	}
@@ -97,7 +97,7 @@ func (s *Character) CreationContext(ctx context.Context, in domain.CharacterInpu
 			return out, err
 		}
 	}
-	rituals, err := s.repo.RitualCatalog(ctx, in.SystemID, "", "")
+	rituals, err := s.repo.RitualCatalog(ctx, in.SystemID, "", "", access.IDsFor("rituals"))
 	if err != nil {
 		return out, err
 	}
@@ -109,7 +109,7 @@ func (s *Character) CreationContext(ctx context.Context, in domain.CharacterInpu
 			return out, err
 		}
 	}
-	out.Powers, err = supplements.NewService(s.repo.DB, s.repo.UserID).Powers(ctx, access.ID, "00000000-0000-0000-0000-000000000000", in.SystemData, access.Categories["powers"], access.Categories["trails"])
+	out.Powers, err = supplements.NewService(s.repo.DB, s.repo.UserID).PowersForSources(ctx, access.PowerSources(), "00000000-0000-0000-0000-000000000000", in.SystemData)
 	if err != nil {
 		return out, err
 	}
@@ -120,7 +120,11 @@ func (s *Character) CreationContext(ctx context.Context, in domain.CharacterInpu
 	}
 	powers := []supplements.Power{}
 	for _, power := range out.Powers {
-		if power.RequiredProgression == nil || *power.RequiredProgression <= float64(progression) {
+		effective := progression
+		if power.NEXBased {
+			effective = in.SystemData.NEX
+		}
+		if power.RequiredProgression == nil || *power.RequiredProgression <= float64(effective) {
 			powers = append(powers, power)
 		}
 	}

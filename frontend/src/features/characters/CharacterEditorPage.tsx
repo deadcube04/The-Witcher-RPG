@@ -234,6 +234,7 @@ function characterInput(value: CharacterInput): CharacterInput {
 		systemId: value.systemId,
 		campaignId: value.campaignId,
 		supplementId: value.supplementId,
+		supplementIds: value.supplementIds,
 		supplementRuleIds: value.supplementRuleIds,
 		description: value.description,
 		appearance: value.appearance,

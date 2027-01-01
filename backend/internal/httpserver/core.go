@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 
+	"RPG-manager/backend/internal/campaigns"
 	"RPG-manager/backend/internal/domain"
 	"RPG-manager/backend/internal/httpcommon"
 
@@ -38,6 +39,10 @@ func (a *API) register(r *gin.RouterGroup) {
 	r.POST("/campaigns/:id/npcs", a.route("master", (*API).createNPC))
 	r.POST("/campaigns/:id/npcs/convert", a.route("master", (*API).convertNPC))
 	r.GET("/campaigns/:id", a.route("campaigns", (*API).getCampaign))
+	r.GET("/campaigns/:id/master-library", a.route("master", (*API).masterLibrary))
+	r.GET("/campaigns/:id/operations", a.route("master", (*API).campaignOperations))
+	r.POST("/campaigns/:id/operations", a.route("master", (*API).saveCampaignOperation))
+	r.PATCH("/campaigns/:id/operations/:recordId", a.route("master", (*API).saveCampaignOperation))
 	r.PATCH("/campaigns/:id/settings", a.route("campaigns", (*API).patchCampaignSettings))
 	r.DELETE("/campaigns/:id", a.route("campaigns", (*API).deleteCampaign))
 	r.GET("/ordem/character-options", a.route("catalog", (*API).characterOptions))
@@ -239,4 +244,53 @@ func (a *API) deleteCampaign(c *gin.Context) {
 		return
 	}
 	c.Status(http.StatusNoContent)
+}
+
+func (a *API) masterLibrary(c *gin.Context) {
+	id := c.Param("id")
+	if !validID(id) {
+		writeError(c, http.StatusBadRequest, "INVALID_REQUEST")
+		return
+	}
+	entries, err := a.campaigns.MasterLibrary(c.Request.Context(), id)
+	if err != nil {
+		a.failure(c, err, "CAMPAIGN_NOT_FOUND")
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	c.JSON(http.StatusOK, entries)
+}
+
+func (a *API) campaignOperations(c *gin.Context) {
+	id := c.Param("id")
+	if !validID(id) {
+		writeError(c, 400, "INVALID_REQUEST")
+		return
+	}
+	entries, err := a.campaigns.Operations(c.Request.Context(), id)
+	if err != nil {
+		a.failure(c, err, "CAMPAIGN_NOT_FOUND")
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	c.JSON(http.StatusOK, entries)
+}
+func (a *API) saveCampaignOperation(c *gin.Context) {
+	id, recordID := c.Param("id"), c.Param("recordId")
+	var in campaigns.OperationInput
+	if !validID(id) || (recordID != "" && !validID(recordID)) || c.ShouldBindJSON(&in) != nil {
+		writeError(c, 400, "INVALID_REQUEST")
+		return
+	}
+	record, err := a.campaigns.SaveOperation(c.Request.Context(), id, recordID, in)
+	if err != nil {
+		a.failure(c, err, "CAMPAIGN_NOT_FOUND")
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	status := http.StatusOK
+	if recordID == "" {
+		status = http.StatusCreated
+	}
+	c.JSON(status, record)
 }

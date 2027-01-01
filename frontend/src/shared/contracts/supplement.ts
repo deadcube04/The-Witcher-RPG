@@ -3,10 +3,12 @@ import { idSchema } from "@/shared/contracts/common";
 
 export const supplementRuleSchema = z.strictObject({
 	id: idSchema,
+	supplementId: idSchema.optional(),
 	parentId: idSchema.nullable(),
 	slug: z.string(),
 	name: z.string(),
 	optional: z.boolean(),
+	referenceOnly: z.boolean().optional(),
 	sourcePage: z.number().int(),
 	text: z.string(),
 });
@@ -68,12 +70,38 @@ export const reviewCandidateSchema = z.strictObject({
 	kind: z.string(),
 	name: z.string(),
 });
+export const companionReferenceSchema = z.strictObject({
+	id: idSchema,
+	name: z.string(),
+	supplementId: idSchema,
+	ruleSummary: z.string(),
+	sourcePage: z.number().int(),
+	progress: z.number().int(),
+	goal: z.number().int(),
+	metricLabel: z.string(),
+});
+export type CompanionReference = z.infer<typeof companionReferenceSchema>;
 export const supplementReferenceSchema = z.strictObject({
+	retainedRituals: z
+		.array(
+			z.strictObject({
+				id: idSchema,
+				entryId: idSchema,
+				ritualName: z.string(),
+				effort: z.number().int().positive(),
+				prepared: z.boolean(),
+			}),
+		)
+		.optional(),
+	companions: z.array(companionReferenceSchema).optional(),
+	links: z.array(companionReferenceSchema).optional(),
 	supplementId: idSchema.nullable(),
+	supplementIds: z.array(idSchema).optional(),
 	rules: z.array(supplementRuleSchema),
 	threats: z.array(
 		z.strictObject({
 			id: idSchema,
+			supplementId: idSchema.optional(),
 			name: z.string(),
 			description: z.string(),
 			sourcePage: z.number().int(),

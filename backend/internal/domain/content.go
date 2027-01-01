@@ -15,17 +15,18 @@ type InventoryInput struct {
 	DamageType         string `json:"damageType"`
 }
 type RitualInput struct {
-	Name           string                     `json:"name" binding:"required"`
-	Description    string                     `json:"description"`
-	Element        string                     `json:"element" binding:"required"`
-	Circle         int                        `json:"circle"`
-	Execution      string                     `json:"execution"`
-	RangeText      string                     `json:"rangeText"`
-	TargetText     string                     `json:"targetText"`
-	AreaText       string                     `json:"areaText"`
-	DurationText   string                     `json:"durationText"`
-	ResistanceText string                     `json:"resistanceText"`
-	Tiers          map[string]RitualTierInput `json:"tiers" binding:"required"`
+	Name               string                     `json:"name" binding:"required"`
+	Description        string                     `json:"description"`
+	Element            string                     `json:"element" binding:"required"`
+	AdditionalElements []string                   `json:"additionalElements,omitempty"`
+	Circle             int                        `json:"circle"`
+	Execution          string                     `json:"execution"`
+	RangeText          string                     `json:"rangeText"`
+	TargetText         string                     `json:"targetText"`
+	AreaText           string                     `json:"areaText"`
+	DurationText       string                     `json:"durationText"`
+	ResistanceText     string                     `json:"resistanceText"`
+	Tiers              map[string]RitualTierInput `json:"tiers" binding:"required"`
 }
 type RitualTierInput struct {
 	PECost int             `json:"peCost"`

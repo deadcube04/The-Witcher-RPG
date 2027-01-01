@@ -10,6 +10,7 @@ export function PowerPickerModal({
 	onQueryChange,
 	powers,
 	currentProgression,
+	currentNEX,
 	pending,
 	error,
 	onAdd,
@@ -20,6 +21,7 @@ export function PowerPickerModal({
 	onQueryChange: (value: string) => void;
 	powers: SupplementPower[];
 	currentProgression: number;
+	currentNEX: number;
 	pending: boolean;
 	error: Error | null;
 	onAdd: (power: SupplementPower) => void;
@@ -59,7 +61,9 @@ export function PowerPickerModal({
 							<PowerCard
 								key={power.id}
 								power={power}
-								currentProgression={currentProgression}
+								currentProgression={
+									power.nexBased ? currentNEX : currentProgression
+								}
 								pending={pending}
 								onChoose={() => onAdd(power)}
 							/>

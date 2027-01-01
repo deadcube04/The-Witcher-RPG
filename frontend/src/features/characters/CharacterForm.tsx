@@ -129,6 +129,7 @@ export function CharacterForm({
 							onCampaignChange={(id) => {
 								form.setFieldValue("campaignId", id);
 								form.setFieldValue("supplementId", null);
+								form.setFieldValue("supplementIds", []);
 								form.setFieldValue("supplementRuleIds", []);
 								const campaign = campaigns.find((entry) => entry.id === id);
 								const data = form.state.values.systemData;
@@ -212,11 +213,22 @@ export function CharacterForm({
 															)
 												}
 												supplementId={values.supplementId}
-												onSupplementChange={(supplementId) => {
-													form.setFieldValue("supplementId", supplementId);
-													form.setFieldValue("supplementRuleIds", []);
+												supplementIds={values.supplementIds}
+												onSupplementsChange={(
+													supplementIds,
+													supplementRuleIds,
+												) => {
+													form.setFieldValue(
+														"supplementId",
+														supplementIds[0] ?? null,
+													);
+													form.setFieldValue("supplementIds", supplementIds);
+													form.setFieldValue(
+														"supplementRuleIds",
+														supplementRuleIds,
+													);
 													if (
-														!supplementId &&
+														supplementIds.length === 0 &&
 														form.state.values.systemData.kind ===
 															"ordem-paranormal"
 													)

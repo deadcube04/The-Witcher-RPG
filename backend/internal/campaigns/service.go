@@ -7,6 +7,7 @@ import (
 
 	"RPG-manager/backend/internal/apperr"
 	"RPG-manager/backend/internal/domain"
+	"RPG-manager/backend/internal/supplements"
 )
 
 var campaignIDPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
@@ -78,10 +79,10 @@ func (s *Service) Create(ctx context.Context, in domain.CampaignInput) (domain.C
 	if err := s.validateSelection(ctx, in.SystemID, in.Settings.Origins, "core.origin_definition"); err != nil {
 		return domain.Campaign{}, err
 	}
-	if err := s.validateSupplement(ctx, in.SystemID, in.Settings.Supplement); err != nil {
+	if err := s.validateSupplements(ctx, in.SystemID, in.Settings); err != nil {
 		return domain.Campaign{}, err
 	}
-	if err := s.validateSupplementOrigins(ctx, in.Settings.Origins, in.Settings.Supplement); err != nil {
+	if err := s.validateSupplementOrigins(ctx, in.Settings.Origins, *in.Settings); err != nil {
 		return domain.Campaign{}, err
 	}
 	if in.CoverImageURL != "" {
@@ -109,16 +110,16 @@ func (s *Service) UpdateSettings(ctx context.Context, id string, settings domain
 	if err := s.validateSelection(ctx, campaign.SystemID, settings.Origins, "core.origin_definition"); err != nil {
 		return domain.Campaign{}, err
 	}
-	if err := s.validateSupplement(ctx, campaign.SystemID, settings.Supplement); err != nil {
+	if err := s.validateSupplements(ctx, campaign.SystemID, &settings); err != nil {
 		return domain.Campaign{}, err
 	}
-	if err := s.validateSupplementOrigins(ctx, settings.Origins, settings.Supplement); err != nil {
+	if err := s.validateSupplementOrigins(ctx, settings.Origins, settings); err != nil {
 		return domain.Campaign{}, err
 	}
 	return s.repo.UpdateSettings(ctx, campaign, settings)
 }
 
-func (s *Service) validateSupplementOrigins(ctx context.Context, origins domain.CampaignSelection, supplement *domain.SupplementSettings) error {
+func (s *Service) validateSupplementOrigins(ctx context.Context, origins domain.CampaignSelection, settings domain.CampaignSettings) error {
 	if len(origins.AllowedIDs) == 0 {
 		return nil
 	}
@@ -127,10 +128,27 @@ func (s *Service) validateSupplementOrigins(ctx context.Context, origins domain.
 		return err
 	}
 	for _, row := range rows {
-		if row.SupplementID != nil && (supplement == nil || *row.SupplementID != supplement.ID) {
+		if row.SupplementID != nil && settings.SupplementByID(*row.SupplementID) == nil {
 			return apperr.ErrInvalid
 		}
 	}
+	return nil
+}
+
+func (s *Service) validateSupplements(ctx context.Context, systemID string, settings *domain.CampaignSettings) error {
+	entries := settings.EnabledSupplements()
+	seen := map[string]bool{}
+	for i := range entries {
+		key := strings.ToLower(entries[i].ID)
+		if seen[key] {
+			return apperr.ErrInvalid
+		}
+		seen[key] = true
+		if err := s.validateSupplement(ctx, systemID, &entries[i]); err != nil {
+			return err
+		}
+	}
+	settings.Supplements = entries
 	return nil
 }
 
@@ -148,7 +166,14 @@ func (s *Service) validateSupplement(ctx context.Context, systemID string, suppl
 	if !valid {
 		return apperr.ErrInvalid
 	}
-	allowed := map[string]bool{"survivor": true, "trails": true, "powers": true, "rituals": true, "items": true, "modifications": true, "threats": true}
+	categories, err := supplements.SourceCategories(ctx, s.repo.DB, supplement.ID)
+	if err != nil {
+		return err
+	}
+	allowed := map[string]bool{}
+	for _, category := range categories {
+		allowed[category] = true
+	}
 	seen := map[string]bool{}
 	for _, category := range supplement.Categories {
 		if !allowed[category] || seen[category] {

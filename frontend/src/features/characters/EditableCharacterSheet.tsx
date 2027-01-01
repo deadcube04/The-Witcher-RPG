@@ -37,6 +37,7 @@ function createDraft(character: CharacterSheet): CharacterInput {
 		systemId: character.systemId,
 		campaignId: character.campaignId,
 		supplementId: character.supplementId,
+		supplementIds: character.supplementIds,
 		supplementRuleIds: character.supplementRuleIds,
 		description: character.description,
 		appearance: character.appearance,

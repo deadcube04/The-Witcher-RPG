@@ -33,14 +33,18 @@ const choice =
 	"flex min-h-14 w-full items-center gap-3 border-b border-(--edge)/55 px-2 py-2 text-left text-sm hover:bg-(--surface-raised) aria-pressed:bg-(--accent)/14 aria-pressed:text-(--accent) disabled:opacity-60";
 const pager =
 	"grid size-11 place-items-center border border-transparent text-(--accent) hover:bg-(--surface-raised) disabled:opacity-40";
-function ThreatPicker({ add, single }: Pick<Props, "add" | "single">) {
+function ThreatPicker({
+	add,
+	single,
+	campaignId,
+}: Pick<Props, "add" | "single" | "campaignId">) {
 	const [q, search] = useState(""),
 		[page, go] = useState(1),
 		[selected, choose] = useState(""),
 		[quantity, count] = useState(1);
 	const list = useQuery({
-		queryKey: keys.bestiaryList({ q, page, mode: "combat" }),
-		queryFn: ({ signal }) => bestiaryApi.list({ q }, page, signal),
+		queryKey: keys.bestiaryList({ q, page, campaignId, mode: "combat" }),
+		queryFn: ({ signal }) => bestiaryApi.list({ q, campaignId }, page, signal),
 	});
 	const detail = useQuery(threatQuery(selected));
 	const v = detail.data?.creature;
@@ -94,6 +98,11 @@ function ThreatPicker({ add, single }: Pick<Props, "add" | "single">) {
 									/>
 									<span className="min-w-0 flex-1 wrap-anywhere">
 										<strong className="font-serif text-lg">{t.name}</strong>
+										{t.sourceName && (
+											<span className="block text-xs text-(--muted)">
+												{t.sourceName}
+											</span>
+										)}
 										<span className="block text-xs text-(--muted)">
 											{t.elements.map((e) => e.name).join(" · ") ||
 												t.beingType ||
@@ -307,7 +316,7 @@ export function ParticipantPicker({ campaignId, used, add, single }: Props) {
 					</div>
 				)
 			) : (
-				<ThreatPicker single={single} add={add} />
+				<ThreatPicker single={single} add={add} campaignId={campaignId} />
 			)}
 		</section>
 	);

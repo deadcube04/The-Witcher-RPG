@@ -688,6 +688,12 @@ paths:
         - name: pageSize
           in: query
           schema: {type: integer, minimum: 1, maximum: 100, default: 24}
+        - name: sourceId
+          in: query
+          schema: {type: string}
+        - name: campaignId
+          in: query
+          schema: {type: string, format: uuid}
       responses:
         '200':
           description: Sucesso.
@@ -713,6 +719,12 @@ paths:
         - {$ref: '#/components/parameters/Size'}
         - {$ref: '#/components/parameters/VDMin'}
         - {$ref: '#/components/parameters/VDMax'}
+        - name: sourceId
+          in: query
+          schema: {type: string}
+        - name: campaignId
+          in: query
+          schema: {type: string, format: uuid}
       responses:
         '200':
           description: Sucesso.
@@ -783,6 +795,86 @@ paths:
         '403': {$ref: '#/components/responses/Error403'}
         '404': {$ref: '#/components/responses/Error404'}
         '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/campaigns/{id}/operations:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [Campanhas]
+      operationId: listCampaignOperations
+      summary: Consultar operações privadas e modelos habilitados
+      responses:
+        '200':
+          description: Modelos e registros do mestre.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CampaignOperations'}}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+    post:
+      tags: [Campanhas]
+      operationId: createCampaignOperation
+      summary: Criar registro privado de operação
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/CampaignOperationInput'}}
+      responses:
+        '201':
+          description: Registro criado.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CampaignOperation'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/campaigns/{id}/operations/{recordId}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - name: recordId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    patch:
+      tags: [Campanhas]
+      operationId: updateCampaignOperation
+      summary: Atualizar registro privado, verificando revisão
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/CampaignOperationInput'}}
+      responses:
+        '200':
+          description: Registro atualizado.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CampaignOperation'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
+
+  /api/v1/campaigns/{id}/master-library:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [Campanhas]
+      operationId: getMasterLibrary
+      summary: Consultar arquivo reservado ao mestre
+      responses:
+        '200':
+          description: Registros das fontes habilitadas, somente para o mestre.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MasterLibraryEntry'
+        '400': {$ref: '#/components/responses/Error400'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
         '500': {$ref: '#/components/responses/Error500'}
 
   /api/v1/campaigns/{id}/settings:
@@ -950,7 +1042,7 @@ paths:
       requestBody:
         required: true
         content:
-          application/json: {schema: {$ref: '#/components/schemas/Selection'}}
+          application/json: {schema: {$ref: '#/components/schemas/PowerSelection'}}
       responses:
         '204': {$ref: '#/components/responses/NoContent'}
         '400': {$ref: '#/components/responses/Error400'}
@@ -2153,6 +2245,7 @@ components:
       type: object
       additionalProperties: false
       properties:
+        additionalDamage: {type: array, items: {$ref: '#/components/schemas/DamageComponent'}}
         id: {type: string, format: uuid}
         systemId: {type: string, format: uuid}
         source: {type: object, additionalProperties: {type: string}}
@@ -2347,6 +2440,7 @@ components:
         elements: {type: array, items: {$ref: '#/components/schemas/BestiaryOption'}}
         types: {type: array, items: {$ref: '#/components/schemas/BestiaryOption'}}
         sizes: {type: array, items: {$ref: '#/components/schemas/BestiaryOption'}}
+        sources: {type: array, items: {$ref: '#/components/schemas/BestiaryOption'}}
         minVD: {type: integer}
         maxVD: {type: integer}
 
@@ -2392,6 +2486,8 @@ components:
       additionalProperties: false
       properties:
         id: {type: string, format: uuid}
+        supplementId: {type: [string, 'null'], format: uuid}
+        sourceName: {type: string}
         name: {type: string}
         description: {type: [string, 'null']}
         imageUrl: {type: [string, 'null']}
@@ -2428,6 +2524,8 @@ components:
       additionalProperties: false
       properties:
         id: {type: string, format: uuid}
+        supplementId: {type: [string, 'null'], format: uuid}
+        sourceName: {type: string}
         name: {type: string}
         description: {type: [string, 'null']}
         imageUrl: {type: [string, 'null']}
@@ -2499,6 +2597,9 @@ components:
           anyOf:
             - {$ref: '#/components/schemas/SupplementSettings'}
             - {type: 'null'}
+        supplements:
+          type: array
+          items: {$ref: '#/components/schemas/SupplementSettings'}
       required: [kind, classes, origins]
       example:
         kind: ordem-paranormal
@@ -2520,6 +2621,7 @@ components:
         systemId: {type: string, format: uuid}
         campaignId: {type: [string, 'null'], format: uuid}
         supplementId: {type: [string, 'null'], format: uuid}
+        supplementIds: {type: array, items: {type: string, format: uuid}}
         supplementRuleIds: {type: array, items: {type: string, format: uuid}}
         description: {type: string}
         imageUrl: {type: string}
@@ -2555,6 +2657,7 @@ components:
         systemId: {type: string, format: uuid}
         campaignId: {type: [string, 'null'], format: uuid}
         supplementId: {type: [string, 'null'], format: uuid}
+        supplementIds: {type: array, items: {type: string, format: uuid}}
         supplementRuleIds: {type: array, items: {type: string, format: uuid}}
         description: {type: string}
         imageUrl: {type: string}
@@ -2597,10 +2700,20 @@ components:
       required: [expectedRevision]
       properties:
         expectedRevision: {type: integer, minimum: 1}
+        retention:
+          type: object
+          properties:
+            action: {type: string, enum: [retain, release, release-success, release-all, activate, convert-scene, convert-scene-focus]}
+            ritualEntryId: {type: string, format: uuid}
+            retentionId: {type: string, format: uuid}
+            cost: {type: integer, minimum: 1}
+            prepared: {type: boolean}
+          required: [action]
         name: {type: string, minLength: 1, maxLength: 160}
         systemId: {type: string, format: uuid}
         campaignId: {type: [string, 'null'], format: uuid}
         supplementId: {type: [string, 'null'], format: uuid}
+        supplementIds: {type: array, items: {type: string, format: uuid}}
         supplementRuleIds: {type: array, items: {type: string, format: uuid}}
         description: {type: string}
         imageUrl: {type: string}
@@ -3277,6 +3390,7 @@ components:
       type: object
       additionalProperties: false
       properties:
+        additionalDamage: {type: array, items: {$ref: '#/components/schemas/DamageComponent'}}
         id: {type: string, format: uuid}
         systemId: {type: string, format: uuid}
         source: {type: object, additionalProperties: {type: string}}
@@ -3562,6 +3676,8 @@ components:
         name: {type: string}
         description: {type: string}
         element: {type: string}
+        elements: {type: array, items: {type: string}}
+        peCost: {type: [integer, 'null']}
         circle: {type: integer}
         execution: {type: string}
         rangeText: {type: string}
@@ -3607,6 +3723,7 @@ components:
         name: {type: string, maxLength: 160}
         description: {type: string, maxLength: 10000}
         element: {type: string, enum: [blood, death, knowledge, energy, fear]}
+        additionalElements: {type: array, uniqueItems: true, items: {type: string, enum: [blood, death, knowledge, energy, fear]}}
         circle: {type: integer, minimum: 1, maximum: 4}
         execution: {type: string}
         rangeText: {type: string}
@@ -3667,6 +3784,25 @@ components:
         requiredCircle: {type: [integer, 'null']}
         affinityRequired: {type: boolean}
         effectText: {type: string}
+
+    DamageComponent:
+      type: object
+      additionalProperties: false
+      properties:
+        expression: {type: string}
+        damageType: {type: string}
+      required: [expression, damageType]
+
+    PowerSelection:
+      oneOf:
+        - {$ref: '#/components/schemas/Selection'}
+        - type: object
+          additionalProperties: false
+          required: [targetId, rank]
+          properties:
+            targetId: {type: string, format: uuid}
+            rank: {type: integer, minimum: 0, maximum: 2}
+            confirmDependencies: {type: boolean}
 
     Selection:
       type: object
@@ -3777,6 +3913,20 @@ components:
       additionalProperties: false
       properties:
         id: {type: string, format: uuid}
+        supplementId: {type: string, format: uuid}
+        nexBased: {type: boolean}
+        choiceKind: {type: string, enum: [improve-dt, ritual-mastery]}
+        choiceTargets:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: string, format: uuid}
+              name: {type: string}
+              effectText: {type: string}
+              rank: {type: integer}
+              maxRank: {type: integer}
+              available: {type: boolean}
         name: {type: string}
         abilityType: {type: string}
         effectText: {type: string}
@@ -3790,9 +3940,109 @@ components:
       type: object
       additionalProperties: false
       properties:
+        retainedRituals:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: string, format: uuid}
+              entryId: {type: string, format: uuid}
+              ritualName: {type: string}
+              effort: {type: integer}
+              prepared: {type: boolean}
         supplementId: {type: [string, 'null'], format: uuid}
+        supplementIds: {type: array, items: {type: string, format: uuid}}
         rules: {type: array, items: {$ref: '#/components/schemas/SupplementRule'}}
         threats: {type: array, items: {$ref: '#/components/schemas/SupplementThreatReference'}}
+        links:
+          type: array
+          items: {type: object}
+        companions:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: string, format: uuid}
+              name: {type: string}
+              supplementId: {type: string, format: uuid}
+              ruleSummary: {type: string}
+              sourcePage: {type: integer}
+              progress: {type: integer}
+              goal: {type: integer}
+              metricLabel: {type: string}
+
+
+    CampaignOperationCounter:
+      type: object
+      additionalProperties: false
+      properties:
+        label: {type: string, minLength: 1, maxLength: 80}
+        value: {type: integer, minimum: 0, maximum: 100000}
+        max: {type: integer, minimum: 1, maximum: 100000}
+      required: [label, value, max]
+
+    CampaignOperationTemplate:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        supplementId: {type: string, format: uuid}
+        sourceName: {type: string}
+        kind: {type: string, enum: [ally, animal, vehicle, danger, hacking, travel, hexatombe, intention, sacrifice, transmission, condition, ritual, form]}
+        title: {type: string}
+        metricLabel: {type: string}
+        ruleSummary: {type: string}
+        pageStart: {type: integer}
+        initialGoal: {type: integer}
+        initialProgress: {type: integer}
+        initialCounters: {type: array, items: {$ref: '#/components/schemas/CampaignOperationCounter'}}
+      required: [id, supplementId, sourceName, kind, title, metricLabel, ruleSummary, pageStart]
+
+    CampaignOperationInput:
+      type: object
+      properties:
+        templateId: {type: string, format: uuid}
+        participantIds: {type: array, maxItems: 30, items: {type: string, format: uuid}}
+        characterId: {type: [string, 'null'], format: uuid}
+        title: {type: string, minLength: 1, maxLength: 160}
+        progress: {type: integer, minimum: 0, maximum: 100000}
+        goal: {type: integer, minimum: 1, maximum: 100000}
+        phase: {type: string, maxLength: 160}
+        notes: {type: string, maxLength: 10000}
+        status: {type: string, enum: [active, resolved, archived]}
+        revision: {type: integer, minimum: 0}
+        counters: {type: array, maxItems: 12, items: {$ref: '#/components/schemas/CampaignOperationCounter'}}
+      required: [templateId, characterId, title, progress, goal, phase, notes, status, revision]
+
+    CampaignOperation:
+      allOf:
+        - {$ref: '#/components/schemas/CampaignOperationInput'}
+        - type: object
+          properties:
+            id: {type: string, format: uuid}
+          required: [id]
+
+    CampaignOperations:
+      type: object
+      additionalProperties: false
+      properties:
+        templates: {type: array, items: {$ref: '#/components/schemas/CampaignOperationTemplate'}}
+        records: {type: array, items: {$ref: '#/components/schemas/CampaignOperation'}}
+      required: [templates, records]
+
+    MasterLibraryEntry:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        supplementId: {type: string, format: uuid}
+        sourceName: {type: string}
+        title: {type: string}
+        kind: {type: string}
+        pageStart: {type: integer}
+        pageEnd: {type: integer}
+        summary: {type: string}
+      required: [id, supplementId, sourceName, title, kind, pageStart, pageEnd, summary]
 
     SupplementRule:
       type: object
@@ -3805,6 +4055,7 @@ components:
         optional: {type: boolean}
         sourcePage: {type: integer}
         text: {type: string}
+        referenceOnly: {type: boolean}
 
     SupplementSettings:
       type: object
@@ -3871,6 +4122,7 @@ components:
       additionalProperties: false
       properties:
         id: {type: string, format: uuid}
+        supplementId: {type: string, format: uuid}
         name: {type: string}
         description: {type: string}
         sourcePage: {type: integer}
