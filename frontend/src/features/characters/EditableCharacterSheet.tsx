@@ -22,6 +22,7 @@ import { keys, queries } from "@/shared/api/queries";
 import { OrdemHeaderStats } from "@/features/characters/ordem/OrdemHeaderStats";
 import { OrdemReadinessSheet } from "@/features/characters/ordem/OrdemReadinessSheet";
 import { OrdemView } from "@/features/characters/ordem/OrdemView";
+import { reconcileResources } from "@/features/characters/ordem/reconcile-resources";
 import type { AutoSaveStatus } from "@/features/characters/useAutoSaveIndicator";
 
 type Props = {
@@ -118,15 +119,18 @@ export function EditableCharacterSheet({
 					} else if (
 						latest.systemData.kind === "ordem-paranormal" &&
 						snapshot.systemData.kind === "ordem-paranormal" &&
-						saved.systemData.kind === "ordem-paranormal" &&
-						latest.systemData.resources === snapshot.systemData.resources
+						saved.systemData.kind === "ordem-paranormal"
 					) {
 						// Carry the calculated totals into edits queued during this save.
 						draftRef.current = {
 							...latest,
 							systemData: {
 								...latest.systemData,
-								resources: saved.systemData.resources,
+								resources: reconcileResources(
+									snapshot.systemData.resources,
+									saved.systemData.resources,
+									latest.systemData.resources,
+								),
 								peLimit: saved.systemData.peLimit,
 							},
 						};

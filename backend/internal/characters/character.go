@@ -224,15 +224,10 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 	}
 	var rule domain.ClassRule
 	var survivor survivorRule
-	steps := 0
 	switch d.ProgressionMode {
 	case "nex":
 		if d.Level != nil || d.Patent != nil || d.SurvivorClassID != nil || d.SurvivorStage != nil {
 			return ErrInvalid
-		}
-		steps = d.NEX/5 - 1
-		if d.NEX == 99 {
-			steps = 19
 		}
 		limit, err := s.repo.NEXLimit(ctx, d.NEX)
 		if err != nil {
@@ -243,7 +238,6 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 		if len(access.IDs) == 0 || !access.Rules["nex-experiencia-p100-separando-nivel-e-nex"] || d.Level == nil || *d.Level < 1 || *d.Level > 20 || d.NEX < 0 || d.NEX > 99 || d.Patent != nil || d.SurvivorClassID != nil {
 			return ErrInvalid
 		}
-		steps = *d.Level - 1
 		equivalent := *d.Level * 5
 		if equivalent >= 100 {
 			equivalent = 99
@@ -257,12 +251,10 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 		if len(access.IDs) == 0 || !access.Rules["evolucao-por-patentes"] || !access.Rules["jogando-sem-sanidade"] || d.Patent == nil || d.Level != nil || d.SurvivorClassID != nil || d.NEX < 0 || d.NEX > 99 {
 			return ErrInvalid
 		}
-		ranks := map[string]int{"recruta": 0, "operador": 1, "agente-especial": 2, "oficial-de-operacoes": 3, "agente-de-elite": 4}
-		rank, ok := ranks[*d.Patent]
-		if !ok {
-			return ErrInvalid
+		rank, err := progressionSteps(d)
+		if err != nil {
+			return err
 		}
-		steps = rank
 		d.PELimit = []int{1, 3, 6, 10, 15}[rank]
 	case "survivor":
 		if len(access.IDs) == 0 || !access.Categories["survivor"] || d.SurvivorClassID == nil || d.SurvivorStage == nil || *d.SurvivorStage < 1 || *d.SurvivorStage > 5 || d.ClassID != "" || d.NEX != 0 || d.Level != nil || d.Patent != nil {
@@ -290,7 +282,6 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 		} else if d.SurvivorTrailID != nil {
 			return ErrInvalid
 		}
-		steps = *d.SurvivorStage - 1
 		d.PELimit = 1
 	default:
 		return ErrInvalid
@@ -334,153 +325,13 @@ func (s *Character) prepare(ctx context.Context, in *domain.CharacterInput, old 
 			return err
 		}
 	}
-	pv := rule.InitialPVBase + attribute(rule.InitialPVAttribute, d.Attributes) + steps*(rule.PVPerNEXBase+attribute(rule.PVPerNEXAttribute, d.Attributes))
-	pe := rule.InitialPEBase + attribute(rule.InitialPEAttribute, d.Attributes) + steps*(rule.PEPerNEXBase+attribute(rule.PEPerNEXAttribute, d.Attributes))
-	san := rule.InitialSAN + steps*rule.SANPerNEX
-	if d.ProgressionMode == "survivor" {
-		pv = survivor.InitialPV + d.Attributes.Vigor + steps*(survivor.PVPerStage+d.Attributes.Vigor)
-		pe = survivor.InitialPE + d.Attributes.Presence + steps*survivor.PEPerStage
-		san = survivor.InitialSAN + steps*survivor.SANPerStage
-	}
-	if d.ProgressionMode == "patent" {
-		slug, err := s.repo.ClassSlug(ctx, d.ClassID)
+	useDetermination := d.ProgressionMode == "patent" || access.Rules["jogando-sem-sanidade"]
+	classSlug := ""
+	if d.ProgressionMode != "survivor" && useDetermination {
+		classSlug, err = s.repo.ClassSlug(ctx, d.ClassID)
 		if err != nil {
 			return err
 		}
-		switch slug {
-		case "combatente":
-			pv = 20 + d.Attributes.Vigor + steps*(10+d.Attributes.Vigor)
-		case "especialista":
-			pv = 16 + d.Attributes.Vigor + steps*(8+d.Attributes.Vigor)
-		case "ocultista":
-			pv = 12 + d.Attributes.Vigor + steps*(6+d.Attributes.Vigor)
-		default:
-			return ErrInvalid
-		}
 	}
-	useDetermination := d.ProgressionMode == "patent" || access.Rules["jogando-sem-sanidade"]
-	if useDetermination {
-		if d.Resources.Determination == nil {
-			d.Resources.Determination = &domain.Resource{}
-		}
-		var base int
-		if d.ProgressionMode == "survivor" {
-			base = 4 + d.Attributes.Presence + steps*2
-		} else {
-			slug, err := s.repo.ClassSlug(ctx, d.ClassID)
-			if err != nil {
-				return err
-			}
-			if d.ProgressionMode == "patent" {
-				switch slug {
-				case "combatente":
-					base = 8 + d.Attributes.Presence + steps*(4+d.Attributes.Presence)
-				case "especialista":
-					base = 12 + d.Attributes.Presence + steps*(6+d.Attributes.Presence)
-				case "ocultista":
-					base = 16 + d.Attributes.Presence + steps*(8+d.Attributes.Presence)
-				default:
-					return ErrInvalid
-				}
-			} else {
-				switch slug {
-				case "combatente":
-					base = 6 + d.Attributes.Presence + steps*(3+d.Attributes.Presence)
-				case "especialista":
-					base = 8 + d.Attributes.Presence + steps*(4+d.Attributes.Presence)
-				case "ocultista":
-					base = 10 + d.Attributes.Presence + steps*(5+d.Attributes.Presence)
-				default:
-					return ErrInvalid
-				}
-			}
-		}
-		var oldDetermination *domain.Resources
-		if old != nil {
-			oldDetermination = &old.SystemData.Resources
-		}
-		if err := calculateResource(d.Resources.Determination, base, oldDetermination, func(r *domain.Resources) *domain.Resource { return r.Determination }); err != nil {
-			return err
-		}
-		pe, san = 0, 0
-	} else {
-		d.Resources.Determination = nil
-	}
-	var oldResources *domain.Resources
-	if old != nil {
-		oldResources = &old.SystemData.Resources
-	}
-	if err := calculateHealth(&d.Resources.Health, pv, oldResources); err != nil {
-		return err
-	}
-	if err := calculateResource(&d.Resources.Effort, pe, oldResources, func(r *domain.Resources) *domain.Resource { return &r.Effort }); err != nil {
-		return err
-	}
-	if err := calculateResource(&d.Resources.Sanity, san, oldResources, func(r *domain.Resources) *domain.Resource { return &r.Sanity }); err != nil {
-		return err
-	}
-	return nil
-}
-
-func attribute(code *string, a domain.Attributes) int {
-	if code == nil {
-		return 0
-	}
-	switch *code {
-	case "AGI":
-		return a.Agility
-	case "FOR":
-		return a.Strength
-	case "INT":
-		return a.Intellect
-	case "PRE":
-		return a.Presence
-	case "VIG":
-		return a.Vigor
-	default:
-		return 0
-	}
-}
-
-func calculateHealth(r *domain.Resource, base int, old *domain.Resources) error {
-	if r.Temporary != 0 || r.MaxAdjustment < -base || r.MaxAdjustment > 99999999-base || r.Current < 0 || r.Current > 99999999 {
-		return ErrInvalid
-	}
-	r.BaseMaximum = base
-	r.Maximum = base + r.MaxAdjustment
-	if old == nil {
-		r.Current = r.Maximum
-	} else if r.Current == old.Health.Current && r.Maximum > old.Health.Maximum {
-		r.Current += r.Maximum - old.Health.Maximum
-	}
-	if r.Current > 99999999 {
-		return ErrInvalid
-	}
-	return nil
-}
-
-func calculateResource(r *domain.Resource, base int, old *domain.Resources, pick func(*domain.Resources) *domain.Resource) error {
-	maximum := base + r.MaxAdjustment
-	if maximum < 0 || r.Temporary < 0 || r.Current < 0 {
-		return ErrInvalid
-	}
-	if old == nil {
-		r.Current = maximum
-	} else {
-		previous := pick(old)
-		if previous == nil {
-			previous = &domain.Resource{}
-		}
-		if r.Current == previous.Current {
-			if maximum > previous.Maximum {
-				r.Current += maximum - previous.Maximum
-			}
-		}
-		if r.Current > maximum {
-			r.Current = maximum
-		}
-	}
-	r.BaseMaximum = base
-	r.Maximum = maximum
-	return nil
+	return applyProgressionResources(d, old, rule, survivor, classSlug, useDetermination)
 }
