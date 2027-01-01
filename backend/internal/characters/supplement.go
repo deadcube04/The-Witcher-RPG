@@ -264,7 +264,15 @@ func (r *Repository) ExistingSupplementContentAllowed(ctx context.Context, chara
 			}
 		}
 	}
-	return nil
+	return r.existingPowerChoiceSourcesAllowed(ctx, characterID, access)
+}
+
+func (r *Repository) existingPowerChoiceSourcesAllowed(ctx context.Context, characterID string, access supplementAccess) error {
+	dependencies, err := supplements.CharacterPowerChoiceDependencies(ctx, r.DB, characterID)
+	if err != nil {
+		return err
+	}
+	return supplements.ValidatePowerChoiceDependencies(dependencies, access.Allows)
 }
 
 func (r *Repository) SurvivorTrailValid(ctx context.Context, trailID, classID, supplementID string) (bool, error) {

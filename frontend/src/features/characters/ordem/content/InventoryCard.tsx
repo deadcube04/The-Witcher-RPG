@@ -1,13 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { queries } from "@/shared/api/queries";
 import { can } from "@/shared/api/access";
-import { useState } from "react";
 import { RpgStatChip } from "@/components/data-display/RpgStatChip";
+import { RpgButton, RpgCheckbox } from "@/components/primitives/RpgControls";
 import {
-	RpgButton,
-	RpgCheckbox,
-	RpgInput,
-} from "@/components/primitives/RpgControls";
+	EntryNotesInput,
+	type EntryNotesBinding,
+} from "@/features/characters/ordem/content/EntryNotesInput";
 import type {
 	CharacterInventoryItem,
 	InventoryEntryPatch,
@@ -25,6 +24,7 @@ export function InventoryCard({
 	characterId,
 	item,
 	pending,
+	notes,
 	onUpdate,
 	onRemove,
 	onCreateAttack,
@@ -34,13 +34,13 @@ export function InventoryCard({
 	characterId: string;
 	item: CharacterInventoryItem;
 	pending: boolean;
+	notes: EntryNotesBinding;
 	onUpdate: (input: InventoryEntryPatch) => void;
 	onRemove: () => void;
 	onCreateAttack: () => void;
 	onEditDefinition: () => void;
 	onRoll: (label: string, expression: string) => void;
 }) {
-	const [notes, setNotes] = useState(item.entry.notes);
 	const options = useQuery(queries.modifications(characterId, item.entry.id));
 	const stats = options.data?.find((option) => option.selected)?.before;
 	const definition = item.definition;
@@ -211,16 +211,7 @@ export function InventoryCard({
 					disabled={pending}
 				/>
 			)}
-			<RpgInput
-				label="Notas da ficha"
-				value={notes}
-				onChange={setNotes}
-				onBlur={() => {
-					if (notes !== item.entry.notes) onUpdate({ notes });
-				}}
-				multiline
-				disabled={pending}
-			/>
+			<EntryNotesInput {...notes} pending={pending} />
 			<div className="flex flex-wrap gap-2 border-t border-(--edge) pt-4">
 				{definition.kind === "weapon" ? (
 					<RpgButton

@@ -220,7 +220,7 @@ func (a *API) registerSheet(r *gin.RouterGroup, method, suffix string, fn endpoi
 			path = prefix + "/character-sheets/:characterId"
 		}
 		r.Handle(method, path+suffix, func(c *gin.Context) {
-			q := access.SheetRequest{ID: c.Param("id"), Write: method != "GET", Delete: method == "DELETE" && suffix == ""}
+			q := access.SheetRequest{ID: c.Param("id"), Write: method != "GET", Delete: method == "DELETE" && suffix == "", LockCampaignBeforeSheet: method == "PUT" && suffix == "/powers/:powerId"}
 			if prefix != "" {
 				if prefix == "/campaigns/:id" {
 					q.Campaign = q.ID

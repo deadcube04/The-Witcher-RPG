@@ -136,11 +136,11 @@ export function RepeatablePowerChoices({
 														save.mutate({
 															powerId: power.id,
 															targetId: target.id,
-															rank: target.rank - 1,
+															rank: target.available ? target.rank - 1 : 0,
 														})
 													}
 												>
-													Remover escolha
+													{target.available ? "Remover escolha" : "Remover registro"}
 												</RpgButton>
 											)}
 											{target.available && target.rank < target.maxRank && (

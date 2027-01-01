@@ -15,18 +15,59 @@ type Scope struct {
 	Master string
 }
 type SheetRequest struct {
-	ID, Campaign, Player string
-	Write, Delete        bool
+	ID, Campaign, Player    string
+	Write, Delete           bool
+	LockCampaignBeforeSheet bool
+}
+
+type sheetAccessRow struct{ Owner, Master, Campaign, Kind string }
+
+func (row sheetAccessRow) sceneOwner() string {
+	if row.Master != "" {
+		return row.Master
+	}
+	return row.Owner
+}
+
+func checkLockedPowerSheet(before, after sheetAccessRow, lockedCampaign string) error {
+	if before != after || lockedCampaign != after.Campaign {
+		return apperr.ErrConflict
+	}
+	return nil
 }
 
 func (r *Repository) Sheet(ctx context.Context, p Principal, q SheetRequest, run func(Scope) error) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var row struct{ Owner, Master, Campaign, Kind string }
+		var row, before sheetAccessRow
+		var lockedCampaign string
 		query := `SELECT c.character_type AS kind,sh.owner_user_id AS owner,c.campaign_id AS campaign,m.owner_user_id AS master FROM core.rpg_character c JOIN core.character_sheet sh ON sh.character_id=c.id LEFT JOIN core.campaign m ON m.id=c.campaign_id WHERE c.id=? AND c.character_type IN ('PLAYER','NPC')`
 		if q.Write {
-			// Acquire the scene lock before the sheet, matching the combat transaction.
-			if err := tx.Exec(`SELECT pg_advisory_xact_lock(hashtextextended(coalesce(m.owner_user_id,sh.owner_user_id)::text,0)) FROM core.rpg_character c JOIN core.character_sheet sh ON sh.character_id=c.id LEFT JOIN core.campaign m ON m.id=c.campaign_id WHERE c.id=?`, q.ID).Error; err != nil {
-				return err
+			if q.LockCampaignBeforeSheet {
+				// Snapshot the scene owner before waiting. Campaign deletion may
+				// detach a linked sheet and change which advisory lock it needs.
+				if err := tx.Raw(query, q.ID).Scan(&before).Error; err != nil {
+					return err
+				}
+				if before.Owner == "" {
+					return apperr.ErrNotFound
+				}
+				if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtextextended(?,0))", before.sceneOwner()).Error; err != nil {
+					return err
+				}
+				// Match NPC conversion: scene advisory, campaign, then character/sheet.
+				if before.Campaign != "" {
+					if err := tx.Raw("SELECT id FROM core.campaign WHERE id=? FOR SHARE", before.Campaign).Scan(&lockedCampaign).Error; err != nil {
+						return err
+					}
+					if lockedCampaign == "" {
+						return apperr.ErrConflict
+					}
+				}
+			} else {
+				// Acquire the scene lock before the sheet, matching the combat transaction.
+				if err := tx.Exec(`SELECT pg_advisory_xact_lock(hashtextextended(coalesce(m.owner_user_id,sh.owner_user_id)::text,0)) FROM core.rpg_character c JOIN core.character_sheet sh ON sh.character_id=c.id LEFT JOIN core.campaign m ON m.id=c.campaign_id WHERE c.id=?`, q.ID).Error; err != nil {
+					return err
+				}
 			}
 			query += " FOR UPDATE OF c,sh"
 		} else {
@@ -37,6 +78,11 @@ func (r *Repository) Sheet(ctx context.Context, p Principal, q SheetRequest, run
 		}
 		if row.Owner == "" {
 			return apperr.ErrNotFound
+		}
+		if q.Write && q.LockCampaignBeforeSheet {
+			if err := checkLockedPowerSheet(before, row, lockedCampaign); err != nil {
+				return err
+			}
 		}
 		if row.Kind == "NPC" && q.Campaign == "" {
 			return apperr.ErrNotFound

@@ -2,15 +2,14 @@ package supplements
 
 import (
 	"context"
-	"database/sql"
-	"errors"
 
 	"RPG-manager/backend/internal/apperr"
 	"RPG-manager/backend/internal/domain"
+
 	"gorm.io/gorm"
 )
 
-func (s *Service) populatePowerChoices(ctx context.Context, id string, d domain.OrdemData, p Power) (Power, error) {
+func (s *Service) populatePowerChoices(ctx context.Context, id string, d domain.OrdemData, p Power, allowTargets bool) (Power, error) {
 	p.ChoiceTargets = []PowerChoice{}
 	p.ChoiceKind = "improve-dt"
 	maxRank := 2
@@ -21,11 +20,17 @@ func (s *Service) populatePowerChoices(ctx context.Context, id string, d domain.
 	var selected []PowerChoice
 	err := s.db.WithContext(ctx).Raw(`SELECT a.id,a.name,COALESCE(ad.effect_text,a.description,'') AS effect_text,pc.rank
  FROM ordem.character_power_choice pc JOIN core.ability_definition a ON a.id=pc.target_id
- LEFT JOIN ordem.supplement_ability_detail ad ON ad.ability_id=a.id WHERE pc.character_id=? AND pc.power_id=? ORDER BY a.name`, id, p.ID).Scan(&selected).Error
+ JOIN core.character_sheet sh ON sh.character_id=pc.character_id
+ LEFT JOIN ordem.supplement_ability_detail ad ON ad.ability_id=a.id WHERE pc.character_id=? AND pc.power_id=? AND sh.owner_user_id=? ORDER BY a.name`, id, p.ID, s.userID).Scan(&selected).Error
 	if err != nil {
 		return p, err
 	}
 	var targets []PowerChoice
+	if !allowTargets {
+		p.ChoiceTargets = mergePowerChoiceTargets(selected, nil, maxRank, false)
+		p.Selected = len(selected) > 0
+		return p, nil
+	}
 	if p.ChoiceKind == "improve-dt" {
 		err = s.db.WithContext(ctx).Raw(`SELECT DISTINCT a.id,a.name,COALESCE(ad.effect_text,a.description,'') AS effect_text
   FROM core.ability_definition a LEFT JOIN ordem.ritual r ON r.ability_id=a.id
@@ -66,6 +71,16 @@ func (s *Service) populatePowerChoices(ctx context.Context, id string, d domain.
 	if err != nil {
 		return p, err
 	}
+	p.ChoiceTargets = mergePowerChoiceTargets(selected, targets, maxRank, allowTargets)
+	p.Selected = len(selected) > 0
+	return p, nil
+}
+
+func mergePowerChoiceTargets(selected, targets []PowerChoice, maxRank int, allowTargets bool) []PowerChoice {
+	if !allowTargets {
+		targets = nil
+	}
+	out := []PowerChoice{}
 	ranks := map[string]int{}
 	for _, c := range selected {
 		ranks[c.ID] = c.Rank
@@ -74,41 +89,42 @@ func (s *Service) populatePowerChoices(ctx context.Context, id string, d domain.
 		c.Available = true
 		c.Rank = ranks[c.ID]
 		c.MaxRank = maxRank
-		p.ChoiceTargets = append(p.ChoiceTargets, c)
+		out = append(out, c)
 		delete(ranks, c.ID)
 	}
 	for _, c := range selected {
 		if _, ok := ranks[c.ID]; ok {
 			c.Available = false
 			c.MaxRank = maxRank
-			p.ChoiceTargets = append(p.ChoiceTargets, c)
+			out = append(out, c)
 		}
 	}
-	p.Selected = len(selected) > 0
-	return p, nil
+	return out
 }
 
 func (s *Service) SetPowerChoiceForSources(ctx context.Context, sources []PowerSource, characterID string, d domain.OrdemData, powerID, targetID string, rank int, confirmDependencies bool) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var id string
-		err := tx.Raw("SELECT character_id FROM core.character_sheet WHERE character_id=? AND owner_user_id=? FOR UPDATE", characterID, s.userID).Row().Scan(&id)
-		if errors.Is(err, sql.ErrNoRows) {
-			return apperr.ErrNotFound
+		membership, err := lockPowerChoiceMembership(ctx, tx, characterID, s.userID)
+		if err != nil {
+			return err
 		}
+		// Removal is always permitted for the owner, even if an older choice has
+		// become unavailable (for example after changing class or prerequisites).
+		if rank == 0 {
+			return tx.Exec("DELETE FROM ordem.character_power_choice WHERE character_id=? AND power_id=? AND target_id=?", characterID, powerID, targetID).Error
+		}
+		access, err := readLockedPowerChoiceAccess(ctx, tx, characterID, membership.sourceCampaign())
 		if err != nil {
 			return err
 		}
 		svc := NewService(tx, s.userID)
-		available, err := svc.PowersForSources(ctx, sources, characterID, d)
+		available, err := svc.PowersForSources(ctx, access.filter(sources), characterID, d)
 		if err != nil {
 			return err
 		}
 		for _, p := range available {
 			if p.ID != powerID || p.ChoiceKind == "" {
 				continue
-			}
-			if rank == 0 {
-				return tx.Exec("DELETE FROM ordem.character_power_choice WHERE character_id=? AND power_id=? AND target_id=?", characterID, powerID, targetID).Error
 			}
 			if rank < 1 || rank > 2 {
 				return apperr.ErrInvalid
@@ -128,6 +144,9 @@ func (s *Service) SetPowerChoiceForSources(ctx context.Context, sources []PowerS
 					if n >= 3 {
 						return apperr.ErrInvalid
 					}
+				}
+				if err := validatePowerChoicePair(ctx, tx, powerID, targetID, access); err != nil {
+					return err
 				}
 				return tx.Exec(`INSERT INTO ordem.character_power_choice(character_id,power_id,target_id,rank) VALUES (?,?,?,?)
      ON CONFLICT(character_id,power_id,target_id) DO UPDATE SET rank=EXCLUDED.rank`, characterID, powerID, targetID, rank).Error

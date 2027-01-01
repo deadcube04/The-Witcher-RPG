@@ -96,18 +96,24 @@ func (s *Service) Powers(ctx context.Context, supplementID, characterID string, 
 			if !allowPowers || characterID == "00000000-0000-0000-0000-000000000000" {
 				continue
 			}
+			allowTargets := true
 			if row.Slug == "as02-dominar-habilidade-ritualistica" && !npc {
 				var classCount int64
-				if err := s.db.WithContext(ctx).Table("core.class_definition").Where("id=? AND slug='ocultista'", d.ClassID).Count(&classCount).Error; err != nil {
+				if err := s.db.WithContext(ctx).Raw(`SELECT count(*) FROM core.character_class cc
+ JOIN core.class_definition cl ON cl.id=cc.class_id JOIN core.character_sheet sh ON sh.character_id=cc.character_id
+ WHERE cc.character_id=? AND sh.owner_user_id=? AND cl.slug='ocultista'`, characterID, s.userID).Scan(&classCount).Error; err != nil {
 					return nil, err
 				}
-				if classCount == 0 {
-					continue
-				}
+				allowTargets = classCount > 0
 			}
-			row, e := s.populatePowerChoices(ctx, characterID, d, row)
+			row, e := s.populatePowerChoices(ctx, characterID, d, row, allowTargets)
 			if e != nil {
 				return nil, e
+			}
+			// Persisted mastery choices remain visible for removal after a class
+			// change, without offering other ritual abilities to non-Ocultistas.
+			if !allowTargets && !row.Selected {
+				continue
 			}
 			out = append(out, row)
 			continue
