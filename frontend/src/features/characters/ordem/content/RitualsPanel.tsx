@@ -1,6 +1,6 @@
 import { NotificationAction } from "@/shared/lib/notification-messages";
 import { useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	RpgEmptyState,
 	RpgErrorState,
@@ -14,6 +14,7 @@ import { parseDiceExpression, rollDice } from "@/features/dice/roll";
 import { ritualApi } from "@/shared/api/domains";
 import { keys, queries, useDomainMutation } from "@/shared/api/queries";
 import type {
+	CharacterRitual,
 	OrdemRitualDefinition,
 	OrdemRitualInput,
 } from "@/shared/contracts/ordem-ritual";
@@ -24,6 +25,7 @@ import {
 	RitualListItem,
 } from "@/features/characters/ordem/content/RitualCard";
 import { RitualForm } from "@/features/characters/ordem/content/RitualForm";
+import { useEntryNoteDrafts } from "@/features/characters/ordem/content/useEntryNoteDrafts";
 import { emptyRitualInput } from "@/features/characters/ordem/content/content-defaults";
 import {
 	ritualElementLabel,
@@ -55,6 +57,8 @@ function toInput(definition: OrdemRitualDefinition): OrdemRitualInput {
 
 export function RitualsPanel({ characterId }: { characterId: string }) {
 	const feedback = useRpgRollFeedback();
+	const queryClient = useQueryClient();
+	const noteDrafts = useEntryNoteDrafts();
 	const [query, setQuery] = useState("");
 	const [element, setElement] = useState("all");
 	const [catalogQuery, setCatalogQuery] = useState("");
@@ -79,11 +83,24 @@ export function RitualsPanel({ characterId }: { characterId: string }) {
 		NotificationAction.RitualAdd,
 	);
 	const updateEntry = useDomainMutation(
-		(input: { entryId: string; definitionId?: string; notes?: string }) =>
-			ritualApi.updateEntry(characterId, input.entryId, {
+		async (input: { entryId: string; definitionId?: string; notes?: string }) => {
+			const saved = await ritualApi.updateEntry(characterId, input.entryId, {
 				definitionId: input.definitionId,
 				notes: input.notes,
-			}),
+			});
+			if (input.notes !== undefined) {
+				queryClient.setQueryData<CharacterRitual[]>(
+					keys.rituals(characterId),
+					(rituals) =>
+						rituals?.map((ritual) =>
+							ritual.entry.id === saved.id
+								? { ...ritual, entry: { ...ritual.entry, notes: saved.notes } }
+								: ritual,
+						),
+				);
+			}
+			return saved;
+		},
 		[keys.rituals(characterId)],
 		NotificationAction.RitualSave,
 	);
@@ -109,6 +126,7 @@ export function RitualsPanel({ characterId }: { characterId: string }) {
 		NotificationAction.RitualHomebrewDelete,
 	);
 	const pending =
+		noteDrafts.pending ||
 		add.isPending ||
 		updateEntry.isPending ||
 		removeEntry.isPending ||
@@ -241,10 +259,16 @@ export function RitualsPanel({ characterId }: { characterId: string }) {
 								key={selected.entry.id}
 								ritual={selected}
 								pending={pending}
+								notes={noteDrafts.bind(
+									selected.entry.id,
+									selected.entry.notes,
+									(notes) =>
+										updateEntry.mutateAsync({
+											entryId: selected.entry.id,
+											notes,
+										}),
+								)}
 								onRoll={roll}
-								onNotesChange={(notes) =>
-									updateEntry.mutate({ entryId: selected.entry.id, notes })
-								}
 								onEditDefinition={() =>
 									setEditor({
 										definition: selected.definition,

@@ -1,6 +1,6 @@
 import { NotificationAction } from "@/shared/lib/notification-messages";
 import { useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	RpgEmptyState,
 	RpgErrorState,
@@ -22,6 +22,7 @@ import { CatalogPickerModal } from "@/features/characters/ordem/content/CatalogP
 import { ContentPanelHeader } from "@/features/characters/ordem/content/ContentPanelHeader";
 import { InventoryCard } from "@/features/characters/ordem/content/InventoryCard";
 import { InventoryList } from "@/features/characters/ordem/content/InventoryList";
+import { useEntryNoteDrafts } from "@/features/characters/ordem/content/useEntryNoteDrafts";
 import { InventoryForm } from "@/features/characters/ordem/content/InventoryForm";
 import { emptyInventoryInput } from "@/features/characters/ordem/content/content-defaults";
 import {
@@ -60,6 +61,8 @@ function toInput(definition: OrdemInventoryDefinition): OrdemInventoryInput {
 
 export function InventoryPanel({ characterId }: { characterId: string }) {
 	const feedback = useRpgRollFeedback();
+	const queryClient = useQueryClient();
+	const noteDrafts = useEntryNoteDrafts();
 	const [query, setQuery] = useState("");
 	const [kind, setKind] = useState("all");
 	const [catalogQuery, setCatalogQuery] = useState("");
@@ -89,8 +92,25 @@ export function InventoryPanel({ characterId }: { characterId: string }) {
 		NotificationAction.ItemAdd,
 	);
 	const updateEntry = useDomainMutation(
-		(input: { entryId: string; patch: InventoryEntryPatch }) =>
-			inventoryApi.updateEntry(characterId, input.entryId, input.patch),
+		async (input: { entryId: string; patch: InventoryEntryPatch }) => {
+			const saved = await inventoryApi.updateEntry(
+				characterId,
+				input.entryId,
+				input.patch,
+			);
+			if (input.patch.notes !== undefined) {
+				queryClient.setQueryData<CharacterInventoryItem[]>(
+					keys.inventory(characterId),
+					(items) =>
+						items?.map((item) =>
+							item.entry.id === saved.id
+								? { ...item, entry: { ...item.entry, notes: saved.notes } }
+								: item,
+						),
+				);
+			}
+			return saved;
+		},
 		[keys.inventory(characterId), keys.attacks(characterId)],
 		NotificationAction.ItemSave,
 	);
@@ -123,6 +143,7 @@ export function InventoryPanel({ characterId }: { characterId: string }) {
 	);
 
 	const pending =
+		noteDrafts.pending ||
 		add.isPending ||
 		updateEntry.isPending ||
 		removeEntry.isPending ||
@@ -280,6 +301,15 @@ export function InventoryPanel({ characterId }: { characterId: string }) {
 								characterId={characterId}
 								item={selected}
 								pending={pending}
+								notes={noteDrafts.bind(
+									selected.entry.id,
+									selected.entry.notes,
+									(notes) =>
+										updateEntry.mutateAsync({
+											entryId: selected.entry.id,
+											patch: { notes },
+										}),
+								)}
 								onUpdate={(patch) =>
 									updateEntry.mutate({ entryId: selected.entry.id, patch })
 								}
