@@ -1,5 +1,4 @@
 import { can } from "@/shared/api/access";
-import { useState } from "react";
 import type { IconType } from "react-icons";
 import {
 	PiDropThin,
@@ -8,7 +7,11 @@ import {
 	PiLightningThin,
 	PiSpiralThin,
 } from "react-icons/pi";
-import { RpgButton, RpgInput } from "@/components/primitives/RpgControls";
+import { RpgButton } from "@/components/primitives/RpgControls";
+import {
+	EntryNotesInput,
+	type EntryNotesBinding,
+} from "@/features/characters/ordem/content/EntryNotesInput";
 import type {
 	CharacterRitual,
 	RitualElement,
@@ -161,19 +164,18 @@ function TierSummary({
 export function RitualCard({
 	ritual,
 	pending,
+	notes,
 	onRoll,
-	onNotesChange,
 	onEditDefinition,
 	onRemove,
 }: {
 	ritual: CharacterRitual;
 	pending: boolean;
+	notes: EntryNotesBinding;
 	onRoll: (label: string, expression: string) => void;
-	onNotesChange: (notes: string) => void;
 	onEditDefinition: () => void;
 	onRemove: () => void;
 }) {
-	const [notes, setNotes] = useState(ritual.entry.notes);
 	const definition = ritual.definition;
 	return (
 		<article className="@container flex min-w-0 flex-col gap-3">
@@ -299,16 +301,7 @@ export function RitualCard({
 					</p>
 				)}
 			</div>
-			<RpgInput
-				label="Notas da ficha"
-				value={notes}
-				onChange={setNotes}
-				onBlur={() => {
-					if (notes !== ritual.entry.notes) onNotesChange(notes);
-				}}
-				multiline
-				disabled={pending}
-			/>
+			<EntryNotesInput {...notes} pending={pending} />
 			<div className="flex flex-wrap justify-end gap-2 border-t border-(--edge) pt-3">
 				{can("homebrew") && (
 					<RpgButton secondary disabled={pending} onClick={onEditDefinition}>
