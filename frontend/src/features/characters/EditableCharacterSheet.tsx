@@ -3,7 +3,10 @@ import { can } from "@/shared/api/access";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDebouncer } from "@tanstack/react-pacer";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createLevelUpCoordinator } from "@/features/characters/level-up-coordinator";
+import { refreshLevelUpSheet } from "@/features/characters/level-up-refresh";
+import { levelUpQuery } from "@/shared/api/level-up";
 import type {
 	CharacterInput,
 	CharacterSheet,
@@ -59,6 +62,12 @@ export function EditableCharacterSheet({
 		createDraft(character),
 	);
 	const queryClient = useQueryClient();
+	const [levelUp] = useState(createLevelUpCoordinator);
+	const levelUpState = useSyncExternalStore(levelUp.subscribe, levelUp.getSnapshot);
+	const enabledLevelUp = !!character.campaignId && !character.npc && sheetKey === character.id;
+	const levelUpEvents = useQuery({ ...levelUpQuery(sheetKey), enabled: enabledLevelUp });
+	const guidedBasePowers = !!character.assistedLevelUp ||
+		(!!enabledLevelUp && !!levelUpEvents.data?.some((event) => !event.completedAt));
 	const scene = useQuery({ ...activeQuery, enabled: can("combat") }).data
 		?.scene;
 	const offline = useCombatSync(
@@ -73,6 +82,7 @@ export function EditableCharacterSheet({
 	const generation = useRef(0);
 	const revision = useRef(character.revision);
 	const dirty = useRef(false);
+	const [draftPending, setDraftPending] = useState(false);
 	const [conflict, setConflict] = useState(false);
 	useEffect(() => {
 		if (character.revision <= revision.current) return;
@@ -89,6 +99,9 @@ export function EditableCharacterSheet({
 	const draftVersion = useRef(0);
 	const queueRef = useRef<Promise<void>>(Promise.resolve());
 	const skillsDirty = useRef(false);
+	const [skillsPending, setSkillsPending] = useState(false);
+	const skillsVersion = useRef(0);
+	const skillsGeneration = useRef(0);
 	useEffect(() => {
 		if (!skillsDirty.current && skillsQuery.data) {
 			setSkills(skillsQuery.data);
@@ -101,7 +114,7 @@ export function EditableCharacterSheet({
 			const version = draftVersion.current;
 			queueRef.current = queueRef.current.then(async () => {
 				try {
-					if (queued !== generation.current || version !== draftVersion.current)
+					if (queued !== generation.current || version !== draftVersion.current || !dirty.current)
 						return;
 					const snapshot = draftRef.current;
 					const saved = await characterApi.update(sheetKey, {
@@ -113,6 +126,7 @@ export function EditableCharacterSheet({
 					const latest = draftRef.current;
 					if (latest === snapshot) {
 						dirty.current = false;
+						setDraftPending(false);
 						draftRef.current = createDraft(saved);
 						setDraft(draftRef.current);
 						setConflict(false);
@@ -145,7 +159,7 @@ export function EditableCharacterSheet({
 					void queryClient.invalidateQueries({
 						queryKey: keys.attacks(sheetKey),
 					});
-					if (version === versionRef.current) setStatus("saved");
+					if (!dirty.current && !skillsDirty.current) setStatus("saved");
 				} catch (error: unknown) {
 					if (queued !== generation.current) return;
 					if (error instanceof ApiError && error.code === "CONFLICT") {
@@ -154,7 +168,7 @@ export function EditableCharacterSheet({
 							queryKey: keys.character(sheetKey),
 						});
 					}
-					if (version === versionRef.current) setStatus("error");
+					if (version === draftVersion.current) setStatus("error");
 				}
 			});
 		},
@@ -162,10 +176,17 @@ export function EditableCharacterSheet({
 	);
 	const saveSkills = useDebouncer(
 		() => {
-			const snapshot = skillsRef.current;
-			const version = versionRef.current;
+			const queued = skillsGeneration.current;
+			const version = skillsVersion.current;
 			queueRef.current = queueRef.current.then(async () => {
 				try {
+					if (
+						queued !== skillsGeneration.current ||
+						version !== skillsVersion.current ||
+						!skillsDirty.current
+					)
+						return;
+					const snapshot = skillsRef.current;
 					const saved = await characterApi.updateSkills(
 						sheetKey,
 						snapshot.map((skill) => ({
@@ -175,8 +196,10 @@ export function EditableCharacterSheet({
 							otherBonus: skill.otherBonus,
 						})),
 					);
+					if (queued !== skillsGeneration.current) return;
 					if (skillsRef.current === snapshot) {
 						skillsDirty.current = false;
+						setSkillsPending(false);
 						skillsRef.current = saved;
 						setSkills(saved);
 					}
@@ -184,15 +207,17 @@ export function EditableCharacterSheet({
 					void queryClient.invalidateQueries({
 						queryKey: keys.attacks(sheetKey),
 					});
-					if (version === versionRef.current) setStatus("saved");
+					if (!dirty.current && !skillsDirty.current) setStatus("saved");
 				} catch {
-					if (version === versionRef.current) setStatus("error");
+					if (queued === skillsGeneration.current && version === skillsVersion.current)
+						setStatus("error");
 				}
 			});
 		},
 		{ wait: 700 },
 	);
 	const updateDraft = (next: CharacterInput) => {
+		if (levelUp.getSnapshot() !== "idle") return;
 		const previous = draftRef.current.systemData;
 		const data = next.systemData;
 		const progressionChanged =
@@ -200,6 +225,7 @@ export function EditableCharacterSheet({
 			data.kind === "ordem-paranormal" &&
 			(previous.level !== data.level || previous.nex !== data.nex);
 		dirty.current = true;
+		setDraftPending(true);
 		setDraft(next);
 		draftRef.current = next;
 		versionRef.current += 1;
@@ -209,12 +235,53 @@ export function EditableCharacterSheet({
 		if (progressionChanged) saveDraft.flush();
 	};
 	const updateSkills = (next: CharacterSkill[]) => {
+		if (levelUp.getSnapshot() !== "idle") return;
 		skillsDirty.current = true;
+		setSkillsPending(true);
 		setSkills(next);
 		skillsRef.current = next;
 		versionRef.current += 1;
+		skillsVersion.current = versionRef.current;
 		setStatus("pending");
 		saveSkills.maybeExecute();
+	};
+	const refreshAfterLevelUp = async () => {
+		const fresh = await refreshLevelUpSheet(queryClient, sheetKey);
+		// Cancel stale debounces and adopt the server's authoritative character
+		// and full skill list before the mutation gate releases.
+		generation.current += 1;
+		skillsGeneration.current += 1;
+		saveDraft.cancel();
+		saveSkills.cancel();
+		revision.current = fresh.character.revision;
+		draftRef.current = createDraft(fresh.character);
+		skillsRef.current = fresh.skills;
+		setDraft(draftRef.current);
+		setSkills(fresh.skills);
+		setConflict(false);
+		setStatus("saved");
+	};
+	const runLevelUp = (action: () => Promise<unknown>) =>
+		levelUp.run({
+			isClean: () => !dirty.current && !skillsDirty.current && !conflict,
+			drain: () => queueRef.current,
+			mutate: action,
+			refresh: refreshAfterLevelUp,
+		});
+	const retryLevelUpRefresh = () =>
+		void levelUp.retryRefresh(refreshAfterLevelUp).catch(() => undefined);
+	const levelUpBlocked = draftPending || skillsPending || conflict ||
+		skillsQuery.isPending || skillsQuery.isError || levelUpState !== "idle";
+	const retrySaves = () => {
+		setStatus("pending");
+		if (dirty.current) {
+			saveDraft.maybeExecute();
+			saveDraft.flush();
+		}
+		if (skillsDirty.current) {
+			saveSkills.maybeExecute();
+			saveSkills.flush();
+		}
 	};
 	const isOrdem = draft.systemData.kind === "ordem-paranormal";
 	const View = characterSheetRegistry.get(draft.systemData.kind)?.View;
@@ -238,6 +305,7 @@ export function EditableCharacterSheet({
 			character={draft}
 			characterId={sheetKey}
 			readiness={isOrdem}
+			guidedBasePowers={guidedBasePowers}
 			skills={skills.length > 0 ? skills : (skillsQuery.data ?? [])}
 			skillsStatus={
 				skillsQuery.isPending
@@ -256,9 +324,12 @@ export function EditableCharacterSheet({
 			<AutoSaveIndicator status={status} />
 			<CharacterLevelUpInbox
 				sheetRef={sheetKey}
-				enabled={
-					!!character.campaignId && !character.npc && sheetKey === character.id
-				}
+				enabled={enabledLevelUp}
+				blocked={levelUpBlocked}
+				busy={levelUpState === "running"}
+				refreshRequired={levelUpState === "refresh-required"}
+				run={runLevelUp}
+				retryRefresh={retryLevelUpRefresh}
 			/>
 			{!character.campaignId && <CharacterDeleteAction character={character} />}
 		</div>
@@ -330,6 +401,22 @@ export function EditableCharacterSheet({
 					Reconectando à mesa. Confira os valores antes de editar.
 				</p>
 			)}
+			{levelUpState === "refresh-required" && (
+				<div role="alert" className="flex flex-wrap items-center gap-2 border border-(--danger) p-3">
+					Dados da evolução ainda não atualizados. Edição temporariamente bloqueada.
+					<RpgButton secondary onClick={retryLevelUpRefresh}>
+						Recarregar ficha
+					</RpgButton>
+				</div>
+			)}
+			{status === "error" && (draftPending || skillsPending) && !conflict && (
+				<div role="alert" className="flex flex-wrap items-center gap-2">
+					Alterações pendentes não salvas.
+					<RpgButton secondary onClick={retrySaves} disabled={levelUpState !== "idle"}>
+						Tentar salvar alterações
+					</RpgButton>
+				</div>
+			)}
 			{conflict && (
 				<div role="alert">
 					Ficha alterada em outra tela. Rascunho preservado.
@@ -372,6 +459,7 @@ export function EditableCharacterSheet({
 			)}
 			{draft.systemData.kind === "ordem-paranormal" ? (
 				<OrdemReadinessSheet
+					editingLocked={levelUpState !== "idle"}
 					identity={identity}
 					summary={
 						<OrdemHeaderStats

@@ -43,7 +43,7 @@ func (s *Character) CreateComplete(ctx context.Context, in CreationInput) (domai
 		}
 		service := &Character{repo: repo, images: s.images, actor: s.actor}
 		var err error
-		saved, err = service.Create(ctx, in.Input)
+		saved, err = service.createPreparedCharacter(ctx, in.Input)
 		if err != nil {
 			return err
 		}
@@ -70,8 +70,34 @@ func (s *Character) CreateComplete(ctx context.Context, in CreationInput) (domai
 		if err != nil {
 			return err
 		}
+		powerService := supplements.NewService(tx, s.repo.UserID)
+		var chosen initialProgressionSelections
+		if saved.AssistedLevelUp {
+			available, err := powerService.PowersForSources(ctx, access.PowerSources(), saved.ID, saved.SystemData)
+			if err != nil {
+				return err
+			}
+			chosen, err = repo.initialProgressionSelections(ctx, saved, in.Rituals, in.Powers, available)
+			if err != nil {
+				return err
+			}
+			for _, power := range chosen.Powers {
+				milestone := equivalentNEX(saved.SystemData)
+				if power.NEXBased {
+					milestone = saved.SystemData.NEX
+				}
+				if !assistedPowerEligibleAt(power, milestone, saved.SystemData.NEX) {
+					return apperr.ErrCampaignRestriction
+				}
+			}
+		}
 		for _, id := range in.Powers {
-			if err := supplements.NewService(tx, s.repo.UserID).SetPowerForSources(ctx, access.PowerSources(), saved.ID, saved.SystemData, id, true); err != nil {
+			if err := powerService.SetPowerForSources(ctx, access.PowerSources(), saved.ID, saved.SystemData, id, true); err != nil {
+				return err
+			}
+		}
+		if saved.AssistedLevelUp {
+			if err := service.recordLevelUp(ctx, domain.Character{}, saved, true, chosen); err != nil {
 				return err
 			}
 		}

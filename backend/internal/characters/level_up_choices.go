@@ -27,6 +27,9 @@ func (s *Character) ResolveLevelUp(ctx context.Context, id, eventID string, inde
 		if ch.NPC || ch.CampaignID == nil || s.actor != ch.OwnerID {
 			return apperr.ErrCampaignRestriction
 		}
+		if _, err := repo.lockAssistedCharacterCampaign(ctx, ch); err != nil {
+			return err
+		}
 		var row struct {
 			ID, Payload string
 			CompletedAt *time.Time
@@ -64,7 +67,7 @@ func (s *Character) ResolveLevelUp(ctx context.Context, id, eventID string, inde
 			}
 		}
 		gain := event.Gains[index]
-		label, additional, err := service.applyLevelUpChoice(ctx, ch, gain, value)
+		label, additional, err := service.applyLevelUpChoice(ctx, ch, event, gain, value)
 		if err != nil {
 			return err
 		}
@@ -85,7 +88,7 @@ func (s *Character) ResolveLevelUp(ctx context.Context, id, eventID string, inde
 	})
 }
 
-func (s *Character) applyLevelUpChoice(ctx context.Context, ch domain.Character, gain LevelUpGain, value string) (string, []LevelUpGain, error) {
+func (s *Character) applyLevelUpChoice(ctx context.Context, ch domain.Character, event LevelUpEvent, gain LevelUpGain, value string) (string, []LevelUpGain, error) {
 	if strings.HasPrefix(value, "manual:") {
 		detail := strings.TrimSpace(strings.TrimPrefix(value, "manual:"))
 		if detail == "" || len([]rune(detail)) > 300 {
@@ -159,24 +162,34 @@ func (s *Character) applyLevelUpChoice(ctx context.Context, ch domain.Character,
 		if err != nil {
 			return "", nil, err
 		}
-		extras, err := supplements.NewService(s.repo.DB, s.repo.UserID).PowersForSources(ctx, access.PowerSources(), ch.ID, ch.SystemData)
+		historical := historicalChoiceData(event, gain, ch.SystemData)
+		extras, err := supplements.NewService(s.repo.DB, s.repo.UserID).PowersForSources(ctx, access.PowerSources(), ch.ID, historical)
 		if err != nil {
 			return "", nil, err
 		}
 		for _, power := range append(base, extras...) {
-			if power.ID != selected || power.Selected || power.Automatic || power.ChoiceKind != "" || power.NEXBased || power.AbilityType != "CLASS_POWER" && power.AbilityType != "CLASS_POWER_SHARED" {
+			if power.ID != selected || power.Selected || power.Automatic || power.GuidedChoice || power.ChoiceKind != "" || power.NEXBased || power.AbilityType != "CLASS_POWER" && power.AbilityType != "CLASS_POWER_SHARED" {
 				continue
 			}
-			if power.RequiredProgression != nil && *power.RequiredProgression > float64(gain.Milestone) {
+			if !assistedPowerEligibleAt(power, gain.Milestone, historical.NEX) {
 				return "", nil, apperr.ErrCampaignRestriction
 			}
-			handled, err := s.SetAssistedPower(ctx, ch.ID, selected, true)
-			if err != nil {
-				return "", nil, err
-			}
-			if !handled {
-				if err := supplements.NewService(s.repo.DB, s.repo.UserID).SetPowerForSources(ctx, access.PowerSources(), ch.ID, ch.SystemData, selected, true); err != nil {
+			if power.SupplementID == "" {
+				if err := s.repo.acquireAssistedClassPower(ctx, ch, power, gain.Milestone, historical.NEX); err != nil {
 					return "", nil, err
+				}
+			} else {
+				if err := supplements.NewService(s.repo.DB, s.repo.UserID).SetPowerForSources(ctx, access.PowerSources(), ch.ID, historical, selected, true); err != nil {
+					return "", nil, err
+				}
+				// A catalog power selected through this award must remain associated
+				// with the consumed slot rather than becoming a removable manual pick.
+				result := s.repo.DB.WithContext(ctx).Exec("UPDATE core.character_ability SET acquisition_source='assisted-choice',acquired_at_progression=? WHERE character_id=? AND ability_id=?", gain.Milestone, ch.ID, power.ID)
+				if result.Error != nil {
+					return "", nil, result.Error
+				}
+				if result.RowsAffected != 1 {
+					return "", nil, apperr.ErrConflict
 				}
 			}
 			return power.Name, []LevelUpGain{{Kind: "automatic", Name: power.Name, Detail: "Poder escolhido e registrado na ficha.", Milestone: gain.Milestone, AbilityID: power.ID}}, nil

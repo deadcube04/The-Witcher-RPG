@@ -23,6 +23,7 @@ type PowerChoice struct {
 }
 type Power struct {
 	Automatic           bool          `json:"automatic,omitempty" gorm:"-"`
+	GuidedChoice        bool          `json:"guidedChoice,omitempty" gorm:"-"`
 	NEXBased            bool          `json:"nexBased,omitempty" gorm:"-"`
 	Slug                string        `json:"-"`
 	ChoiceKind          string        `json:"choiceKind,omitempty" gorm:"-"`

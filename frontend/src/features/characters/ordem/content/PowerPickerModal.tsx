@@ -2,6 +2,7 @@ import { RpgEmptyState } from "@/components/feedback/RemoteState";
 import { RpgModal } from "@/components/overlay/RpgModal";
 import { RpgSearchInput } from "@/components/primitives/RpgSearchInput";
 import { PowerCard } from "@/features/characters/ordem/content/PowerCard";
+import { requiresGuidedPowerChoice } from "@/features/characters/ordem/content/guided-power-choice";
 import type { SupplementPower } from "@/shared/contracts/supplement-power";
 
 export function PowerPickerModal({
@@ -11,6 +12,7 @@ export function PowerPickerModal({
 	powers,
 	currentProgression,
 	currentNEX,
+	guidedBasePowers = false,
 	pending,
 	error,
 	onAdd,
@@ -22,6 +24,7 @@ export function PowerPickerModal({
 	powers: SupplementPower[];
 	currentProgression: number;
 	currentNEX: number;
+	guidedBasePowers?: boolean;
 	pending: boolean;
 	error: Error | null;
 	onAdd: (power: SupplementPower) => void;
@@ -65,6 +68,7 @@ export function PowerPickerModal({
 									power.nexBased ? currentNEX : currentProgression
 								}
 								pending={pending}
+								guidedChoiceRequired={requiresGuidedPowerChoice(guidedBasePowers, power)}
 								onChoose={() => onAdd(power)}
 							/>
 						))}

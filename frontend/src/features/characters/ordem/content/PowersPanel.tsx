@@ -11,6 +11,7 @@ import { RepeatablePowerChoices } from "@/features/characters/ordem/content/Repe
 import { PowerCard } from "@/features/characters/ordem/content/PowerCard";
 import { PowerPickerModal } from "@/features/characters/ordem/content/PowerPickerModal";
 import { powerTypeOptions } from "@/features/characters/ordem/content/power-options";
+import { requiresGuidedPowerChoice, isGuidedPowerProtected } from "@/features/characters/ordem/content/guided-power-choice";
 import { characterApi } from "@/shared/api/domains";
 import { keys, queries, useDomainMutation } from "@/shared/api/queries";
 import type { OrdemData } from "@/shared/contracts/character-sheet";
@@ -20,9 +21,11 @@ import { matchesName } from "@/shared/lib/search";
 export function PowersPanel({
 	characterId,
 	progression,
+	guidedBasePowers = false,
 }: {
 	characterId: string;
 	progression: OrdemData;
+	guidedBasePowers?: boolean;
 }) {
 	const [query, setQuery] = useState("");
 	const [type, setType] = useState("all");
@@ -114,9 +117,10 @@ export function PowersPanel({
 							power={power}
 							currentProgression={power.nexBased ? progression.nex : current}
 							pending={mutation.isPending}
-							onChoose={() =>
-								mutation.mutate({ id: power.id, selected: false })
-							}
+							onChoose={() => {
+								if (isGuidedPowerProtected(power)) return;
+								mutation.mutate({ id: power.id, selected: false });
+							}}
 						/>
 					))}
 				</div>
@@ -128,14 +132,16 @@ export function PowersPanel({
 				powers={available}
 				currentProgression={current}
 				currentNEX={progression.nex}
+				guidedBasePowers={guidedBasePowers}
 				pending={mutation.isPending}
 				error={mutation.error}
-				onAdd={(power) =>
+				onAdd={(power) => {
+					if (requiresGuidedPowerChoice(guidedBasePowers, power)) return;
 					mutation.mutate(
 						{ id: power.id, selected: true },
 						{ onSuccess: () => setCatalogOpen(false) },
-					)
-				}
+					);
+				}}
 				onClose={() => setCatalogOpen(false)}
 			/>
 		</section>

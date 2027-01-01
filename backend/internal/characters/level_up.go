@@ -26,14 +26,11 @@ type LevelUpEvent struct {
 }
 
 func (r *Repository) assistedSettings(ctx context.Context, campaignID string) (*domain.AssistedLevelUpSettings, error) {
-	return r.readAssistedSettings(ctx, campaignID, false)
+	return r.readAssistedSettings(ctx, campaignID)
 }
-func (r *Repository) readAssistedSettings(ctx context.Context, campaignID string, lock bool) (*domain.AssistedLevelUpSettings, error) {
+func (r *Repository) readAssistedSettings(ctx context.Context, campaignID string) (*domain.AssistedLevelUpSettings, error) {
 	var row struct{ AssistedStartNex, AssistedStartLevel *int }
 	query := "SELECT assisted_start_nex,assisted_start_level FROM ordem.campaign_settings WHERE campaign_id=?"
-	if lock {
-		query += " FOR SHARE"
-	}
 	if err := r.DB.WithContext(ctx).Raw(query, campaignID).Scan(&row).Error; err != nil {
 		return nil, err
 	}
@@ -47,7 +44,7 @@ func (s *Character) checkAssistedProgression(ctx context.Context, old domain.Cha
 	if old.NPC || old.CampaignID == nil {
 		return nil
 	}
-	settings, err := s.repo.readAssistedSettings(ctx, *old.CampaignID, true)
+	settings, err := s.repo.readAssistedSettings(ctx, *old.CampaignID)
 	if err != nil {
 		return err
 	}
@@ -61,7 +58,7 @@ func (s *Character) initializeAssistedProgression(ctx context.Context, in *domai
 	if in.NPC || in.CampaignID == nil {
 		return nil
 	}
-	settings, err := s.repo.readAssistedSettings(ctx, *in.CampaignID, true)
+	settings, err := s.repo.readAssistedSettings(ctx, *in.CampaignID)
 	if err != nil {
 		return err
 	}
@@ -99,17 +96,25 @@ func (s *Character) AdvanceAssisted(ctx context.Context, id, kind string, revisi
 		if old.NPC || old.CampaignID == nil {
 			return apperr.ErrCampaignRestriction
 		}
-		var master string
-		if err := tx.WithContext(ctx).Table("core.campaign").Select("owner_user_id").Where("id=? AND status='active'", *old.CampaignID).Scan(&master).Error; err != nil {
+		master, err := repo.lockAssistedCharacterCampaign(ctx, old)
+		if err != nil {
 			return err
 		}
-		if master == "" || master != s.actor {
+		old, err = repo.Character(ctx, id)
+		if err != nil {
+			return err
+		}
+		var active bool
+		if err := tx.WithContext(ctx).Raw("SELECT status='active' FROM core.campaign WHERE id=?", *old.CampaignID).Scan(&active).Error; err != nil {
+			return err
+		}
+		if !active || master != s.actor {
 			return apperr.ErrCampaignRestriction
 		}
 		if revision != old.Revision {
 			return apperr.ErrConflict
 		}
-		cfg, err := repo.readAssistedSettings(ctx, *old.CampaignID, true)
+		cfg, err := repo.readAssistedSettings(ctx, *old.CampaignID)
 		if err != nil {
 			return err
 		}
@@ -138,7 +143,7 @@ func (s *Character) AdvanceAssisted(ctx context.Context, id, kind string, revisi
 }
 
 // Record the immutable award summary in the same transaction as progression.
-func (s *Character) recordLevelUp(ctx context.Context, before, after domain.Character, initial bool) error {
+func (s *Character) recordLevelUp(ctx context.Context, before, after domain.Character, initial bool, wizard ...initialProgressionSelections) error {
 	from, to := equivalentNEX(before.SystemData), equivalentNEX(after.SystemData)
 	if initial {
 		from = 0
@@ -162,6 +167,9 @@ func (s *Character) recordLevelUp(ctx context.Context, before, after domain.Char
 		gains = append(gains, LevelUpGain{Kind: "reference", Name: "Exposição paranormal", Detail: "O NEX mudou independentemente do nível. Confira os efeitos de exposição e afinidade das regras ativas.", Milestone: after.SystemData.NEX})
 	}
 	event := LevelUpEvent{FromNEX: before.SystemData.NEX, ToNEX: after.SystemData.NEX, FromLevel: before.SystemData.Level, ToLevel: after.SystemData.Level, Initial: initial, Gains: gains}
+	if initial && len(wizard) > 0 {
+		event = reconcileInitialGains(event, after.SystemData, wizard[0])
+	}
 	raw, err := json.Marshal(event)
 	if err != nil {
 		return err
@@ -208,6 +216,9 @@ func (s *Character) CompleteLevelUp(ctx context.Context, id, eventID string) err
 		}
 		if ch.NPC || ch.CampaignID == nil {
 			return apperr.ErrCampaignRestriction
+		}
+		if _, err := repo.lockAssistedCharacterCampaign(ctx, ch); err != nil {
+			return err
 		}
 		// Confirmations are ordered and idempotent.
 		var row struct {

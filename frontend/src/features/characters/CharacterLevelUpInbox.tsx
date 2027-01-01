@@ -1,8 +1,9 @@
-import { queries, keys } from "@/shared/api/queries";
+import { queries } from "@/shared/api/queries";
+import { meetsHistoricalNex } from "@/features/characters/historical-nex";
 import type { OrdemData } from "@/shared/contracts/character-sheet";
 import type { SelectOption } from "@/components/primitives/RpgControls";
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
 	RpgButton,
 	RpgCheckbox,
@@ -12,7 +13,6 @@ import {
 import { RpgModal } from "@/components/overlay/RpgModal";
 import {
 	levelUpApi,
-	levelUpKey,
 	levelUpQuery,
 	type LevelUpEvent,
 	type LevelUpGain,
@@ -32,11 +32,15 @@ const attributeLabels: [keyof OrdemData["attributes"], string][] = [
 function ChoiceControls({
 	sheetRef,
 	gain,
+	toNex,
+	toLevel,
 	disabled,
 	onResolve,
 }: {
 	sheetRef: string;
 	gain: LevelUpGain;
+	toNex: number;
+	toLevel: number | null;
 	disabled: boolean;
 	onResolve: (value: string) => void;
 }) {
@@ -102,6 +106,7 @@ function ChoiceControls({
 						!p.automatic &&
 						!p.nexBased &&
 						["CLASS_POWER", "CLASS_POWER_SHARED"].includes(p.abilityType) &&
+						meetsHistoricalNex(p.prerequisiteText, toNex, toLevel, gain.milestone) &&
 						(p.requiredProgression === null ||
 							p.requiredProgression <= gain.milestone),
 				)
@@ -297,6 +302,8 @@ function EventDetails({
 									<ChoiceControls
 										sheetRef={sheetRef}
 										gain={gain}
+										toNex={event.toNex}
+										toLevel={event.toLevel}
 										disabled={pending || index !== first}
 										onResolve={(value) => onResolve(index, value)}
 									/>
@@ -317,11 +324,20 @@ function EventDetails({
 export function CharacterLevelUpInbox({
 	sheetRef,
 	enabled,
+	blocked,
+	busy,
+	refreshRequired,
+	run,
+	retryRefresh,
 }: {
 	sheetRef: string;
 	enabled: boolean;
+	blocked: boolean;
+	busy: boolean;
+	refreshRequired: boolean;
+	run: (action: () => Promise<unknown>) => Promise<void>;
+	retryRefresh: () => void;
 }) {
-	const client = useQueryClient();
 	const events = useQuery({
 		...levelUpQuery(sheetRef),
 		enabled,
@@ -333,9 +349,7 @@ export function CharacterLevelUpInbox({
 	const next = pending[0];
 	const open = !!next && dismissed !== next.id;
 	const complete = useMutation({
-		mutationFn: (id: string) => levelUpApi.complete(sheetRef, id),
-		onSuccess: () =>
-			client.invalidateQueries({ queryKey: levelUpKey(sheetRef) }),
+		mutationFn: (id: string) => run(() => levelUpApi.complete(sheetRef, id)),
 	});
 	const resolve = useMutation({
 		mutationFn: ({
@@ -346,17 +360,14 @@ export function CharacterLevelUpInbox({
 			id: string;
 			index: number;
 			value: string;
-		}) => levelUpApi.resolve(sheetRef, id, index, value),
-		onSuccess: async () => {
-			await client.invalidateQueries({ queryKey: keys.character(sheetRef) });
-			await client.invalidateQueries({ queryKey: levelUpKey(sheetRef) });
-		},
+		}) => run(() => levelUpApi.resolve(sheetRef, id, index, value)),
 	});
 	if (
 		!enabled ||
 		(!events.isPending && !events.isError && !events.data?.length)
 	)
 		return null;
+	const mutationPending = resolve.isPending || complete.isPending || busy;
 	const choicesPending = next?.gains.some(
 		(g) => requiresChoice(g.kind) && !g.resolved,
 	);
@@ -378,19 +389,19 @@ export function CharacterLevelUpInbox({
 						: "Sua ficha evoluiu!"
 				}
 				onClose={() => setDismissed(next?.id)}
-				pending={complete.isPending || resolve.isPending}
+				pending={mutationPending}
 				footer={
 					<div className="flex flex-wrap justify-end gap-2">
 						<RpgButton
 							secondary
-							disabled={resolve.isPending || complete.isPending}
+							disabled={mutationPending}
 							onClick={() => setDismissed(next?.id)}
 						>
 							Continuar na ficha
 						</RpgButton>
 						<RpgButton
 							loading={complete.isPending}
-							disabled={choicesPending || !next}
+							disabled={choicesPending || !next || blocked || mutationPending}
 							onClick={() => next && complete.mutate(next.id)}
 						>
 							Concluir evolução
@@ -398,6 +409,18 @@ export function CharacterLevelUpInbox({
 					</div>
 				}
 			>
+				{refreshRequired ? (
+					<div role="alert" className="mb-3 space-y-2 border border-(--danger) p-3">
+						<p>Não foi possível atualizar a ficha. Recarregue os dados antes de continuar.</p>
+						<RpgButton secondary onClick={retryRefresh} disabled={mutationPending}>
+							Recarregar dados da evolução
+						</RpgButton>
+					</div>
+				) : blocked && !mutationPending ? (
+					<p role="status" className="mb-3 text-sm text-(--muted)">
+						As escolhas aguardam o salvamento das alterações da ficha. Use Continuar na ficha para resolver erros de salvamento.
+					</p>
+				) : null}
 				{next && (
 					<>
 						<p className="mb-3 text-sm">
@@ -406,7 +429,7 @@ export function CharacterLevelUpInbox({
 						<EventDetails
 							sheetRef={sheetRef}
 							event={next}
-							pending={resolve.isPending}
+							pending={blocked || mutationPending}
 							onResolve={(index, value) =>
 								resolve.mutate({ id: next.id, index, value })
 							}

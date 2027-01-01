@@ -98,9 +98,30 @@ func (r *Repository) grantFixedProgression(ctx context.Context, ch domain.Charac
 	return result, nil
 }
 
+// AssistedPowerProtection distinguishes automatic grants from guided choices.
+type AssistedPowerProtection struct {
+	Automatic, GuidedChoice bool
+}
+
+func assistedPowerProtectionForSource(source string) AssistedPowerProtection {
+	return AssistedPowerProtection{Automatic: source == "assisted-fixed", GuidedChoice: source == "assisted-choice"}
+}
+
+// Both automatic grants and completed guided choices must remain in the sheet:
+// deleting them through the generic editor would lose the consumed award.
+func (p AssistedPowerProtection) guardMutation(selected bool) (bool, error) {
+	if !p.Automatic && !p.GuidedChoice {
+		return false, nil
+	}
+	if !selected {
+		return true, apperr.ErrCampaignRestriction
+	}
+	return true, nil
+}
+
 // Base class powers and acquired abilities were not part of the supplement
 // catalog. Show them alongside it without widening other sheets' choices.
-func (s *Character) AssistedPowers(ctx context.Context, id string) ([]supplements.Power, map[string]bool, error) {
+func (s *Character) AssistedPowers(ctx context.Context, id string) ([]supplements.Power, map[string]AssistedPowerProtection, error) {
 	ch, err := s.repo.Character(ctx, id)
 	if err != nil {
 		return nil, nil, err
@@ -114,15 +135,13 @@ func (s *Character) AssistedPowers(ctx context.Context, id string) ([]supplement
 		}
 		allowedChoices = pending > 0
 	}
-	automatic := map[string]bool{}
+	protection := map[string]AssistedPowerProtection{}
 	var selected []struct{ AbilityID, AcquisitionSource string }
 	if err := s.repo.DB.WithContext(ctx).Table("core.character_ability").Select("ability_id,coalesce(acquisition_source,'') AS acquisition_source").Where("character_id=?", id).Scan(&selected).Error; err != nil {
 		return nil, nil, err
 	}
 	for _, v := range selected {
-		if v.AcquisitionSource == "assisted-fixed" {
-			automatic[v.AbilityID] = true
-		}
+		protection[v.AbilityID] = assistedPowerProtectionForSource(v.AcquisitionSource)
 	}
 	var rows []supplements.Power
 	query := `SELECT DISTINCT a.id,a.name,a.ability_type,coalesce(a.description,'') AS effect_text,
@@ -149,41 +168,49 @@ func (s *Character) AssistedPowers(ctx context.Context, id string) ([]supplement
 				return nil, nil, err
 			}
 		}
-		row.Automatic = automatic[row.ID]
+		row.Automatic = protection[row.ID].Automatic
+		row.GuidedChoice = protection[row.ID].GuidedChoice
 		out = append(out, row)
 	}
-	return out, automatic, nil
+	return out, protection, nil
 }
 
 func (s *Character) SetAssistedPower(ctx context.Context, id, powerID string, selected bool) (bool, error) {
-	powers, automatic, err := s.AssistedPowers(ctx, id)
+	powers, protection, err := s.AssistedPowers(ctx, id)
 	if err != nil {
 		return true, err
 	}
-	if automatic[powerID] {
-		if !selected {
-			return true, apperr.ErrCampaignRestriction
-		}
-		return true, nil
+	if handled, err := protection[powerID].guardMutation(selected); handled {
+		return true, err
 	}
 	for _, row := range powers {
 		if row.ID != powerID {
 			continue
 		}
-		ch, err := s.repo.Character(ctx, id)
-		if err != nil {
-			return true, err
-		}
 		if row.Selected == selected {
 			return true, nil
 		}
 		if selected {
-			if row.RequiredProgression == nil || float64(equivalentNEX(ch.SystemData)) < *row.RequiredProgression {
-				return true, apperr.ErrCampaignRestriction
-			}
-			return true, s.repo.DB.WithContext(ctx).Exec("INSERT INTO core.character_ability(character_id,ability_id,rpg_system_id,acquisition_source) VALUES (?,?,?,'assisted-choice') ON CONFLICT DO NOTHING", id, powerID, ch.SystemID).Error
+			// Unselected base powers are exposed for the guided evolution modal;
+			// the generic editor must not grant extra powers outside an award.
+			return true, apperr.ErrCampaignRestriction
 		}
-		return true, s.repo.DB.WithContext(ctx).Exec("DELETE FROM core.character_ability WHERE character_id=? AND ability_id=? AND acquisition_source IS DISTINCT FROM 'assisted-fixed'", id, powerID).Error
+		return true, s.repo.DB.WithContext(ctx).Exec("DELETE FROM core.character_ability WHERE character_id=? AND ability_id=? AND coalesce(acquisition_source,'') NOT IN ('assisted-fixed','assisted-choice')", id, powerID).Error
 	}
 	return false, nil
+}
+
+// acquireAssistedClassPower is called only by the chronological award resolver.
+func (r *Repository) acquireAssistedClassPower(ctx context.Context, ch domain.Character, power supplements.Power, milestone, actualNEX int) error {
+	if power.SupplementID != "" || power.Selected || power.Automatic || power.GuidedChoice || power.ChoiceKind != "" || power.NEXBased || (power.AbilityType != "CLASS_POWER" && power.AbilityType != "CLASS_POWER_SHARED") || power.RequiredProgression == nil || !assistedPowerEligibleAt(power, milestone, actualNEX) {
+		return apperr.ErrCampaignRestriction
+	}
+	result := r.DB.WithContext(ctx).Exec("INSERT INTO core.character_ability(character_id,ability_id,rpg_system_id,acquisition_source,acquired_at_progression) VALUES (?,?,?,'assisted-choice',?) ON CONFLICT(character_id,ability_id) DO NOTHING", ch.ID, power.ID, ch.SystemID, milestone)
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected != 1 {
+		return apperr.ErrAlreadyAdded
+	}
+	return nil
 }

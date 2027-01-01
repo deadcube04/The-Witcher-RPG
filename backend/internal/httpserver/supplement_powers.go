@@ -54,13 +54,14 @@ func (a *API) listPowers(c *gin.Context) {
 		a.failure(c, err, "CONTENT_NOT_FOUND")
 		return
 	}
-	base, automatic, err := a.characters.AssistedPowers(c.Request.Context(), c.Param("id"))
+	base, protection, err := a.characters.AssistedPowers(c.Request.Context(), c.Param("id"))
 	if err != nil {
 		a.failure(c, err, "CONTENT_NOT_FOUND")
 		return
 	}
 	for i := range items {
-		items[i].Automatic = automatic[items[i].ID]
+		items[i].Automatic = protection[items[i].ID].Automatic
+		items[i].GuidedChoice = protection[items[i].ID].GuidedChoice
 	}
 	seen := map[string]bool{}
 	for _, item := range items {

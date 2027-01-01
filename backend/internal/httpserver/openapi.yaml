@@ -4083,6 +4083,7 @@ components:
       additionalProperties: false
       properties:
         automatic: {type: boolean}
+        guidedChoice: {type: boolean}
         id: {type: string, format: uuid}
         supplementId: {type: string, format: uuid}
         nexBased: {type: boolean}
