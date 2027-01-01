@@ -1,3 +1,4 @@
+import { CharacterLevelUpInbox } from "@/features/characters/CharacterLevelUpInbox";
 import { can } from "@/shared/api/access";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -87,12 +88,11 @@ export function EditableCharacterSheet({
 	const versionRef = useRef(0);
 	const draftVersion = useRef(0);
 	const queueRef = useRef<Promise<void>>(Promise.resolve());
-	const initializedSkills = useRef(false);
+	const skillsDirty = useRef(false);
 	useEffect(() => {
-		if (!initializedSkills.current && skillsQuery.data) {
+		if (!skillsDirty.current && skillsQuery.data) {
 			setSkills(skillsQuery.data);
 			skillsRef.current = skillsQuery.data;
-			initializedSkills.current = true;
 		}
 	}, [skillsQuery.data]);
 	const saveDraft = useDebouncer(
@@ -175,6 +175,11 @@ export function EditableCharacterSheet({
 							otherBonus: skill.otherBonus,
 						})),
 					);
+					if (skillsRef.current === snapshot) {
+						skillsDirty.current = false;
+						skillsRef.current = saved;
+						setSkills(saved);
+					}
 					queryClient.setQueryData(keys.skills(sheetKey), saved);
 					void queryClient.invalidateQueries({
 						queryKey: keys.attacks(sheetKey),
@@ -204,6 +209,7 @@ export function EditableCharacterSheet({
 		if (progressionChanged) saveDraft.flush();
 	};
 	const updateSkills = (next: CharacterSkill[]) => {
+		skillsDirty.current = true;
 		setSkills(next);
 		skillsRef.current = next;
 		versionRef.current += 1;
@@ -248,6 +254,12 @@ export function EditableCharacterSheet({
 	const saveStatus = (
 		<div className="flex shrink-0 items-center gap-1 sm:gap-2">
 			<AutoSaveIndicator status={status} />
+			<CharacterLevelUpInbox
+				sheetRef={sheetKey}
+				enabled={
+					!!character.campaignId && !character.npc && sheetKey === character.id
+				}
+			/>
 			{!character.campaignId && <CharacterDeleteAction character={character} />}
 		</div>
 	);

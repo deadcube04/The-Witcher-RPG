@@ -54,6 +54,23 @@ func (a *API) listPowers(c *gin.Context) {
 		a.failure(c, err, "CONTENT_NOT_FOUND")
 		return
 	}
+	base, automatic, err := a.characters.AssistedPowers(c.Request.Context(), c.Param("id"))
+	if err != nil {
+		a.failure(c, err, "CONTENT_NOT_FOUND")
+		return
+	}
+	for i := range items {
+		items[i].Automatic = automatic[items[i].ID]
+	}
+	seen := map[string]bool{}
+	for _, item := range items {
+		seen[item.ID] = true
+	}
+	for _, item := range base {
+		if !seen[item.ID] {
+			items = append(items, item)
+		}
+	}
 	c.JSON(200, items)
 }
 
@@ -82,6 +99,15 @@ func (a *API) setPower(c *gin.Context) {
 			a.failure(c, err, "CONTENT_NOT_FOUND")
 			return
 		}
+		c.Status(204)
+		return
+	}
+	handled, err := a.characters.SetAssistedPower(c.Request.Context(), c.Param("id"), c.Param("powerId"), *input.Selected)
+	if err != nil {
+		a.failure(c, err, "CONTENT_NOT_FOUND")
+		return
+	}
+	if handled {
 		c.Status(204)
 		return
 	}

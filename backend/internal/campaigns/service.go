@@ -82,6 +82,9 @@ func (s *Service) Create(ctx context.Context, in domain.CampaignInput) (domain.C
 	if err := s.validateSupplements(ctx, in.SystemID, in.Settings); err != nil {
 		return domain.Campaign{}, err
 	}
+	if err := s.validateAssistedLevelUp(ctx, *in.Settings); err != nil {
+		return domain.Campaign{}, err
+	}
 	if err := s.validateSupplementOrigins(ctx, in.Settings.Origins, *in.Settings); err != nil {
 		return domain.Campaign{}, err
 	}
@@ -111,6 +114,9 @@ func (s *Service) UpdateSettings(ctx context.Context, id string, settings domain
 		return domain.Campaign{}, err
 	}
 	if err := s.validateSupplements(ctx, campaign.SystemID, &settings); err != nil {
+		return domain.Campaign{}, err
+	}
+	if err := s.validateAssistedLevelUp(ctx, settings); err != nil {
 		return domain.Campaign{}, err
 	}
 	if err := s.validateSupplementOrigins(ctx, settings.Origins, settings); err != nil {

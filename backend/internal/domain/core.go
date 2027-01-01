@@ -56,12 +56,18 @@ type CampaignSelection struct {
 	AllowedIDs []string `json:"allowedIds"`
 }
 
+type AssistedLevelUpSettings struct {
+	InitialNEX   int  `json:"initialNex"`
+	InitialLevel *int `json:"initialLevel"`
+}
+
 type CampaignSettings struct {
-	Kind        string               `json:"kind"`
-	Classes     CampaignSelection    `json:"classes"`
-	Origins     CampaignSelection    `json:"origins"`
-	Supplement  *SupplementSettings  `json:"supplement"`
-	Supplements []SupplementSettings `json:"supplements,omitempty"`
+	Kind            string                   `json:"kind"`
+	AssistedLevelUp *AssistedLevelUpSettings `json:"assistedLevelUp,omitempty"`
+	Classes         CampaignSelection        `json:"classes"`
+	Origins         CampaignSelection        `json:"origins"`
+	Supplement      *SupplementSettings      `json:"supplement"`
+	Supplements     []SupplementSettings     `json:"supplements,omitempty"`
 }
 
 type SupplementSettings struct {

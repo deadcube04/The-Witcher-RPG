@@ -59,8 +59,10 @@ export function PowerCard({
 				</div>
 				<div className="min-w-0">
 					<p className="font-mono text-[11px] font-semibold uppercase tracking-wide text-(--accent)">
-						{powerTypeLabels[power.abilityType] ?? power.abilityType} · p.{" "}
-						{power.sourcePage}
+						{powerTypeLabels[power.abilityType] ?? power.abilityType}
+						{power.sourcePage > 0
+							? " · p. " + power.sourcePage
+							: " · Livro base"}
 						{source ? ` · ${source}` : ""}
 					</p>
 					<h4 className="mt-0.5 wrap-anywhere font-serif text-[1.55rem] font-semibold leading-tight">
@@ -90,14 +92,16 @@ export function PowerCard({
 				<div className="flex flex-wrap justify-end border-t border-(--edge)/70 pt-2">
 					<RpgButton
 						secondary
-						disabled={pending || (locked && !power.selected)}
+						disabled={pending || power.automatic || (locked && !power.selected)}
 						onClick={onChoose}
 					>
-						{power.selected
-							? "Remover da ficha"
-							: locked
-								? `Exige progressão ${power.requiredProgression}`
-								: "Adicionar à ficha"}
+						{power.automatic
+							? "Habilidade automática"
+							: power.selected
+								? "Remover da ficha"
+								: locked
+									? `Exige progressão ${power.requiredProgression}`
+									: "Adicionar à ficha"}
 					</RpgButton>
 				</div>
 			</div>

@@ -43,6 +43,7 @@ type OrdemData struct {
 	PELimit           int         `json:"peLimit"`
 }
 type Character struct {
+	AssistedLevelUp   bool      `json:"assistedLevelUp,omitempty"`
 	NPC               bool      `json:"npc,omitempty"`
 	Revision          int64     `json:"revision"`
 	ID                string    `json:"id"`

@@ -3,6 +3,7 @@ import { idSchema } from "@/shared/contracts/common";
 
 export const supplementPowerSchema = z.strictObject({
 	nexBased: z.boolean().optional(),
+	automatic: z.boolean().optional(),
 	choiceKind: z.enum(["improve-dt", "ritual-mastery"]).optional(),
 	choiceTargets: z
 		.array(

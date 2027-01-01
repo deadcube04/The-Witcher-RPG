@@ -153,6 +153,7 @@ export function OrdemIdentity({
 		);
 	});
 	const survivor = value.progressionMode === "survivor";
+	const progressionLocked = !!campaign?.settings.assistedLevelUp && !npc;
 	return (
 		<section
 			className={section === "all" ? "space-y-5" : "@container space-y-4"}
@@ -252,6 +253,11 @@ export function OrdemIdentity({
 			)}
 			{section !== "rules" && (
 				<>
+					{progressionLocked && (
+						<p className="text-sm text-(--accent)">
+							Progressão definida pelo mestre da campanha.
+						</p>
+					)}
 					{(section === "all" || modes.length > 1 || !campaign) && (
 						<RpgSelect
 							label="Progressão"
@@ -282,7 +288,7 @@ export function OrdemIdentity({
 								});
 							}}
 							options={modes}
-							disabled={disabled}
+							disabled={disabled || progressionLocked}
 						/>
 					)}
 					<div
@@ -304,7 +310,7 @@ export function OrdemIdentity({
 										level: Math.max(1, Math.min(20, level)),
 									})
 								}
-								disabled={disabled}
+								disabled={disabled || progressionLocked}
 							/>
 						)}
 						{value.progressionMode === "patent" && (
@@ -391,7 +397,12 @@ export function OrdemIdentity({
 												70, 75, 80, 85, 90, 95, 99,
 											].map((nex) => ({ value: String(nex), label: `${nex}%` }))
 								}
-								disabled={disabled || options.isPending || !!options.error}
+								disabled={
+									disabled ||
+									progressionLocked ||
+									options.isPending ||
+									!!options.error
+								}
 							/>
 						)}
 						{section === "all" && !survivor && (
@@ -405,7 +416,12 @@ export function OrdemIdentity({
 										trailId: null,
 									})
 								}
-								disabled={disabled || options.isPending || !!options.error}
+								disabled={
+									disabled ||
+									progressionLocked ||
+									options.isPending ||
+									!!options.error
+								}
 								options={[
 									{ value: "", label: "Não definida" },
 									...classes.map((entry) => ({
@@ -429,7 +445,12 @@ export function OrdemIdentity({
 										label: entry.name,
 									})),
 								]}
-								disabled={disabled || options.isPending || !!options.error}
+								disabled={
+									disabled ||
+									(progressionLocked && !!value.trailId) ||
+									options.isPending ||
+									!!options.error
+								}
 							/>
 						)}
 						{section === "all" && (

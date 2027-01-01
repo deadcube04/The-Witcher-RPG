@@ -49,6 +49,13 @@ func (s *Repository) Character(ctx context.Context, id string) (domain.Character
 		return domain.Character{}, fmt.Errorf("read character: %w", err)
 	}
 	c := domain.Character{NPC: row.NPC, Revision: row.Revision, ID: row.ID, OwnerID: s.UserID, Name: row.Name, SystemID: row.RpgSystemID, CampaignID: row.CampaignID, ImageURL: deref(row.ImageURL), Description: deref(row.Description), Appearance: deref(row.Appearance), Personality: deref(row.Personality), Background: deref(row.Background), Objective: deref(row.Objective), CreatedAt: utcTime(row.CreatedAt), UpdatedAt: utcTime(row.UpdatedAt)}
+	if c.RuleCampaignID() != nil {
+		cfg, err := s.assistedSettings(ctx, *c.CampaignID)
+		if err != nil {
+			return domain.Character{}, err
+		}
+		c.AssistedLevelUp = cfg != nil
+	}
 	c.SystemData.Kind = "ordem-paranormal"
 	c.SystemData.ProgressionMode = "nex"
 	c.SupplementRuleIDs = []string{}

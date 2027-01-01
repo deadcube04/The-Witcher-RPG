@@ -95,6 +95,20 @@ export function normalizeInput(
 						survivorTrailId: null,
 					}
 				: {}),
+			...(campaign?.settings.assistedLevelUp
+				? {
+						progressionMode:
+							campaign.settings.assistedLevelUp.initialLevel == null
+								? ("nex" as const)
+								: ("level-nex" as const),
+						nex: campaign.settings.assistedLevelUp.initialNex,
+						level: campaign.settings.assistedLevelUp.initialLevel,
+						patent: null,
+						survivorClassId: null,
+						survivorStage: null,
+						survivorTrailId: null,
+					}
+				: {}),
 			resources: {
 				...d.resources,
 				...(!active.length ? { determination: null } : {}),

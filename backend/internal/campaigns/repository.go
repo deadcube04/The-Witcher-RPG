@@ -24,11 +24,12 @@ func NewRepository(db *gorm.DB, userID string) *Repository {
 
 type campaignRow struct {
 	ID, OwnerUserID, InviteCode, RpgSystemID, Name, Description, CoverImageURL, SheetMode, Status string
+	AssistedStartNex, AssistedStartLevel                                                          *int
 	ClassMode, OriginMode                                                                         *string
 	CreatedAt, UpdatedAt                                                                          time.Time
 }
 
-const campaignColumns = "c.id, c.owner_user_id, c.invite_code, c.rpg_system_id, c.name, c.description, c.cover_image_url, c.sheet_mode, c.status, c.created_at, c.updated_at, s.class_mode, s.origin_mode"
+const campaignColumns = "c.id, c.owner_user_id, c.invite_code, c.rpg_system_id, c.name, c.description, c.cover_image_url, c.sheet_mode, c.status, c.created_at, c.updated_at, s.class_mode, s.origin_mode, s.assisted_start_nex, s.assisted_start_level"
 
 func (r *Repository) Campaigns(ctx context.Context) ([]domain.Campaign, error) {
 	var rows []campaignRow
@@ -50,6 +51,9 @@ func (r *Repository) mapCampaign(row campaignRow) domain.Campaign {
 		Kind:    "ordem-paranormal",
 		Classes: domain.CampaignSelection{Mode: "all", AllowedIDs: []string{}},
 		Origins: domain.CampaignSelection{Mode: "all", AllowedIDs: []string{}},
+	}
+	if row.AssistedStartNex != nil {
+		settings.AssistedLevelUp = &domain.AssistedLevelUpSettings{InitialNEX: *row.AssistedStartNex, InitialLevel: row.AssistedStartLevel}
 	}
 	if row.ClassMode != nil {
 		settings.Classes.Mode = *row.ClassMode
@@ -88,7 +92,8 @@ func (r *Repository) CreateCampaign(ctx context.Context, in domain.CampaignInput
 			return err
 		}
 		settings := in.Settings
-		if err := tx.Exec("INSERT INTO ordem.campaign_settings(campaign_id, rpg_system_id, class_mode, origin_mode) VALUES (?, ?, ?, ?)", id, in.SystemID, settings.Classes.Mode, settings.Origins.Mode).Error; err != nil {
+		startNEX, startLevel := assistedStart(settings.AssistedLevelUp)
+		if err := tx.Exec("INSERT INTO ordem.campaign_settings(campaign_id, rpg_system_id, class_mode, origin_mode, assisted_start_nex, assisted_start_level) VALUES (?, ?, ?, ?, ?, ?)", id, in.SystemID, settings.Classes.Mode, settings.Origins.Mode, startNEX, startLevel).Error; err != nil {
 			return err
 		}
 		for _, classID := range settings.Classes.AllowedIDs {
@@ -209,6 +214,19 @@ func (r *Repository) writeSupplements(tx *gorm.DB, campaignID string, settings [
 
 func (r *Repository) UpdateSettings(ctx context.Context, campaign domain.Campaign, settings domain.CampaignSettings) (domain.Campaign, error) {
 	err := r.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if settings.AssistedLevelUp != nil {
+			mode := "nex"
+			if settings.AssistedLevelUp.InitialLevel != nil {
+				mode = "level-nex"
+			}
+			var incompatible int64
+			if err := tx.WithContext(ctx).Raw("SELECT count(*) FROM core.rpg_character c LEFT JOIN ordem.character_progression_runtime p ON p.character_id=c.id WHERE c.campaign_id=? AND c.character_type='PLAYER' AND coalesce(p.mode,'nex')<>?", campaign.ID, mode).Scan(&incompatible).Error; err != nil {
+				return err
+			}
+			if incompatible > 0 {
+				return apperr.ErrInUse
+			}
+		}
 		var classIDs, originIDs []string
 		if err := tx.Table("core.rpg_character AS c").Select("cc.class_id").Joins("JOIN core.character_class AS cc ON cc.character_id=c.id").Where("c.character_type='PLAYER' AND c.campaign_id=?", campaign.ID).Scan(&classIDs).Error; err != nil {
 			return err
@@ -302,7 +320,8 @@ func (r *Repository) UpdateSettings(ctx context.Context, campaign domain.Campaig
 		if err := tx.Exec("DELETE FROM ordem.campaign_allowed_origin WHERE campaign_id=?", campaign.ID).Error; err != nil {
 			return err
 		}
-		if err := tx.Exec("UPDATE ordem.campaign_settings SET class_mode=?, origin_mode=? WHERE campaign_id=?", settings.Classes.Mode, settings.Origins.Mode, campaign.ID).Error; err != nil {
+		startNEX, startLevel := assistedStart(settings.AssistedLevelUp)
+		if err := tx.Exec("UPDATE ordem.campaign_settings SET class_mode=?, origin_mode=?, assisted_start_nex=?, assisted_start_level=? WHERE campaign_id=?", settings.Classes.Mode, settings.Origins.Mode, startNEX, startLevel, campaign.ID).Error; err != nil {
 			return err
 		}
 		for _, id := range settings.Classes.AllowedIDs {
@@ -444,4 +463,11 @@ func (r *Repository) DeleteCampaign(ctx context.Context, id string) error {
 
 type SystemLookup interface {
 	List(ctx context.Context) ([]domain.System, error)
+}
+
+func assistedStart(settings *domain.AssistedLevelUpSettings) (*int, *int) {
+	if settings == nil {
+		return nil, nil
+	}
+	return &settings.InitialNEX, settings.InitialLevel
 }

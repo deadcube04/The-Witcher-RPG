@@ -2,6 +2,8 @@ import { storageKeyFor } from "@/shared/api/access";
 import { z } from "zod";
 import type { CampaignSelection } from "@/shared/contracts/campaign";
 import {
+	assistedLevelUpSchema,
+	type AssistedLevelUp,
 	supplementSettingsSchema,
 	type SupplementSettings,
 } from "@/shared/contracts/campaign";
@@ -24,6 +26,7 @@ const draftSchema = z.strictObject({
 	classes: selectionSchema,
 	origins: selectionSchema,
 	supplement: supplementSettingsSchema.nullable().default(null),
+	assistedLevelUp: assistedLevelUpSchema.nullable().optional(),
 	supplements: z.array(supplementSettingsSchema).optional(),
 	uploadedCoverUrl: z.string(),
 });
@@ -38,6 +41,7 @@ export type CampaignDraft = {
 	classes: CampaignSelection;
 	origins: CampaignSelection;
 	supplement: SupplementSettings | null;
+	assistedLevelUp?: AssistedLevelUp | null;
 	supplements?: SupplementSettings[];
 	uploadedCoverUrl: string;
 };
@@ -53,6 +57,7 @@ export function newCampaignDraft(systemId: string): CampaignDraft {
 		classes: { mode: "all", allowedIds: [] },
 		origins: { mode: "all", allowedIds: [] },
 		supplement: null,
+		assistedLevelUp: null,
 		uploadedCoverUrl: "",
 	};
 }

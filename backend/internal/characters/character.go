@@ -7,6 +7,8 @@ import (
 	"RPG-manager/backend/internal/apperr"
 	"RPG-manager/backend/internal/dbscope"
 	"RPG-manager/backend/internal/domain"
+
+	"gorm.io/gorm"
 )
 
 var ErrSystemMismatch = apperr.ErrSystemMismatch
@@ -88,10 +90,27 @@ func (s *Character) Options(ctx context.Context) (domain.CharacterOptions, error
 }
 func (s *Character) Create(ctx context.Context, in domain.CharacterInput) (domain.Character, error) {
 	in.NPC = false
-	if err := s.prepare(ctx, &in, nil); err != nil {
-		return domain.Character{}, err
-	}
-	return s.repo.CreateCharacter(ctx, in)
+	var saved domain.Character
+	err := s.repo.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		repo := NewRepository(tx, s.repo.UserID)
+		service := &Character{repo: repo, actor: s.actor, images: s.images}
+		if err := service.initializeAssistedProgression(ctx, &in); err != nil {
+			return err
+		}
+		if err := service.prepare(ctx, &in, nil); err != nil {
+			return err
+		}
+		var err error
+		saved, err = repo.CreateCharacter(ctx, in)
+		if err != nil {
+			return err
+		}
+		if !saved.AssistedLevelUp {
+			return nil
+		}
+		return service.recordLevelUp(ctx, domain.Character{}, saved, true)
+	})
+	return saved, err
 }
 func (s *Character) Update(ctx context.Context, id string, in domain.CharacterInput) (domain.Character, error) {
 	old, err := s.repo.Character(ctx, id)
@@ -108,8 +127,26 @@ func (s *Character) Update(ctx context.Context, id string, in domain.CharacterIn
 		return domain.Character{}, ErrSystemMismatch
 	}
 	in.NPC = old.NPC
+	if err := s.checkAssistedProgression(ctx, old, in.SystemData); err != nil {
+		return domain.Character{}, err
+	}
 	if err := s.prepare(ctx, &in, &old); err != nil {
 		return domain.Character{}, err
+	}
+	if old.AssistedLevelUp && old.CampaignID != nil && !old.NPC && deref(old.SystemData.TrailID) != deref(in.SystemData.TrailID) {
+		var saved domain.Character
+		err := s.repo.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+			repo := NewRepository(tx, s.repo.UserID)
+			repo.journal = s.repo.journal
+			var err error
+			saved, err = repo.UpdateCharacter(ctx, id, in)
+			if err != nil {
+				return err
+			}
+			_, err = repo.grantFixedProgression(ctx, saved, 0, equivalentNEX(saved.SystemData))
+			return err
+		})
+		return saved, err
 	}
 	return s.repo.UpdateCharacter(ctx, id, in)
 }

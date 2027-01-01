@@ -78,6 +78,7 @@ export const characterInputSchema = z.strictObject({
 export const characterSchema = characterInputSchema.extend({
 	...entityMetadata,
 	npc: z.boolean().optional(),
+	assistedLevelUp: z.boolean().optional(),
 	revision: z.number().int().positive(),
 	imageUrl: imageUrlSchema.default(""),
 });

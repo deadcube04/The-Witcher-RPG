@@ -18,6 +18,9 @@ type CreationContext struct {
 }
 
 func (s *Character) CreationContext(ctx context.Context, in domain.CharacterInput) (CreationContext, error) {
+	if err := s.initializeAssistedProgression(ctx, &in); err != nil {
+		return CreationContext{}, err
+	}
 	out := CreationContext{Items: []content.InventoryDefinition{}, Rituals: []content.RitualDefinition{}, Powers: []supplements.Power{}}
 	if in.CampaignID != nil {
 		ok, err := s.repo.CampaignMatches(ctx, *in.CampaignID, in.SystemID)
