@@ -98,10 +98,12 @@ func (s *Character) Create(ctx context.Context, in domain.CharacterInput) (domai
 		if err != nil {
 			return err
 		}
-		if !saved.AssistedLevelUp {
-			return nil
+		if saved.AssistedLevelUp {
+			// The plain POST has no skill selections. Require the guided,
+			// atomic endpoint rather than persisting an incomplete character.
+			return apperr.ErrCampaignRestriction
 		}
-		return service.recordLevelUp(ctx, domain.Character{}, saved, true)
+		return nil
 	})
 	return saved, err
 }
@@ -117,6 +119,15 @@ func (s *Character) createPreparedCharacter(ctx context.Context, in domain.Chara
 	}
 	if err := s.initializeAssistedProgression(ctx, &in); err != nil {
 		return domain.Character{}, err
+	}
+	if in.CampaignID != nil && in.SystemData.TrailID != nil {
+		cfg, err := s.repo.readAssistedSettings(ctx, *in.CampaignID)
+		if err != nil {
+			return domain.Character{}, err
+		}
+		if cfg != nil && !assistedCreationTrailAvailable(in.SystemData) {
+			return domain.Character{}, apperr.ErrCampaignRestriction
+		}
 	}
 	if err := s.prepare(ctx, &in, nil); err != nil {
 		return domain.Character{}, err

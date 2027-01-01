@@ -12,6 +12,7 @@ import { queries } from "@/shared/api/queries";
 
 export function OrdemEditor({
 	npc,
+	assistedLevelUp,
 	value,
 	onChange,
 	disabled,
@@ -45,6 +46,7 @@ export function OrdemEditor({
 		<div className="space-y-8">
 			<OrdemIdentity
 				npc={npc}
+				assistedLevelUp={assistedLevelUp}
 				value={value}
 				onChange={onChange}
 				disabled={disabled}

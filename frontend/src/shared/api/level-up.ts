@@ -33,6 +33,7 @@ export const levelUpKey = (ref: string) =>
 export const levelUpQuery = (ref: string) =>
 	queryOptions({
 		queryKey: levelUpKey(ref),
+		refetchOnMount: "always",
 		queryFn: ({ signal }) =>
 			request(sheetPath(ref) + "/level-ups", levelUpEvent.array(), { signal }),
 	});

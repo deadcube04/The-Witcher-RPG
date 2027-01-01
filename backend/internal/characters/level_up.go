@@ -48,6 +48,9 @@ func (s *Character) checkAssistedProgression(ctx context.Context, old domain.Cha
 	if err != nil {
 		return err
 	}
+	if settings != nil && next.TrailID != nil && deref(next.TrailID) != deref(old.SystemData.TrailID) && !assistedCreationTrailAvailable(next) {
+		return apperr.ErrCampaignRestriction
+	}
 	if settings != nil && (!sameProgression(old.SystemData, next) || old.SystemData.ClassID != next.ClassID || old.SystemData.TrailID != nil && deref(old.SystemData.TrailID) != deref(next.TrailID)) {
 		return apperr.ErrCampaignRestriction
 	}

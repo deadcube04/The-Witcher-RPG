@@ -24,6 +24,7 @@ const narrativeFields = [
 export function CharacterForm({
 	initial,
 	npc = false,
+	assistedLevelUp = false,
 	revision,
 	systems,
 	campaigns,
@@ -34,6 +35,7 @@ export function CharacterForm({
 }: {
 	initial: CharacterInput;
 	npc?: boolean;
+	assistedLevelUp?: boolean;
 	revision?: number;
 	systems: RpgSystem[];
 	campaigns: Campaign[];
@@ -205,6 +207,7 @@ export function CharacterForm({
 												onChange={field.handleChange}
 												disabled={pending}
 												npc={npc}
+												assistedLevelUp={assistedLevelUp}
 												campaign={
 													npc
 														? undefined

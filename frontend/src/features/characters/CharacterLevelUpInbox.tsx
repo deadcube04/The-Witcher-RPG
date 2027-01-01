@@ -1,4 +1,5 @@
 import { queries } from "@/shared/api/queries";
+import { LevelUpTrailChoice } from "@/features/characters/LevelUpTrailChoice";
 import { meetsHistoricalNex } from "@/features/characters/historical-nex";
 import type { OrdemData } from "@/shared/contracts/character-sheet";
 import type { SelectOption } from "@/components/primitives/RpgControls";
@@ -50,8 +51,7 @@ function ChoiceControls({
 	});
 	const optionsQuery = useQuery({
 		...queries.characterOptions,
-		enabled:
-			!disabled && (gain.kind === "trail" || gain.kind === "versatility"),
+		enabled: !disabled && gain.kind === "versatility",
 	});
 	const powers = useQuery({
 		...queries.powers(sheetRef),
@@ -93,10 +93,6 @@ function ChoiceControls({
 						]
 					: [];
 			});
-		if (gain.kind === "trail" && !d.trailId)
-			options = (optionsQuery.data?.trails ?? [])
-				.filter((t) => t.classId === d.classId)
-				.map((t) => ({ value: "trail:" + t.id, label: t.name }));
 		if (gain.kind === "power" || gain.kind === "versatility")
 			options = (powers.data ?? [])
 				.filter(
@@ -106,7 +102,12 @@ function ChoiceControls({
 						!p.automatic &&
 						!p.nexBased &&
 						["CLASS_POWER", "CLASS_POWER_SHARED"].includes(p.abilityType) &&
-						meetsHistoricalNex(p.prerequisiteText, toNex, toLevel, gain.milestone) &&
+						meetsHistoricalNex(
+							p.prerequisiteText,
+							toNex,
+							toLevel,
+							gain.milestone,
+						) &&
 						(p.requiredProgression === null ||
 							p.requiredProgression <= gain.milestone),
 				)
@@ -246,11 +247,13 @@ function EventDetails({
 	event,
 	onResolve,
 	pending,
+	readOnly = false,
 }: {
 	sheetRef: string;
 	event: LevelUpEvent;
 	onResolve: (index: number, value: string) => void;
 	pending: boolean;
+	readOnly?: boolean;
 }) {
 	const transition = event.initial
 		? "Progressão inicial"
@@ -292,12 +295,22 @@ function EventDetails({
 								{gain.milestone > 0 ? " · " + gain.milestone + "%" : ""}
 							</p>
 							<h4 className="font-serif text-xl font-semibold">{gain.name}</h4>
-							<p className="text-sm leading-relaxed">{gain.detail}</p>
+							<p className="text-sm leading-relaxed">
+								{gain.kind === "trail" && !gain.resolved
+									? "Escolha a trilha da sua classe. As habilidades fixas serão adicionadas automaticamente."
+									: gain.detail}
+							</p>
 							{requiresChoice(gain.kind) &&
 								(gain.resolved ? (
 									<p className="text-sm text-(--accent)">
 										Concluído: {gain.resolved}
 									</p>
+								) : readOnly ? null : gain.kind === "trail" ? (
+									<LevelUpTrailChoice
+										sheetRef={sheetRef}
+										disabled={pending || index !== first}
+										onResolve={(value) => onResolve(index, value)}
+									/>
 								) : (
 									<ChoiceControls
 										sheetRef={sheetRef}
@@ -312,10 +325,10 @@ function EventDetails({
 					))}
 				</ul>
 			)}
-			{!event.completedAt && first >= 0 && (
+			{!readOnly && !event.completedAt && first >= 0 && (
 				<p className="text-sm text-(--muted)">
-					Use “Continuar na ficha” para fazer suas escolhas nas abas indicadas.
-					Este registro aparecerá novamente até você concluir.
+					Você pode fechar o aviso e retomar as escolhas quando quiser. Este
+					registro aparecerá novamente até você concluir.
 				</p>
 			)}
 		</div>
@@ -324,6 +337,7 @@ function EventDetails({
 export function CharacterLevelUpInbox({
 	sheetRef,
 	enabled,
+	canResolve,
 	blocked,
 	busy,
 	refreshRequired,
@@ -332,6 +346,7 @@ export function CharacterLevelUpInbox({
 }: {
 	sheetRef: string;
 	enabled: boolean;
+	canResolve: boolean;
 	blocked: boolean;
 	busy: boolean;
 	refreshRequired: boolean;
@@ -383,10 +398,17 @@ export function CharacterLevelUpInbox({
 			</RpgButton>
 			<RpgModal
 				open={open}
+				width={
+					next?.gains.some((gain) => gain.kind === "trail" && !gain.resolved)
+						? 920
+						: 720
+				}
 				title={
-					next?.initial
-						? "Sua ficha está pronta para evoluir"
-						: "Sua ficha evoluiu!"
+					!canResolve
+						? "Evolução da ficha"
+						: next?.initial
+							? "Sua ficha está pronta para evoluir"
+							: "Sua ficha evoluiu!"
 				}
 				onClose={() => setDismissed(next?.id)}
 				pending={mutationPending}
@@ -399,26 +421,44 @@ export function CharacterLevelUpInbox({
 						>
 							Continuar na ficha
 						</RpgButton>
-						<RpgButton
-							loading={complete.isPending}
-							disabled={choicesPending || !next || blocked || mutationPending}
-							onClick={() => next && complete.mutate(next.id)}
-						>
-							Concluir evolução
-						</RpgButton>
+						{canResolve && (
+							<RpgButton
+								loading={complete.isPending}
+								disabled={choicesPending || !next || blocked || mutationPending}
+								onClick={() => next && complete.mutate(next.id)}
+							>
+								Concluir evolução
+							</RpgButton>
+						)}
 					</div>
 				}
 			>
 				{refreshRequired ? (
-					<div role="alert" className="mb-3 space-y-2 border border-(--danger) p-3">
-						<p>Não foi possível atualizar a ficha. Recarregue os dados antes de continuar.</p>
-						<RpgButton secondary onClick={retryRefresh} disabled={mutationPending}>
+					<div
+						role="alert"
+						className="mb-3 space-y-2 border border-(--danger) p-3"
+					>
+						<p>
+							Não foi possível atualizar a ficha. Recarregue os dados antes de
+							continuar.
+						</p>
+						<RpgButton
+							secondary
+							onClick={retryRefresh}
+							disabled={mutationPending}
+						>
 							Recarregar dados da evolução
 						</RpgButton>
 					</div>
+				) : !canResolve ? (
+					<p className="mb-3 text-sm text-(--muted)">
+						O jogador responsável pela ficha deve confirmar as escolhas
+						pendentes.
+					</p>
 				) : blocked && !mutationPending ? (
 					<p role="status" className="mb-3 text-sm text-(--muted)">
-						As escolhas aguardam o salvamento das alterações da ficha. Use Continuar na ficha para resolver erros de salvamento.
+						As escolhas aguardam o salvamento das alterações da ficha. Use
+						Continuar na ficha para resolver erros de salvamento.
 					</p>
 				) : null}
 				{next && (
@@ -429,7 +469,8 @@ export function CharacterLevelUpInbox({
 						<EventDetails
 							sheetRef={sheetRef}
 							event={next}
-							pending={blocked || mutationPending}
+							pending={blocked || mutationPending || !canResolve}
+							readOnly={!canResolve}
 							onResolve={(index, value) =>
 								resolve.mutate({ id: next.id, index, value })
 							}
@@ -464,6 +505,7 @@ export function CharacterLevelUpInbox({
 								sheetRef={sheetRef}
 								event={event}
 								pending
+								readOnly
 								onResolve={() => undefined}
 							/>
 						</details>

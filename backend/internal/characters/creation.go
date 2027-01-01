@@ -48,6 +48,12 @@ func (s *Character) CreateComplete(ctx context.Context, in CreationInput) (domai
 			return err
 		}
 		scope := dbscope.New(tx, s.repo.UserID)
+		if saved.AssistedLevelUp {
+			in.Skills, err = repo.assistedCreationUpdates(ctx, saved, in.Skills)
+			if err != nil {
+				return err
+			}
+		}
 		if len(in.Skills) > 0 {
 			if _, err := NewSkills(scope).Update(ctx, saved.ID, in.Skills); err != nil {
 				return err
@@ -82,11 +88,7 @@ func (s *Character) CreateComplete(ctx context.Context, in CreationInput) (domai
 				return err
 			}
 			for _, power := range chosen.Powers {
-				milestone := equivalentNEX(saved.SystemData)
-				if power.NEXBased {
-					milestone = saved.SystemData.NEX
-				}
-				if !assistedPowerEligibleAt(power, milestone, saved.SystemData.NEX) {
+				if !assistedCreationPowerAllowed(power, saved.SystemData) {
 					return apperr.ErrCampaignRestriction
 				}
 			}

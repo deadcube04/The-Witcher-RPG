@@ -37,6 +37,11 @@ export function CharacterCreation(props: Props) {
 		draft,
 		navigation,
 		context,
+		displayContext,
+		assisted,
+		assistedCreation,
+		missingAssistedRules,
+		modeMismatch,
 		persistence,
 		busy,
 		go,
@@ -52,7 +57,7 @@ export function CharacterCreation(props: Props) {
 	const review = phase === "review";
 	const reduced = useReducedMotion();
 	const navigate = useNavigate();
-	const sheet = { draft, go, supplement, campaign, context: context.data };
+	const sheet = { draft, go, supplement, campaign, context: displayContext };
 	const destination = useRef<Parameters<Go> | null>(null);
 	const leavePreview: Go = (phase, decision) => {
 		destination.current = [phase, decision];
@@ -145,7 +150,7 @@ export function CharacterCreation(props: Props) {
 			<h1 className="my-3 font-serif text-4xl font-semibold leading-none">
 				Criar personagem
 			</h1>
-			<PhaseBar draft={draft} issues={issues} go={go} disabled={busy} />
+			<PhaseBar draft={draft} issues={issues} go={go} disabled={busy || modeMismatch} />
 			{(persistence.error || state.recovery.error) && (
 				<p role="alert">{persistence.error ?? state.recovery.error}</p>
 			)}
@@ -165,6 +170,22 @@ export function CharacterCreation(props: Props) {
 					</button>
 				</div>
 			)}
+			{modeMismatch && (
+				<div role="alert" className="mb-3 space-y-2 border border-(--danger) p-3 text-sm">
+					<p>As regras da campanha e os dados do servidor não correspondem. Atualizando a campanha; a criação ficará bloqueada até reconciliar as regras e a progressão inicial.</p>
+					<RpgButton secondary onClick={() => void state.refreshCampaignRules()}>
+						Atualizar campanha e regras
+					</RpgButton>
+				</div>
+			)}
+			{missingAssistedRules && (
+				<div role="alert" className="mb-3 space-y-2 border border-(--danger) p-3 text-sm">
+					<p>Regras da criação assistida indisponíveis no servidor. As escolhas obrigatórias e a criação da ficha ficam bloqueadas até receber as regras.</p>
+					<RpgButton secondary onClick={() => void context.refetch()}>
+						Atualizar regras
+					</RpgButton>
+				</div>
+			)}
 			{context.isError && (
 				<RpgErrorState
 					error={context.error}
@@ -172,7 +193,7 @@ export function CharacterCreation(props: Props) {
 				/>
 			)}
 			<div
-				inert={pending}
+				inert={pending || modeMismatch}
 				className={`grid min-w-0 items-start gap-5 pb-6 ${review ? "" : "@min-[46rem]:grid-cols-[minmax(0,3fr)_minmax(18rem,2fr)] @min-[60rem]:gap-9"}`}
 			>
 				<CreationStage
@@ -208,6 +229,8 @@ export function CharacterCreation(props: Props) {
 									data={data}
 									supplement={supplement}
 									decision={navigation.decision}
+									assisted={assisted}
+									assistedCreation={assistedCreation}
 									onChange={(systemData) => update({ ...input, systemData })}
 								/>
 							)}
@@ -216,6 +239,8 @@ export function CharacterCreation(props: Props) {
 									options={context.data.options}
 									data={data}
 									skills={selections.skills}
+									assisted={assisted}
+									budget={assistedCreation?.skills}
 									open={navigation.decision === "skills"}
 									onChange={(systemData) => update({ ...input, systemData })}
 									onSkills={(skills) =>
@@ -224,12 +249,12 @@ export function CharacterCreation(props: Props) {
 									skip={() => advance(true)}
 								/>
 							)}
-							{phase === "arsenal" && context.isPlaceholderData && (
+							{phase === "arsenal" && (context.isPlaceholderData || (assisted && !assistedCreation)) && (
 								<p role="status">Atualizando opções do arsenal…</p>
 							)}
-							{phase === "arsenal" && !context.isPlaceholderData && (
+							{phase === "arsenal" && !context.isPlaceholderData && (!assisted || !!assistedCreation) && (
 								<CreationOptional
-									context={context.data}
+									context={displayContext ?? context.data}
 									decision={navigation.decision}
 									value={selections}
 									onChange={select}
@@ -286,8 +311,9 @@ export function CharacterCreation(props: Props) {
 			<MutationFeedback error={error} success={false} />
 			<CreationFooter
 				phase={phase}
-				disabled={busy}
+				disabled={busy || modeMismatch}
 				blocked={state.blocked}
+				advanceBlocked={state.advanceBlocked}
 				pending={pending}
 				go={go}
 				advance={advance}

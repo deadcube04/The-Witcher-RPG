@@ -2,9 +2,10 @@ import {
 	activeSupplementIds,
 	combinedSupplement,
 } from "@/shared/lib/active-supplements";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { assessAssistedSkills, canChangeAssistedSkills, manualCreationPowers, assistedAuthorityMismatch } from "@/features/characters/creation/assisted-creation";
 import { useForm } from "@tanstack/react-form";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queries } from "@/shared/api/queries";
 import { current } from "@/shared/api/access";
 import {
@@ -115,6 +116,8 @@ function useCreationContext(
 		enabled,
 		placeholderData: (old, query) => {
 			if (!old || query?.queryKey[1] !== scope) return undefined;
+			if (settings?.assistedLevelUp)
+				return { ...old, resources: null, powers: [], assistedCreation: null };
 			return query.queryKey[2] === profile
 				? old
 				: { ...old, resources: null, powers: [] };
@@ -129,6 +132,7 @@ export function useCreation({
 	pending,
 	onSave,
 }: CreationProps) {
+	const queryClient = useQueryClient();
 	const [recovery, setRecovery] = useState(() =>
 		readDraft(initial.systemId, initial.campaignId),
 	);
@@ -148,7 +152,18 @@ export function useCreation({
 	const ready = !recovery.draft;
 	const { input, phase } = draft;
 	const campaign = campaigns.find((c) => c.id === input.campaignId);
+	const assisted = !!campaign?.settings.assistedLevelUp;
 	const supplements = useQuery(queries.supplements);
+	const authorityKey = JSON.stringify([campaign?.id, campaign?.settings.assistedLevelUp ?? null]);
+	const [previousAuthority, setPreviousAuthority] = useState(authorityKey);
+	if (ready && previousAuthority !== authorityKey) {
+		setPreviousAuthority(authorityKey);
+		const normalized = normalizeInput(input, campaign, supplements.data);
+		if (JSON.stringify(normalized) !== JSON.stringify(input)) {
+			setDraft((d) => ({ ...d, input: normalized }));
+			setNotice("A campanha mudou. Recalculamos a progressão inicial; revise as escolhas.");
+		}
+	}
 	const supplement = combinedSupplement(
 		supplements.data,
 		activeSupplementIds(campaign, input.supplementId, input.supplementIds),
@@ -159,8 +174,61 @@ export function useCreation({
 	const started = draft !== untouched;
 	const persistence = useDraftPersistence(draft, started && ready && !savedId);
 	const context = useCreationContext(input, ready, campaign?.settings);
+	const currentContext = context.data && !context.isPlaceholderData &&
+		!context.isFetching && !context.isError ? context.data : undefined;
+	const contextForAuthority = context.data && !context.isPlaceholderData && !context.isError
+		? context.data : undefined;
+	const authorityMismatch = !!input.campaignId && !!contextForAuthority &&
+		assistedAuthorityMismatch(
+			campaign?.settings.assistedLevelUp ?? null,
+			contextForAuthority.assistedCreation,
+		);
+	const [waitingForAgreement, setWaitingForAgreement] = useState(false);
+	if (authorityMismatch && !waitingForAgreement) setWaitingForAgreement(true);
+	else if (waitingForAgreement && currentContext && !authorityMismatch)
+		setWaitingForAgreement(false);
+	const modeMismatch = authorityMismatch || (waitingForAgreement && !currentContext);
+	useEffect(() => {
+		if (authorityMismatch)
+			void queryClient.invalidateQueries({ queryKey: queries.characterCampaigns.queryKey, exact: true });
+	}, [queryClient, authorityMismatch, authorityKey]);
+	const refreshCampaignRules = async () => {
+		await queryClient.invalidateQueries({
+			queryKey: queries.characterCampaigns.queryKey,
+			exact: true,
+		});
+		await context.refetch();
+	};
+	const assistedCreation = assisted && !modeMismatch ? currentContext?.assistedCreation ?? null : null;
+	const assessment = assistedCreation && currentContext
+		? assessAssistedSkills(draft.selections.skills, currentContext.options, assistedCreation.skills)
+		: null;
 	const issues = pendingChoices(input);
-	if (context.data && input.systemData.kind === "ordem-paranormal") {
+	if (modeMismatch || (assisted && !assistedCreation))
+		issues.push({
+			phase: "attributes",
+			decision: "skills",
+			label: "Aguardar as regras atualizadas da criação assistida",
+		});
+	else if (assessment && !assessment.valid)
+		issues.push({
+			phase: "attributes",
+			decision: "skills",
+			label: assessment.remaining < 0
+				? "Ajustar as perícias treinadas acima do limite"
+				: assessment.remaining > 0
+					? "Completar as perícias treinadas obrigatórias"
+					: "Revisar os treinamentos e grupos obrigatórios",
+		});
+	const missingAssistedRules = assisted && !!currentContext && !assistedCreation && !modeMismatch;
+	const displayContext = !context.data
+		? undefined
+		: !assisted
+			? { ...context.data, assistedCreation: null }
+			: !assistedCreation
+				? { ...context.data, assistedCreation: null, resources: null, powers: [] }
+				: context.data;
+	if (!assisted && context.data && input.systemData.kind === "ordem-paranormal") {
 		const options = context.data.options;
 		const originId = input.systemData.originId;
 		const origin = options.origins.find((item) => item.id === originId);
@@ -199,6 +267,8 @@ export function useCreation({
 		!context.isPlaceholderData &&
 		!context.isFetching &&
 		!context.isError &&
+		!modeMismatch &&
+		(!assisted || !!assistedCreation) &&
 		(last?.context !== context.data ||
 			last?.rules !== supplements.data ||
 			last?.creationId !== draft.creationId)
@@ -211,7 +281,8 @@ export function useCreation({
 		const normalized = normalizeInput(input, campaign, supplements.data);
 		const checked = reconcileDraft(
 			{ ...draft, input: normalized },
-			context.data,
+			{ ...context.data, assistedCreation: assistedCreation },
+			JSON.stringify(normalized) === JSON.stringify(input),
 		);
 		if (JSON.stringify(checked) !== JSON.stringify(draft)) {
 			const changed =
@@ -237,12 +308,17 @@ export function useCreation({
 				),
 			});
 			setNotice(
-				"As regras mudaram. Removemos as escolhas que deixaram de estar disponíveis.",
+				assisted
+					? "Recalculamos as concessões obrigatórias. As escolhas manuais ainda disponíveis foram mantidas; ajuste eventuais excedentes."
+					: "As regras mudaram. Removemos as escolhas que deixaram de estar disponíveis.",
 			);
 		}
 	}
+	const advanceBlocked = modeMismatch || (assisted && phase === "attributes" && !assessment?.valid);
 	const blocked =
 		!!issues.length ||
+		modeMismatch ||
+		(assisted && !assessment?.valid) ||
 		!context.data ||
 		context.isFetching ||
 		context.isError ||
@@ -262,7 +338,7 @@ export function useCreation({
 		},
 	});
 	const go: Go = (next, decision) => {
-		if (busy) return;
+		if (busy || modeMismatch) return;
 		setEnlarged(false);
 		setNavigation((n) => ({
 			decision,
@@ -272,6 +348,7 @@ export function useCreation({
 		setDraft((d) => ({ ...d, phase: next }));
 	};
 	const update = (next: CharacterInput) => {
+		if (modeMismatch) return;
 		const normalized = normalizeInput(
 			next,
 			campaigns.find((c) => c.id === next.campaignId),
@@ -299,15 +376,31 @@ export function useCreation({
 		}
 		setDraft((d) => ({ ...d, input: normalized }));
 	};
-	const select = (selections: Selections, key: OptionalChoice) =>
+	const select = (selections: Selections, key: OptionalChoice) => {
+		if (modeMismatch) return;
+		if (assisted && (key === "skills" || key === "powers")) {
+			if (!assistedCreation || !currentContext) return;
+			if (key === "skills" && !canChangeAssistedSkills(
+				draft.selections.skills, selections.skills, currentContext.options, assistedCreation.skills,
+			)) return;
+			if (key === "powers") selections = {
+				...selections,
+				powers: manualCreationPowers(
+					selections.powers,
+					currentContext.powers,
+					assistedCreation.automaticPowers.map((power) => power.id),
+				),
+			};
+		}
 		setDraft((d) => ({
 			...d,
 			selections,
 			skipped: d.skipped.filter((k) => k !== key),
 		}));
+	};
 	const advance = (skip = false) => {
 		const next = phases[phases.indexOf(phase) + 1];
-		if (!next || busy) return;
+		if (!next || busy || advanceBlocked || (assisted && phase === "attributes" && skip)) return;
 		setDraft((d) => ({
 			...d,
 			completed: [...new Set([...d.completed, phase])],
@@ -325,6 +418,7 @@ export function useCreation({
 		go(next);
 	};
 	const skipTab = (key: OptionalChoice) => {
+		if (assisted && key === "skills") return;
 		if (!countSelected(draft.selections, key))
 			setDraft((d) => ({ ...d, skipped: [...new Set([...d.skipped, key])] }));
 		if (key === "items") advance();
@@ -337,8 +431,13 @@ export function useCreation({
 				systemId: input.systemId,
 				campaignId: input.campaignId,
 			});
-			setDraft(blank);
-			setUntouched(blank);
+			const normalizedBlank = assisted
+				? { ...blank, input: normalizeInput(blank.input, campaign, supplements.data) }
+				: blank;
+			setDraft(normalizedBlank);
+			setUntouched(normalizedBlank);
+		} else if (assisted) {
+			setDraft((d) => ({ ...d, input: normalizeInput(d.input, campaign, supplements.data) }));
 		}
 		setRecovery({ draft: null, error: recovery.error });
 	};
@@ -358,6 +457,13 @@ export function useCreation({
 		supplement,
 		persistence,
 		context,
+		displayContext,
+		assisted,
+		assistedCreation,
+		missingAssistedRules,
+		modeMismatch,
+		refreshCampaignRules,
+		advanceBlocked,
 		issues,
 		blocked,
 		go,

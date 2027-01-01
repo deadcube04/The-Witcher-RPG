@@ -8,6 +8,7 @@ import type { Supplement } from "@/shared/contracts/supplement";
 import { expandSupplementRuleIds } from "@/shared/lib/supplement-rules";
 import type { CharacterInput } from "@/shared/contracts/character-sheet";
 import type { Campaign } from "@/shared/contracts/campaign";
+import { assistedTrailAvailable, manualCreationPowers, reconcileFixedSkills } from "@/features/characters/creation/assisted-creation";
 import {
 	applyCampaignProgression,
 	campaignProgression,
@@ -103,6 +104,10 @@ export function normalizeInput(
 								: ("level-nex" as const),
 						nex: campaign.settings.assistedLevelUp.initialNex,
 						level: campaign.settings.assistedLevelUp.initialLevel,
+						trailId: assistedTrailAvailable(
+							campaign.settings.assistedLevelUp.initialNex,
+							campaign.settings.assistedLevelUp.initialLevel,
+						) && classId === d.classId ? d.trailId : null,
 						patent: null,
 						survivorClassId: null,
 						survivorStage: null,
@@ -116,7 +121,7 @@ export function normalizeInput(
 		},
 	};
 }
-export function reconcileDraft(draft: Draft, context: CreationContext): Draft {
+export function reconcileDraft(draft: Draft, context: CreationContext, assistedScopeCurrent = true): Draft {
 	const d = draft.input.systemData;
 	const input =
 		d.kind === "ordem-paranormal"
@@ -136,6 +141,7 @@ export function reconcileDraft(draft: Draft, context: CreationContext): Draft {
 								: null,
 						trailId:
 							d.trailId &&
+							(!context.assistedCreation || context.assistedCreation.trailAvailable) &&
 							context.options.trails.some(
 								(t) => t.id === d.trailId && t.classId === d.classId,
 							)
@@ -144,11 +150,10 @@ export function reconcileDraft(draft: Draft, context: CreationContext): Draft {
 					},
 				}
 			: draft.input;
-	return {
-		...draft,
-		input,
-		selections: {
-			skills: draft.selections.skills.filter(
+	const assisted = assistedScopeCurrent && JSON.stringify(input) === JSON.stringify(draft.input)
+		? context.assistedCreation
+		: null;
+	const skills = draft.selections.skills.filter(
 				(s) =>
 					context.options.skills.some((o) => o.id === s.id) &&
 					context.options.attributes.some((o) => o.id === s.attributeId) &&
@@ -156,10 +161,16 @@ export function reconcileDraft(draft: Draft, context: CreationContext): Draft {
 						context.options.trainingLevels.some(
 							(o) => o.id === s.trainingLevelId,
 						)),
-			),
-			powers: draft.selections.powers.filter((id) =>
-				context.powers.some((p) => p.id === id),
-			),
+			);
+	return {
+		...draft,
+		input,
+		skipped: assisted ? draft.skipped.filter((key) => key !== "skills") : draft.skipped,
+		selections: {
+			skills: assisted ? reconcileFixedSkills(skills, context.options, assisted.skills) : skills,
+			powers: assisted
+				? manualCreationPowers(draft.selections.powers, context.powers, assisted.automaticPowers.map((power) => power.id))
+				: draft.selections.powers.filter((id) => context.powers.some((p) => p.id === id)),
 			rituals: draft.selections.rituals.filter((id) =>
 				context.rituals.some((p) => p.id === id),
 			),

@@ -90,6 +90,9 @@ func (s *Character) ResolveLevelUp(ctx context.Context, id, eventID string, inde
 
 func (s *Character) applyLevelUpChoice(ctx context.Context, ch domain.Character, event LevelUpEvent, gain LevelUpGain, value string) (string, []LevelUpGain, error) {
 	if strings.HasPrefix(value, "manual:") {
+		if gain.Kind == "trail" {
+			return "", nil, ErrInvalid
+		}
 		detail := strings.TrimSpace(strings.TrimPrefix(value, "manual:"))
 		if detail == "" || len([]rune(detail)) > 300 {
 			return "", nil, ErrInvalid
@@ -116,7 +119,7 @@ func (s *Character) applyLevelUpChoice(ctx context.Context, ch domain.Character,
 		return label + " +1", resourceChanges(ch.SystemData, saved.SystemData), nil
 	}
 	if gain.Kind == "trail" && prefix == "trail" {
-		if ch.SystemData.TrailID != nil {
+		if ch.SystemData.TrailID != nil && *ch.SystemData.TrailID != selected {
 			return "", nil, apperr.ErrConflict
 		}
 		if !levelUpUUID.MatchString(selected) {

@@ -50,10 +50,20 @@ export function OrdemHeaderStats({
 	}));
 	const agent = agentStats(value, options.data);
 	const levelStat = split ? ([["Nível", String(level)]] as const) : [];
+	const trailStat = value.trailId
+		? ([
+				[
+					"Trilha",
+					options.data?.trails.find((entry) => entry.id === value.trailId)
+						?.name ?? "—",
+				],
+			] as const)
+		: [];
 	const stats = readiness
 		? ([
 				agent[1],
 				agent[2],
+				...trailStat,
 				...levelStat,
 				agent[0],
 				["Defesa", ""],
@@ -63,6 +73,7 @@ export function OrdemHeaderStats({
 		: ([
 				...levelStat,
 				...agent,
+				...trailStat,
 				["Deslocamento", "9m / 6q"],
 				["Defesa", ""],
 				["Resistências", ""],
@@ -82,7 +93,7 @@ export function OrdemHeaderStats({
 						key={label}
 						className={
 							readiness
-								? `min-w-0 flex-1 border-b border-(--edge)/45 px-1.5 py-1 text-center @min-[40rem]:border-b-0 ${label === "Classe" || label === "Origem" ? "basis-[6.5rem] @min-[40rem]:min-w-[6.5rem]" : "basis-[4.25rem]"}`
+								? `min-w-0 flex-1 border-b border-(--edge)/45 px-1.5 py-1 text-center @min-[40rem]:border-b-0 ${label === "Classe" || label === "Origem" || label === "Trilha" ? "basis-[6.5rem] @min-[40rem]:min-w-[6.5rem]" : "basis-[4.25rem]"}`
 								: "min-w-0 border border-(--edge) bg-(--surface)"
 						}
 					>
@@ -98,7 +109,7 @@ export function OrdemHeaderStats({
 						<dd
 							className={
 								readiness
-									? `flex min-h-9 min-w-0 items-center justify-center font-serif font-semibold leading-tight wrap-anywhere [&_.ant-select-selection-item]:font-serif! [&_.ant-select-selection-item]:text-lg! [&_.ant-select-selector]:rounded-none! [&_.ant-select]:min-h-9! ${label === "Classe" || label === "Origem" ? "text-base" : "text-lg"}`
+									? `flex min-h-9 min-w-0 items-center justify-center font-serif font-semibold leading-tight wrap-anywhere [&_.ant-select-selection-item]:font-serif! [&_.ant-select-selection-item]:text-lg! [&_.ant-select-selector]:rounded-none! [&_.ant-select]:min-h-9! ${label === "Classe" || label === "Origem" || label === "Trilha" ? "text-base" : "text-lg"}`
 									: "flex min-h-10 min-w-0 items-center px-2 py-1 text-sm font-semibold wrap-anywhere"
 							}
 						>
@@ -138,6 +149,9 @@ export function OrdemHeaderStats({
 									onChange={onChange}
 									readiness={readiness}
 								/>
+							) : progressionLocked &&
+								(label === "NEX" || label === "Nível") ? (
+								<span title="Progressão controlada pelo mestre">{text}</span>
 							) : (
 								text
 							)}

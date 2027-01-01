@@ -12,6 +12,7 @@ export function CharacterDetailPage() {
 	const ref = campaignId ? sheetRef(characterId, campaignId) : characterId;
 	const character = useQuery({
 		...queries.character(ref),
+		refetchOnMount: "always",
 		refetchInterval: 5000,
 	});
 	const campaigns = useQuery(queries.campaigns);

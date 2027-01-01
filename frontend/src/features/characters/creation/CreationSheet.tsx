@@ -1,4 +1,5 @@
 import { campaignRuleIds } from "@/shared/lib/active-supplements";
+import { assessAssistedSkills, assistedTrailAvailable } from "@/features/characters/creation/assisted-creation";
 import { motion, useReducedMotion } from "motion/react";
 import { PiPencilSimple, PiUser } from "react-icons/pi";
 import { current } from "@/shared/api/access";
@@ -77,6 +78,9 @@ function SheetSkills({ draft, context, go, expanded }: SheetProps) {
 	const { skills } = draft.selections;
 	const options = context?.options;
 	const visible = expanded ? skills : skills.slice(0, 4);
+	const assisted = context?.assistedCreation && options
+		? assessAssistedSkills(skills, options, context.assistedCreation.skills)
+		: null;
 	return (
 		<button
 			type="button"
@@ -85,6 +89,11 @@ function SheetSkills({ draft, context, go, expanded }: SheetProps) {
 		>
 			<span className="block border-y border-(--ink) py-1 font-serif text-sm font-black uppercase">
 				Perícias
+				{assisted && context?.assistedCreation && (
+					<span className="ml-2 text-xs font-normal">
+						{assisted.trainedCount} / {context.assistedCreation.skills.total} treinadas
+					</span>
+				)}
 			</span>
 			{visible.map((s) => {
 				const training = options?.trainingLevels.find(
@@ -180,6 +189,11 @@ export function CreationSheet(props: SheetProps) {
 	if (d.kind !== "ordem-paranormal") return null;
 	const options = context?.options;
 	const survivor = d.progressionMode === "survivor";
+	const guided = campaign?.settings.assistedLevelUp;
+	const guidedTrailAvailable = !guided || (
+		assistedTrailAvailable(guided.initialNex, guided.initialLevel) &&
+		!!context?.assistedCreation?.trailAvailable
+	);
 	const portrait =
 		input.imageUrl ||
 		classArt(
@@ -264,11 +278,20 @@ export function CreationSheet(props: SheetProps) {
 					edit={() => go("class", "origin")}
 				/>
 				{(!survivor || (d.survivorStage ?? 1) >= 2) && (
-					<Line
-						label="Trilha"
-						text={trail?.name}
-						edit={() => go("class", "trail")}
-					/>
+					guidedTrailAvailable ? (
+						<Line
+							label="Trilha"
+							text={trail?.name}
+							edit={() => go("class", "trail")}
+						/>
+					) : (
+						<div className="min-h-9 border-b border-(--edge) py-1 text-sm">
+							<strong className="font-serif text-xs uppercase">Trilha </strong>
+							{guided && assistedTrailAvailable(guided.initialNex, guided.initialLevel)
+								? "Aguardando regras"
+								: "Desbloqueio: NEX 10% ou nível 2"}
+						</div>
+					)
 				)}
 				<Line
 					label={progress[0]}
@@ -277,6 +300,13 @@ export function CreationSheet(props: SheetProps) {
 				/>
 			</div>
 			<SheetResources {...props} />
+			{!!context?.assistedCreation?.automaticPowers.length && (
+				<div className="min-h-9 border-b border-(--edge) py-1 text-sm">
+					<strong className="font-serif text-xs uppercase">Poderes automáticos </strong>
+					{context.assistedCreation.automaticPowers.map((power) => power.name).join(", ")}
+					<span className="block text-xs">Concedidos na criação · não são escolhas</span>
+				</div>
+			)}
 			{tabs.map((key) => (
 				<Line
 					key={key}

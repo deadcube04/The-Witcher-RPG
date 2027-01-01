@@ -92,7 +92,31 @@ export const draftSchema = legacySchema
 	})
 	.omit({ step: true });
 export type Draft = z.infer<typeof draftSchema>;
+const assistedCreationSchema = z.object({
+	initialNex: z.number().int().min(0).max(99),
+	initialLevel: z.number().int().min(1).max(20).nullable(),
+	trailAvailable: z.boolean(),
+	automaticPowers: z.array(z.object({
+		id: z.uuid(),
+		name: z.string(),
+		detail: z.string(),
+		milestone: z.number(),
+	})),
+	skills: z.object({
+		total: z.number().int().nonnegative(),
+		fixedIds: z.array(z.uuid()),
+		groups: z.array(z.object({
+			label: z.string(),
+			alternatives: z.array(z.array(z.uuid())),
+		})),
+		masterChoices: z.number().int().nonnegative(),
+		notes: z.array(z.string()),
+	}),
+});
+export type AssistedCreation = z.infer<typeof assistedCreationSchema>;
+
 const contextSchema = z.object({
+	assistedCreation: assistedCreationSchema.nullish().default(null),
 	options: characterOptionsSchema,
 	items: z.array(ordemInventoryDefinitionSchema),
 	rituals: z.array(ordemRitualDefinitionSchema),
