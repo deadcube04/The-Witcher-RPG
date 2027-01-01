@@ -26,6 +26,7 @@ type Props = {
 	onCharacterChange: (character: CharacterInput) => void;
 	onSkillsChange: (skills: CharacterSkill[]) => void;
 	readiness?: boolean;
+	guidedBasePowers?: boolean;
 };
 
 export function CharacterPanels({
@@ -37,6 +38,7 @@ export function CharacterPanels({
 	onCharacterChange,
 	onSkillsChange,
 	readiness = false,
+	guidedBasePowers = false,
 }: Props) {
 	const ordem = character.systemData.kind === "ordem-paranormal";
 	return (
@@ -116,6 +118,7 @@ export function CharacterPanels({
 													<PowersPanel
 														characterId={characterId}
 														progression={character.systemData}
+														guidedBasePowers={guidedBasePowers}
 													/>
 												) : (
 													<UnavailablePanel name="Poderes" />

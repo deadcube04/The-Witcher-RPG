@@ -30,8 +30,15 @@ export const supplementSettingsSchema = z.strictObject({
 	ruleIds: z.array(idSchema),
 });
 
+export const assistedLevelUpSchema = z.strictObject({
+	initialNex: z.number().int().min(0).max(99),
+	initialLevel: z.number().int().min(1).max(20).nullable(),
+});
+export type AssistedLevelUp = z.infer<typeof assistedLevelUpSchema>;
+
 export const ordemCampaignSettingsSchema = z.strictObject({
 	kind: z.literal("ordem-paranormal"),
+	assistedLevelUp: assistedLevelUpSchema.nullable().optional(),
 	classes: selectionSchema,
 	origins: selectionSchema,
 	supplement: supplementSettingsSchema.nullable(),

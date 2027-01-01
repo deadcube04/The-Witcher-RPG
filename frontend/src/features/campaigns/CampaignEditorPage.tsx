@@ -1,3 +1,8 @@
+import {
+	assistedMode,
+	normalizeAssistedSettings,
+} from "@/features/campaigns/assisted-level-up-config";
+import { enabledSupplements } from "@/shared/contracts/campaign";
 import { NotificationAction } from "@/shared/lib/notification-messages";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -153,6 +158,10 @@ function CampaignCreation({
 					origins: draft.origins,
 					supplement: draft.supplement,
 					supplements: draft.supplements,
+					assistedLevelUp: normalizeAssistedSettings(
+						draft.assistedLevelUp,
+						assistedMode(enabledSupplements(draft), supplements.data ?? []),
+					),
 				},
 			});
 			const created = await mutation.mutateAsync(input);

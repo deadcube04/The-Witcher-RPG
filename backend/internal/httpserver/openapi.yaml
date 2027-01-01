@@ -2068,6 +2068,126 @@ paths:
         '403': {$ref: '#/components/responses/Error403'}
         '404': {$ref: '#/components/responses/Error404'}
         '500': {$ref: '#/components/responses/Error500'}
+  /api/v1/character-sheets/{id}/level-ups:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: Histórico e fila de level-ups
+      responses:
+        "200":
+          description: Evoluções em ordem cronológica
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/LevelUpEvent"}}
+        "403": {description: Acesso negado}
+    post:
+      summary: Mestre confirma um avanço
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/LevelUpAdvance"}
+      responses:
+        "200":
+          description: Ficha atualizada
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Character"}
+        "409": {description: Revisão desatualizada}
+        "403": {description: Acesso negado}
+  /api/v1/character-sheets/{id}/level-ups/{eventId}/resolve:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: eventId, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Registrar uma escolha
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/LevelUpChoice"}
+      responses:
+        "204": {description: Concluído}
+        "409": {description: Evolução anterior ou escolha pendente}
+        "403": {description: Acesso negado}
+  /api/v1/character-sheets/{id}/level-ups/{eventId}/complete:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: eventId, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Concluir evolução pendente
+      responses:
+        "204": {description: Concluído}
+        "409": {description: Evolução anterior ou escolha pendente}
+        "403": {description: Acesso negado}
+  /api/v1/campaigns/{id}/character-sheets/{characterId}/level-ups:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: characterId, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: Histórico e fila de level-ups
+      responses:
+        "200":
+          description: Evoluções em ordem cronológica
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/LevelUpEvent"}}
+        "403": {description: Acesso negado}
+    post:
+      summary: Mestre confirma um avanço
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/LevelUpAdvance"}
+      responses:
+        "200":
+          description: Ficha atualizada
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Character"}
+        "409": {description: Revisão desatualizada}
+        "403": {description: Acesso negado}
+  /api/v1/campaigns/{id}/character-sheets/{characterId}/level-ups/{eventId}/resolve:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: characterId, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: eventId, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Registrar uma escolha
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/LevelUpChoice"}
+      responses:
+        "204": {description: Concluído}
+        "409": {description: Evolução anterior ou escolha pendente}
+        "403": {description: Acesso negado}
+  /api/v1/campaigns/{id}/character-sheets/{characterId}/level-ups/{eventId}/complete:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: characterId, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: eventId, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Concluir evolução pendente
+      responses:
+        "204": {description: Concluído}
+        "409": {description: Evolução anterior ou escolha pendente}
+        "403": {description: Acesso negado}
+  /api/v1/admin/users/{id}/character-sheets/{characterId}/level-ups:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: characterId, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: Histórico e fila de level-ups
+      responses:
+        "200":
+          description: Evoluções em ordem cronológica
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/LevelUpEvent"}}
+        "403": {description: Acesso negado}
 components:
   parameters:
     Cursor:
@@ -2586,10 +2706,59 @@ components:
       required: [mode, allowedIds]
       description: Use all com a lista vazia ou selected com os IDs permitidos.
 
+    LevelUpAdvance:
+      type: object
+      additionalProperties: false
+      properties:
+        kind: {type: string, enum: [nex, level]}
+        expectedRevision: {type: integer, format: int64, minimum: 1}
+      required: [kind, expectedRevision]
+    LevelUpChoice:
+      type: object
+      additionalProperties: false
+      properties:
+        index: {type: integer, minimum: 0}
+        value: {type: string}
+      required: [index, value]
+    LevelUpEvent:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        fromNex: {type: integer}
+        toNex: {type: integer}
+        fromLevel: {type: [integer, 'null']}
+        toLevel: {type: [integer, 'null']}
+        initial: {type: boolean}
+        createdAt: {type: string, format: date-time}
+        completedAt: {type: [string, 'null'], format: date-time}
+        gains:
+          type: array
+          items:
+            type: object
+            properties:
+              kind: {type: string}
+              name: {type: string}
+              detail: {type: string}
+              milestone: {type: integer}
+              abilityId: {type: string, format: uuid}
+              resolved: {type: string}
+              count: {type: integer}
+              maxCircle: {type: integer}
+    AssistedLevelUp:
+      type: object
+      additionalProperties: false
+      properties:
+        initialNex: {type: integer, minimum: 0, maximum: 99}
+        initialLevel: {type: [integer, 'null'], minimum: 1, maximum: 20}
+      required: [initialNex, initialLevel]
     CampaignSettings:
       type: object
       additionalProperties: false
       properties:
+        assistedLevelUp:
+          anyOf:
+            - {$ref: '#/components/schemas/AssistedLevelUp'}
+            - {type: 'null'}
         kind: {type: string, enum: [ordem-paranormal]}
         classes: {$ref: '#/components/schemas/CampaignSelection'}
         origins: {$ref: '#/components/schemas/CampaignSelection'}
@@ -2614,6 +2783,7 @@ components:
       type: object
       additionalProperties: false
       properties:
+        assistedLevelUp: {type: boolean}
         revision: {type: integer, format: int64}
         id: {type: string, format: uuid}
         ownerId: {type: string, format: uuid}
@@ -3912,6 +4082,8 @@ components:
       type: object
       additionalProperties: false
       properties:
+        automatic: {type: boolean}
+        guidedChoice: {type: boolean}
         id: {type: string, format: uuid}
         supplementId: {type: string, format: uuid}
         nexBased: {type: boolean}

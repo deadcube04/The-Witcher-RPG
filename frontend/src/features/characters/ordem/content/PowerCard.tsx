@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { queries } from "@/shared/api/queries";
 import { RpgButton } from "@/components/primitives/RpgControls";
 import { powerTypeLabels } from "@/features/characters/ordem/content/power-options";
+import { isGuidedPowerProtected } from "@/features/characters/ordem/content/guided-power-choice";
 import type { SupplementPower } from "@/shared/contracts/supplement-power";
 
 function PowerMark({ type }: { type: string }) {
@@ -37,17 +38,20 @@ export function PowerCard({
 	power,
 	currentProgression,
 	pending,
+	guidedChoiceRequired = false,
 	onChoose,
 }: {
 	power: SupplementPower;
 	currentProgression: number;
 	pending: boolean;
+	guidedChoiceRequired?: boolean;
 	onChoose: () => void;
 }) {
 	const sources = useQuery(queries.supplements);
 	const source = sources.data?.find(
 		(entry) => entry.id === power.supplementId,
 	)?.name;
+	const protectedChoice = isGuidedPowerProtected(power);
 	const locked =
 		power.requiredProgression !== null &&
 		currentProgression < power.requiredProgression;
@@ -59,8 +63,10 @@ export function PowerCard({
 				</div>
 				<div className="min-w-0">
 					<p className="font-mono text-[11px] font-semibold uppercase tracking-wide text-(--accent)">
-						{powerTypeLabels[power.abilityType] ?? power.abilityType} · p.{" "}
-						{power.sourcePage}
+						{powerTypeLabels[power.abilityType] ?? power.abilityType}
+						{power.sourcePage > 0
+							? " · p. " + power.sourcePage
+							: " · Livro base"}
 						{source ? ` · ${source}` : ""}
 					</p>
 					<h4 className="mt-0.5 wrap-anywhere font-serif text-[1.55rem] font-semibold leading-tight">
@@ -90,14 +96,20 @@ export function PowerCard({
 				<div className="flex flex-wrap justify-end border-t border-(--edge)/70 pt-2">
 					<RpgButton
 						secondary
-						disabled={pending || (locked && !power.selected)}
+						disabled={pending || power.automatic || protectedChoice || ((locked || guidedChoiceRequired) && !power.selected)}
 						onClick={onChoose}
 					>
-						{power.selected
-							? "Remover da ficha"
-							: locked
-								? `Exige progressão ${power.requiredProgression}`
-								: "Adicionar à ficha"}
+						{power.automatic
+							? "Habilidade automática"
+							: protectedChoice
+								? "Escolhido na evolução"
+								: power.selected
+									? "Remover da ficha"
+									: guidedChoiceRequired
+										? "Escolher na evolução assistida"
+										: locked
+									? `Exige progressão ${power.requiredProgression}`
+									: "Adicionar à ficha"}
 					</RpgButton>
 				</div>
 			</div>

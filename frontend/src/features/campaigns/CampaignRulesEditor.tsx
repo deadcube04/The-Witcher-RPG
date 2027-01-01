@@ -1,3 +1,8 @@
+import { AssistedLevelUpSettings } from "@/features/campaigns/AssistedLevelUpSettings";
+import {
+	assistedMode,
+	normalizeAssistedSettings,
+} from "@/features/campaigns/assisted-level-up-config";
 import { enabledSupplements } from "@/shared/contracts/campaign";
 import { NexusEncyclopediaIcon } from "@/components/primitives/NexusFieldIcon";
 import { NotificationAction } from "@/shared/lib/notification-messages";
@@ -97,6 +102,13 @@ export function CampaignRulesEditor({ campaign }: { campaign: Campaign }) {
 					Cancelar
 				</RpgButton>
 			</div>
+			<AssistedLevelUpSettings
+				value={settings.assistedLevelUp}
+				mode={assistedMode(enabledSupplements(settings), supplements.data)}
+				onChange={(assistedLevelUp) =>
+					setSettings({ ...settings, assistedLevelUp })
+				}
+			/>
 			<AllowedOptions
 				title="Classes disponíveis"
 				options={options.data.classes}
@@ -148,7 +160,16 @@ export function CampaignRulesEditor({ campaign }: { campaign: Campaign }) {
 				loading={mutation.isPending}
 				onClick={() => {
 					void mutation
-						.mutateAsync(settings)
+						.mutateAsync({
+							...settings,
+							assistedLevelUp: normalizeAssistedSettings(
+								settings.assistedLevelUp,
+								assistedMode(
+									enabledSupplements(settings),
+									supplements.data ?? [],
+								),
+							),
+						})
 						.then(() => setEditing(false))
 						.catch(() => undefined);
 				}}

@@ -1,3 +1,4 @@
+import { CampaignLevelUpPanel } from "@/features/campaigns/CampaignLevelUpPanel";
 import { CampaignOperations } from "@/features/campaigns/CampaignOperations";
 import { NexusEncyclopediaIcon } from "@/components/primitives/NexusFieldIcon";
 import { CampaignInviteCode } from "@/features/campaigns/CampaignInviteCode";
@@ -109,6 +110,9 @@ export function CampaignDetailPage() {
 			>
 				{can("master") && (
 					<div className="min-w-0 space-y-5">
+						{item.settings.assistedLevelUp && sheets.data && (
+							<CampaignLevelUpPanel campaign={item} items={sheets.data} />
+						)}
 						<section>
 							<div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-y border-(--edge) py-2">
 								<h2 className={campaignSectionLabel}>

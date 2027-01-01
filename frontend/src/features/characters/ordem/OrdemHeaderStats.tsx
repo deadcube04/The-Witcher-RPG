@@ -15,11 +15,13 @@ export function OrdemHeaderStats({
 	characterId,
 	value,
 	readiness = false,
+	progressionLocked = false,
 	onChange,
 }: {
 	characterId: string;
 	value: OrdemData;
 	readiness?: boolean;
+	progressionLocked?: boolean;
 	onChange?: (value: OrdemData) => void;
 }) {
 	const options = useQuery(queries.characterOptions);
@@ -100,7 +102,7 @@ export function OrdemHeaderStats({
 									: "flex min-h-10 min-w-0 items-center px-2 py-1 text-sm font-semibold wrap-anywhere"
 							}
 						>
-							{label === "Nível" && onChange ? (
+							{label === "Nível" && onChange && !progressionLocked ? (
 								<RpgInlineSelect
 									paper
 									label="Nível"
@@ -111,7 +113,7 @@ export function OrdemHeaderStats({
 											onChange({ ...progression, level: Number(next) });
 									}}
 								/>
-							) : label === "NEX" && onChange ? (
+							) : label === "NEX" && onChange && !progressionLocked ? (
 								<RpgInlineSelect
 									paper
 									label="NEX"

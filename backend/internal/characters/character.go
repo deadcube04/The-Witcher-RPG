@@ -7,6 +7,8 @@ import (
 	"RPG-manager/backend/internal/apperr"
 	"RPG-manager/backend/internal/dbscope"
 	"RPG-manager/backend/internal/domain"
+
+	"gorm.io/gorm"
 )
 
 var ErrSystemMismatch = apperr.ErrSystemMismatch
@@ -87,31 +89,86 @@ func (s *Character) Options(ctx context.Context) (domain.CharacterOptions, error
 	return domain.CharacterOptions{}, apperr.ErrNotFound
 }
 func (s *Character) Create(ctx context.Context, in domain.CharacterInput) (domain.Character, error) {
+	var saved domain.Character
+	err := s.repo.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		repo := NewRepository(tx, s.repo.UserID)
+		service := &Character{repo: repo, actor: s.actor, images: s.images}
+		var err error
+		saved, err = service.createPreparedCharacter(ctx, in)
+		if err != nil {
+			return err
+		}
+		if !saved.AssistedLevelUp {
+			return nil
+		}
+		return service.recordLevelUp(ctx, domain.Character{}, saved, true)
+	})
+	return saved, err
+}
+
+// Persist the base sheet inside the caller's transaction. Guided creation
+// records its initial event only after the wizard selections are persisted.
+func (s *Character) createPreparedCharacter(ctx context.Context, in domain.CharacterInput) (domain.Character, error) {
 	in.NPC = false
+	if in.CampaignID != nil {
+		if err := s.repo.lockAssistedCreationCampaign(ctx, *in.CampaignID, in.SystemID); err != nil {
+			return domain.Character{}, err
+		}
+	}
+	if err := s.initializeAssistedProgression(ctx, &in); err != nil {
+		return domain.Character{}, err
+	}
 	if err := s.prepare(ctx, &in, nil); err != nil {
 		return domain.Character{}, err
 	}
 	return s.repo.CreateCharacter(ctx, in)
 }
+
 func (s *Character) Update(ctx context.Context, id string, in domain.CharacterInput) (domain.Character, error) {
-	old, err := s.repo.Character(ctx, id)
-	if err != nil {
-		return domain.Character{}, err
-	}
-	if in.ExpectedRevision != old.Revision {
-		return domain.Character{}, apperr.ErrConflict
-	}
-	if (old.CampaignID == nil) != (in.CampaignID == nil) || old.CampaignID != nil && *old.CampaignID != *in.CampaignID {
-		return domain.Character{}, ErrInvalid
-	}
-	if in.SystemID != old.SystemID {
-		return domain.Character{}, ErrSystemMismatch
-	}
-	in.NPC = old.NPC
-	if err := s.prepare(ctx, &in, &old); err != nil {
-		return domain.Character{}, err
-	}
-	return s.repo.UpdateCharacter(ctx, id, in)
+	var saved domain.Character
+	err := s.repo.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		repo := NewRepository(tx, s.repo.UserID)
+		repo.journal = s.repo.journal
+		service := &Character{repo: repo, actor: s.actor, images: s.images}
+		old, err := repo.Character(ctx, id)
+		if err != nil {
+			return err
+		}
+		if old.CampaignID != nil && !old.NPC {
+			if _, err := repo.lockAssistedCharacterCampaign(ctx, old); err != nil {
+				return err
+			}
+			old, err = repo.Character(ctx, id)
+			if err != nil {
+				return err
+			}
+		}
+		if in.ExpectedRevision != old.Revision {
+			return apperr.ErrConflict
+		}
+		if (old.CampaignID == nil) != (in.CampaignID == nil) || old.CampaignID != nil && *old.CampaignID != *in.CampaignID {
+			return ErrInvalid
+		}
+		if in.SystemID != old.SystemID {
+			return ErrSystemMismatch
+		}
+		in.NPC = old.NPC
+		if err := service.checkAssistedProgression(ctx, old, in.SystemData); err != nil {
+			return err
+		}
+		if err := service.prepare(ctx, &in, &old); err != nil {
+			return err
+		}
+		saved, err = repo.UpdateCharacter(ctx, id, in)
+		if err != nil {
+			return err
+		}
+		if old.AssistedLevelUp && old.CampaignID != nil && !old.NPC && deref(old.SystemData.TrailID) != deref(in.SystemData.TrailID) {
+			_, err = repo.grantFixedProgression(ctx, saved, 0, equivalentNEX(saved.SystemData))
+		}
+		return err
+	})
+	return saved, err
 }
 func (s *Character) Delete(ctx context.Context, id string) error {
 	return s.repo.DeleteCharacter(ctx, id)

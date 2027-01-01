@@ -1,3 +1,4 @@
+import { normalizeInput } from "@/features/characters/creation/validation";
 import { NotificationAction } from "@/shared/lib/notification-messages";
 import { CharacterInviteModal } from "@/features/characters/CharacterInviteModal";
 import { CharacterCreation } from "@/features/characters/creation/CharacterCreation";
@@ -143,7 +144,11 @@ export function CharacterEditorPage() {
 		return (
 			<CharacterCreation
 				key={`${initial.systemId}:${initial.campaignId}`}
-				initial={initial}
+				initial={
+					campaign?.settings.assistedLevelUp
+						? normalizeInput(initial, campaign)
+						: initial
+				}
 				systems={systems.data.filter((s) => s.status === "available")}
 				campaigns={can("linked") ? campaigns.data : []}
 				systemLocked={!!campaign}

@@ -1,3 +1,5 @@
+import { AssistedLevelUpSettings } from "@/features/campaigns/AssistedLevelUpSettings";
+import { assistedMode } from "@/features/campaigns/assisted-level-up-config";
 import { enabledSupplements } from "@/shared/contracts/campaign";
 import { RpgForm } from "@/components/forms/RpgForm";
 import { RpgButton, RpgCheckbox } from "@/components/primitives/RpgControls";
@@ -157,6 +159,13 @@ export function CampaignSettingsStep({
 											}
 										: draft.origins,
 							})
+						}
+					/>
+					<AssistedLevelUpSettings
+						value={draft.assistedLevelUp}
+						mode={assistedMode(enabledSupplements(draft), supplements)}
+						onChange={(assistedLevelUp) =>
+							onDraft({ ...draft, assistedLevelUp })
 						}
 					/>
 					{classCount === 0 && (
