@@ -14,10 +14,12 @@ const levelOptions = Array.from({ length: 20 }, (_, index) => {
 export function OrdemHeaderStats({
 	characterId,
 	value,
+	readiness = false,
 	onChange,
 }: {
 	characterId: string;
 	value: OrdemData;
+	readiness?: boolean;
 	onChange?: (value: OrdemData) => void;
 }) {
 	const options = useQuery(queries.characterOptions);
@@ -44,26 +46,60 @@ export function OrdemHeaderStats({
 		value: String(entry.value),
 		label: `${entry.value}%`,
 	}));
-	const stats = [
-		...(split ? [["Nível", String(level)] as const] : []),
-		...agentStats(value, options.data),
-		["Deslocamento", "9m / 6q"],
-		["Defesa", ""],
-		["Resistências", ""],
-	] as const;
+	const agent = agentStats(value, options.data);
+	const levelStat = split ? ([["Nível", String(level)]] as const) : [];
+	const stats = readiness
+		? ([
+				agent[1],
+				agent[2],
+				...levelStat,
+				agent[0],
+				["Defesa", ""],
+				["Deslocamento", "9m / 6q"],
+				["Resistências", ""],
+			] as const)
+		: ([
+				...levelStat,
+				...agent,
+				["Deslocamento", "9m / 6q"],
+				["Defesa", ""],
+				["Resistências", ""],
+			] as const);
 
 	return (
 		<section aria-label="Resumo da ficha" className="min-w-0">
-			<dl className="grid grid-cols-2 gap-2 @min-[38rem]:grid-cols-3">
+			<dl
+				className={
+					readiness
+						? "grid grid-cols-2 divide-x divide-(--edge)/60 @min-[26rem]:grid-cols-4 @min-[40rem]:flex @min-[40rem]:flex-wrap"
+						: "grid grid-cols-2 gap-2 @min-[38rem]:grid-cols-3"
+				}
+			>
 				{stats.map(([label, text]) => (
 					<div
 						key={label}
-						className="min-w-0 border border-(--edge) bg-(--surface)"
+						className={
+							readiness
+								? `min-w-0 flex-1 border-b border-(--edge)/45 px-1.5 py-1 text-center @min-[40rem]:border-b-0 ${label === "Classe" || label === "Origem" ? "basis-[6.5rem] @min-[40rem]:min-w-[6.5rem]" : "basis-[4.25rem]"}`
+								: "min-w-0 border border-(--edge) bg-(--surface)"
+						}
 					>
-						<dt className="bg-(--ink) px-2 py-1 font-serif text-xs font-bold text-(--surface) uppercase">
+						<dt
+							className={
+								readiness
+									? "font-serif text-xs font-semibold text-(--muted)"
+									: "bg-(--ink) px-2 py-1 font-serif text-xs font-bold text-(--surface) uppercase"
+							}
+						>
 							{label}
 						</dt>
-						<dd className="flex min-h-10 min-w-0 items-center px-2 py-1 text-sm font-semibold wrap-anywhere">
+						<dd
+							className={
+								readiness
+									? `flex min-h-9 min-w-0 items-center justify-center font-serif font-semibold leading-tight wrap-anywhere [&_.ant-select-selection-item]:font-serif! [&_.ant-select-selection-item]:text-lg! [&_.ant-select-selector]:rounded-none! [&_.ant-select]:min-h-9! ${label === "Classe" || label === "Origem" ? "text-base" : "text-lg"}`
+									: "flex min-h-10 min-w-0 items-center px-2 py-1 text-sm font-semibold wrap-anywhere"
+							}
+						>
 							{label === "Nível" && onChange ? (
 								<RpgInlineSelect
 									paper
@@ -89,12 +125,17 @@ export function OrdemHeaderStats({
 								/>
 							) : label === "Defesa" ? (
 								<OrdemDefense
+									readiness={readiness}
 									characterId={characterId}
 									value={value}
 									onChange={onChange}
 								/>
 							) : label === "Resistências" ? (
-								<OrdemResistances value={value} onChange={onChange} />
+								<OrdemResistances
+									value={value}
+									onChange={onChange}
+									readiness={readiness}
+								/>
 							) : (
 								text
 							)}

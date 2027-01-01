@@ -15,18 +15,18 @@ export function ClassTraits({ rules }: { rules: ClassRules }) {
 	};
 	return (
 		<>
-			<dl className="my-5 grid grid-cols-3 gap-x-2 border-y border-(--edge) py-4">
+			<dl className="my-5 grid grid-cols-3 gap-px border border-(--edge) bg-(--edge)">
 				{["PV", "PE", "SAN"].map((stat) => {
 					const increase = formula(stat + " " + growth);
 					return (
-						<div key={stat}>
-							<dt className="text-sm font-semibold text-(--accent)">
+						<div key={stat} className="min-w-0 bg-(--surface-raised) p-3">
+							<dt className="font-mono text-[11px] font-semibold uppercase tracking-wide text-(--accent)">
 								{stat}{" "}
 								<span className="max-[420px]:sr-only">
 									{stat === "SAN" ? "inicial" : "iniciais"}
 								</span>
 							</dt>
-							<dd className="my-1 font-mono text-sm font-semibold tabular-nums @min-[42rem]:text-lg">
+							<dd className="my-1 break-words font-serif text-base font-semibold tabular-nums @min-[42rem]:text-2xl">
 								{formula(stat + (stat === "SAN" ? " inicial" : " iniciais"))}
 							</dd>
 							{increase !== "—" && (
@@ -38,7 +38,7 @@ export function ClassTraits({ rules }: { rules: ClassRules }) {
 					);
 				})}
 			</dl>
-			<dl className="space-y-2 text-sm leading-6">
+			<dl className="divide-y divide-(--edge)/60 border-y border-(--edge) text-sm leading-6 [&>div]:py-2">
 				{["Treinamento", "Proficiência"].map(
 					(key) =>
 						get(key) && (
@@ -55,8 +55,8 @@ export function ClassTraits({ rules }: { rules: ClassRules }) {
 				)}
 			</dl>
 			{get("Criação") && (
-				<details className="mt-3">
-					<summary className="cursor-pointer text-sm font-semibold text-(--accent)">
+				<details className="mt-3 border-b border-(--edge) pb-2">
+					<summary className="cursor-pointer font-mono text-[11px] font-semibold uppercase tracking-wide text-(--accent)">
 						Criação de personagem
 					</summary>
 					<p className="mt-2 max-w-[68ch] text-sm leading-6 whitespace-pre-line">

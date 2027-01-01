@@ -90,13 +90,13 @@ function InviteForm({ onContinue }: Pick<Props, "onContinue">) {
 	};
 	return (
 		<form
-			className="space-y-5"
+			className="relative isolate space-y-5 border border-(--edge) bg-(--surface) before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[url('/textures/archive-grain.svg')] before:opacity-[0.13] before:mix-blend-soft-light p-4"
 			onSubmit={(event) => {
 				event.preventDefault();
 				void form.handleSubmit();
 			}}
 		>
-			<p className="text-sm leading-6 text-(--muted)">
+			<p className="border-b border-(--edge) pb-4 font-serif text-xl leading-6 text-(--ink)">
 				Vai jogar em uma campanha? Insira o código enviado pelo mestre para
 				criar sua ficha com as regras da mesa.
 			</p>
@@ -140,7 +140,7 @@ function InviteForm({ onContinue }: Pick<Props, "onContinue">) {
 							</p>
 						)}
 					</div>
-					<div className="[&>button]:w-full">
+					<div className="[&>button]:w-full [&>button]:rounded-none!">
 						<RpgButton
 							submit
 							disabled={validation.status !== "valid"}

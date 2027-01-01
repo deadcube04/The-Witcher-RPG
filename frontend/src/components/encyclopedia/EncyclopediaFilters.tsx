@@ -11,9 +11,11 @@ export function EncyclopediaFilters({
 	onApply: (filters: EncyclopediaSearch) => void;
 }) {
 	return (
-		<div className="mb-4 flex flex-wrap items-end gap-3 border-b border-(--edge) py-3 [&>div]:min-w-0 [&>div]:flex-1 [&>div]:basis-48">
+		<div className="flex flex-wrap items-end gap-3 [&>div]:min-w-0 [&>div]:flex-1 [&>div]:basis-48">
 			<RpgSearchInput
 				label={`Buscar em ${categoryLabels[filters.category]}`}
+				appearance="paper"
+				archiveSearch
 				value={filters.q}
 				onChange={(q) =>
 					onApply({

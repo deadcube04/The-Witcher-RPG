@@ -36,10 +36,10 @@ export function VitalLine({
 	return (
 		<span
 			aria-hidden
-			className="block h-1.5 w-full overflow-hidden rounded-full bg-(--edge)/60"
+			className="block h-1.5 w-full overflow-hidden bg-(--edge)/60"
 		>
 			<motion.span
-				className={`block h-full origin-left rounded-full ${colors[resource]}`}
+				className={`block h-full origin-left ${colors[resource]}`}
 				initial={false}
 				animate={{
 					scaleX: Math.min(1, Math.max(0, current) / Math.max(1, maximum)),
@@ -50,7 +50,7 @@ export function VitalLine({
 	);
 }
 const step =
-	"grid size-11 shrink-0 place-items-center rounded-lg border border-(--edge) text-(--ink) hover:border-(--accent) hover:bg-(--surface-raised) disabled:opacity-40";
+	"grid size-11 shrink-0 place-items-center border border-(--edge) text-(--ink) hover:border-(--accent) hover:bg-(--surface-raised) disabled:opacity-40";
 export function CombatVital({
 	p,
 	resource,
@@ -95,7 +95,7 @@ export function CombatVital({
 	};
 	const label = names[resource] + " de " + p.name;
 	return (
-		<div className="min-w-0 space-y-2">
+		<div className="min-w-0 space-y-2 border-b border-(--edge)/35 pb-2">
 			<div className="flex flex-wrap items-center gap-2">
 				<span className="mr-auto flex items-center gap-2 text-sm font-semibold">
 					{resource === "PV" && (
@@ -117,7 +117,7 @@ export function CombatVital({
 					>
 						<PiMinusBold />
 					</button>
-					<label className="flex min-h-11 cursor-text items-center rounded-lg border border-(--edge) bg-(--canvas) px-2 font-mono text-sm focus-within:border-(--accent) hover:border-(--accent)">
+					<label className="flex min-h-11 cursor-text items-center border border-(--edge) bg-(--canvas) px-2 font-mono text-sm focus-within:border-(--accent) hover:border-(--accent)">
 						<input
 							aria-label={label}
 							type="text"
@@ -188,7 +188,7 @@ export function CombatVital({
 					) : (
 						<button
 							type="button"
-							className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-(--accent) px-3 font-semibold text-(--on-accent) disabled:opacity-50"
+							className="inline-flex min-h-11 items-center gap-2 bg-(--accent) px-3 font-semibold text-(--on-accent) disabled:opacity-50"
 							disabled={disabled || !valid || !changed}
 							onClick={save}
 						>

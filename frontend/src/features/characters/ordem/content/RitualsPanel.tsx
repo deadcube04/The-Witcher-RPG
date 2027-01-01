@@ -1,7 +1,6 @@
 import { NotificationAction } from "@/shared/lib/notification-messages";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	RpgEmptyState,
 	RpgErrorState,
@@ -15,13 +14,18 @@ import { parseDiceExpression, rollDice } from "@/features/dice/roll";
 import { ritualApi } from "@/shared/api/domains";
 import { keys, queries, useDomainMutation } from "@/shared/api/queries";
 import type {
+	CharacterRitual,
 	OrdemRitualDefinition,
 	OrdemRitualInput,
 } from "@/shared/contracts/ordem-ritual";
 import { CatalogPickerModal } from "@/features/characters/ordem/content/CatalogPickerModal";
 import { ContentPanelHeader } from "@/features/characters/ordem/content/ContentPanelHeader";
-import { RitualCard } from "@/features/characters/ordem/content/RitualCard";
+import {
+	RitualCard,
+	RitualListItem,
+} from "@/features/characters/ordem/content/RitualCard";
 import { RitualForm } from "@/features/characters/ordem/content/RitualForm";
+import { useEntryNoteDrafts } from "@/features/characters/ordem/content/useEntryNoteDrafts";
 import { emptyRitualInput } from "@/features/characters/ordem/content/content-defaults";
 import {
 	ritualElementLabel,
@@ -52,13 +56,15 @@ function toInput(definition: OrdemRitualDefinition): OrdemRitualInput {
 }
 
 export function RitualsPanel({ characterId }: { characterId: string }) {
-	const reduced = useReducedMotion();
 	const feedback = useRpgRollFeedback();
+	const queryClient = useQueryClient();
+	const noteDrafts = useEntryNoteDrafts();
 	const [query, setQuery] = useState("");
 	const [element, setElement] = useState("all");
 	const [catalogQuery, setCatalogQuery] = useState("");
 	const [catalogOpen, setCatalogOpen] = useState(false);
-	const [expandedId, setExpandedId] = useState<string | null>(null);
+	const [selectedId, setSelectedId] = useState<string | null>(null);
+	const detailPane = useRef<HTMLDivElement>(null);
 	const [editor, setEditor] = useState<EditorState | null>(null);
 	const [deleteDefinition, setDeleteDefinition] =
 		useState<OrdemRitualDefinition | null>(null);
@@ -77,11 +83,24 @@ export function RitualsPanel({ characterId }: { characterId: string }) {
 		NotificationAction.RitualAdd,
 	);
 	const updateEntry = useDomainMutation(
-		(input: { entryId: string; definitionId?: string; notes?: string }) =>
-			ritualApi.updateEntry(characterId, input.entryId, {
+		async (input: { entryId: string; definitionId?: string; notes?: string }) => {
+			const saved = await ritualApi.updateEntry(characterId, input.entryId, {
 				definitionId: input.definitionId,
 				notes: input.notes,
-			}),
+			});
+			if (input.notes !== undefined) {
+				queryClient.setQueryData<CharacterRitual[]>(
+					keys.rituals(characterId),
+					(rituals) =>
+						rituals?.map((ritual) =>
+							ritual.entry.id === saved.id
+								? { ...ritual, entry: { ...ritual.entry, notes: saved.notes } }
+								: ritual,
+						),
+				);
+			}
+			return saved;
+		},
 		[keys.rituals(characterId)],
 		NotificationAction.RitualSave,
 	);
@@ -107,6 +126,7 @@ export function RitualsPanel({ characterId }: { characterId: string }) {
 		NotificationAction.RitualHomebrewDelete,
 	);
 	const pending =
+		noteDrafts.pending ||
 		add.isPending ||
 		updateEntry.isPending ||
 		removeEntry.isPending ||
@@ -126,6 +146,8 @@ export function RitualsPanel({ characterId }: { characterId: string }) {
 			(element === "all" || ritual.definition.element === element)
 		);
 	});
+	const selected =
+		visible.find((ritual) => ritual.entry.id === selectedId) ?? visible[0];
 	const roll = (label: string, expression: string) => {
 		const input = parseDiceExpression(expression);
 		if (input) feedback.show(label, rollDice(input));
@@ -162,22 +184,29 @@ export function RitualsPanel({ characterId }: { characterId: string }) {
 			/>
 		);
 	return (
-		<div>
+		<section
+			aria-label="Rituais da ficha"
+			className="flex min-h-0 min-w-0 flex-col [@media(min-width:1024px)_and_(min-height:700px)]:flex-1 [@media(min-width:1024px)_and_(min-height:700px)]:overflow-hidden"
+		>
 			{feedback.holder}
-			<ContentPanelHeader
-				count={rituals.data.length}
-				query={query}
-				onQueryChange={setQuery}
-				filter={element}
-				onFilterChange={setElement}
-				filterLabel="Elemento"
-				filterOptions={ritualElementOptions}
-				onAdd={() => setCatalogOpen(true)}
-			/>
+			<div className="shrink-0 border-b border-(--edge) pb-2">
+				<ContentPanelHeader
+					title="Rituais do agente"
+					readiness
+					count={rituals.data.length}
+					query={query}
+					onQueryChange={setQuery}
+					filter={element}
+					onFilterChange={setElement}
+					filterLabel="Elemento"
+					filterOptions={ritualElementOptions}
+					onAdd={() => setCatalogOpen(true)}
+				/>
+			</div>
 			{mutationError ? (
 				<p
 					role="alert"
-					className="mb-4 border-l-2 border-(--danger) pl-3 text-sm"
+					className="my-2 shrink-0 border border-(--danger) p-2 text-sm"
 				>
 					{mutationError.message}
 				</p>
@@ -195,43 +224,65 @@ export function RitualsPanel({ characterId }: { characterId: string }) {
 					</p>
 				</RpgEmptyState>
 			) : (
-				<div className="space-y-3">
-					<AnimatePresence initial={false}>
+				<div className="grid min-h-0 min-w-0 gap-3 pt-3 [@media(min-width:1024px)_and_(min-height:700px)]:flex-1 [@media(min-width:1024px)_and_(min-height:700px)]:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] [@media(min-width:1024px)_and_(min-height:700px)]:grid-rows-[minmax(0,1fr)]">
+					<section
+						aria-label="Rituais conhecidos"
+						className="min-h-0 min-w-0 space-y-2 border border-(--edge) bg-(--panel)/60 p-2 [@media(min-width:1024px)_and_(min-height:700px)]:overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--edge)_var(--canvas)]"
+					>
 						{visible.map((ritual) => (
-							<motion.div
+							<RitualListItem
 								key={ritual.entry.id}
-								initial={reduced ? false : { opacity: 0, x: 16 }}
-								animate={{ opacity: 1, x: 0 }}
-								exit={reduced ? undefined : { opacity: 0, x: 16 }}
-							>
-								<RitualCard
-									ritual={ritual}
-									expanded={expandedId === ritual.entry.id}
-									pending={pending}
-									onToggle={() =>
-										setExpandedId((current) =>
-											current === ritual.entry.id ? null : ritual.entry.id,
-										)
-									}
-									onRoll={roll}
-									onNotesChange={(notes) =>
-										updateEntry.mutate({ entryId: ritual.entry.id, notes })
-									}
-									onEditDefinition={() =>
-										setEditor({
-											definition: ritual.definition,
-											entryId: ritual.entry.id,
-											mode:
-												ritual.definition.source.kind === "official"
-													? "duplicate"
-													: "edit",
-										})
-									}
-									onRemove={() => removeEntry.mutate(ritual.entry.id)}
-								/>
-							</motion.div>
+								ritual={ritual}
+								selected={selected?.entry.id === ritual.entry.id}
+								onSelect={() => {
+									setSelectedId(ritual.entry.id);
+									if (
+										window.matchMedia(
+											"(min-width: 1024px) and (min-height: 700px)",
+										).matches
+									)
+										detailPane.current?.scrollTo({ top: 0 });
+									else detailPane.current?.scrollIntoView({ block: "start" });
+								}}
+							/>
 						))}
-					</AnimatePresence>
+					</section>
+					{selected && (
+						<div
+							ref={detailPane}
+							id="ritual-detail"
+							role="region"
+							aria-labelledby="ritual-detail-heading"
+							className="relative isolate min-h-0 min-w-0 scroll-mt-16 border border-(--edge) bg-(--panel) p-3 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[url('/textures/archive-grain.svg')] before:opacity-35 before:mix-blend-overlay [@media(min-width:1024px)_and_(min-height:700px)]:overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--edge)_var(--canvas)]"
+						>
+							<RitualCard
+								key={selected.entry.id}
+								ritual={selected}
+								pending={pending}
+								notes={noteDrafts.bind(
+									selected.entry.id,
+									selected.entry.notes,
+									(notes) =>
+										updateEntry.mutateAsync({
+											entryId: selected.entry.id,
+											notes,
+										}),
+								)}
+								onRoll={roll}
+								onEditDefinition={() =>
+									setEditor({
+										definition: selected.definition,
+										entryId: selected.entry.id,
+										mode:
+											selected.definition.source.kind === "official"
+												? "duplicate"
+												: "edit",
+									})
+								}
+								onRemove={() => removeEntry.mutate(selected.entry.id)}
+							/>
+						</div>
+					)}
 				</div>
 			)}
 			<CatalogPickerModal
@@ -327,6 +378,6 @@ export function RitualsPanel({ characterId }: { characterId: string }) {
 				}}
 				error={removeHomebrew.error?.message}
 			/>
-		</div>
+		</section>
 	);
 }

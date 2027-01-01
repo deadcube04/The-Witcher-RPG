@@ -74,101 +74,103 @@ function AttackFields({
 	});
 	return (
 		<RpgForm onSubmit={() => form.handleSubmit()}>
-			<div className="grid gap-5 sm:grid-cols-2">
-				<form.Field name="name">
-					{(field) => (
-						<RpgInput
-							label="Nome"
-							value={field.state.value}
-							onChange={field.handleChange}
-							disabled={pending}
-							error={fieldError(field.state.meta.errors)}
-						/>
-					)}
-				</form.Field>
-				<form.Field name="skillId">
-					{(field) => (
-						<div className="space-y-1">
-							<RpgSelect
-								label="Teste (perícia)"
-								value={field.state.value ?? ""}
-								onChange={(skillId) => {
-									const skill = skills.find((entry) => entry.id === skillId);
-									if (!skill) return;
-									field.handleChange(skill.id);
-									form.setFieldValue("skillName", skill.name);
-								}}
-								options={skills.map((entry) => ({
-									value: entry.id,
-									label: entry.name,
-								}))}
+			<div className="@container">
+				<div className="grid gap-4 border-b border-(--edge) pb-4 @min-[28rem]:grid-cols-2">
+					<form.Field name="name">
+						{(field) => (
+							<RpgInput
+								label="Nome"
+								value={field.state.value}
+								onChange={field.handleChange}
+								disabled={pending}
+								error={fieldError(field.state.meta.errors)}
+							/>
+						)}
+					</form.Field>
+					<form.Field name="skillId">
+						{(field) => (
+							<div className="space-y-1">
+								<RpgSelect
+									label="Teste (perícia)"
+									value={field.state.value ?? ""}
+									onChange={(skillId) => {
+										const skill = skills.find((entry) => entry.id === skillId);
+										if (!skill) return;
+										field.handleChange(skill.id);
+										form.setFieldValue("skillName", skill.name);
+									}}
+									options={skills.map((entry) => ({
+										value: entry.id,
+										label: entry.name,
+									}))}
+									disabled={pending}
+								/>
+								<p
+									aria-live="polite"
+									className="min-h-5 font-mono text-sm text-(--accent)"
+								>
+									{describeTest(field.state.value ?? "")}
+								</p>
+							</div>
+						)}
+					</form.Field>
+					<form.Field name="damageExpression">
+						{(field) => (
+							<RpgInput
+								label="Dano"
+								error={fieldError(field.state.meta.errors)}
+								value={field.state.value}
+								onChange={field.handleChange}
+								disabled={pending}
+								hint="Formato: XdY, com bônus opcional."
+							/>
+						)}
+					</form.Field>
+					<form.Field name="damageType">
+						{(field) => (
+							<RpgInput
+								label="Tipo de dano"
+								value={field.state.value}
+								onChange={field.handleChange}
 								disabled={pending}
 							/>
-							<p
-								aria-live="polite"
-								className="font-mono text-sm text-(--accent)"
-							>
-								{describeTest(field.state.value ?? "")}
-							</p>
-						</div>
-					)}
-				</form.Field>
-				<form.Field name="damageExpression">
-					{(field) => (
-						<RpgInput
-							label="Dano"
-							error={fieldError(field.state.meta.errors)}
-							value={field.state.value}
-							onChange={field.handleChange}
-							disabled={pending}
-							hint="Formato: XdY, com bônus opcional."
-						/>
-					)}
-				</form.Field>
-				<form.Field name="damageType">
-					{(field) => (
-						<RpgInput
-							label="Tipo de dano"
-							value={field.state.value}
-							onChange={field.handleChange}
-							disabled={pending}
-						/>
-					)}
-				</form.Field>
-				<form.Field name="rangeText">
-					{(field) => (
-						<RpgInput
-							label="Alcance"
-							value={field.state.value}
-							onChange={field.handleChange}
-							disabled={pending}
-						/>
-					)}
-				</form.Field>
-				<form.Field name="criticalThreshold">
-					{(field) => (
-						<RpgNumber
-							label="Margem crítica"
-							value={field.state.value}
-							onChange={field.handleChange}
-							min={2}
-							max={20}
-							disabled={pending}
-						/>
-					)}
-				</form.Field>
-				<form.Field name="criticalMultiplier">
-					{(field) => (
-						<RpgNumber
-							label="Multiplicador crítico"
-							value={field.state.value}
-							onChange={field.handleChange}
-							min={2}
-							max={10}
-							disabled={pending}
-						/>
-					)}
-				</form.Field>
+						)}
+					</form.Field>
+					<form.Field name="rangeText">
+						{(field) => (
+							<RpgInput
+								label="Alcance"
+								value={field.state.value}
+								onChange={field.handleChange}
+								disabled={pending}
+							/>
+						)}
+					</form.Field>
+					<form.Field name="criticalThreshold">
+						{(field) => (
+							<RpgNumber
+								label="Margem crítica"
+								value={field.state.value}
+								onChange={field.handleChange}
+								min={2}
+								max={20}
+								disabled={pending}
+							/>
+						)}
+					</form.Field>
+					<form.Field name="criticalMultiplier">
+						{(field) => (
+							<RpgNumber
+								label="Multiplicador crítico"
+								value={field.state.value}
+								onChange={field.handleChange}
+								min={2}
+								max={10}
+								disabled={pending}
+							/>
+						)}
+					</form.Field>
+				</div>
 			</div>
 			<form.Field name="description">
 				{(field) => (
@@ -196,9 +198,11 @@ function AttackFields({
 				{(errors) => <WeaponFormErrors errors={errors} />}
 			</form.Subscribe>
 			<MutationFeedback error={error} success={false} />
-			<RpgButton submit loading={pending}>
-				{submitLabel}
-			</RpgButton>
+			<div className="flex justify-end border-t border-(--edge) pt-3">
+				<RpgButton submit loading={pending}>
+					{submitLabel}
+				</RpgButton>
+			</div>
 		</RpgForm>
 	);
 }

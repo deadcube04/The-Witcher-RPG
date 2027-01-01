@@ -10,6 +10,10 @@ import type { RpgSystem } from "@/shared/contracts/rpg-system";
 import { fieldError } from "@/shared/lib/form-error";
 import type { CampaignDraft } from "@/features/campaigns/campaign-draft";
 import { CampaignCoverPicker } from "@/features/campaigns/CampaignCoverPicker";
+import {
+	campaignPanel,
+	campaignSectionLabel,
+} from "@/features/campaigns/campaign-visuals";
 import { CampaignPreview } from "@/features/campaigns/CampaignPreview";
 
 const coreSchema = z.strictObject({
@@ -45,16 +49,19 @@ export function CampaignForm({
 		onSubmit: () => onNext(),
 	});
 	return (
-		<div className="grid gap-6 @min-[48rem]:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
+		<div className="grid gap-5 @min-[48rem]:grid-cols-[minmax(0,1.3fr)_minmax(18rem,0.7fr)] xl:items-start">
 			<RpgForm onSubmit={() => form.handleSubmit()}>
-				<div className="space-y-5 rounded-2xl border border-(--edge)/70 bg-(--surface) p-5 md:p-8">
-					<p className="font-mono text-[10px] uppercase tracking-[0.22em] text-(--accent)">
+				<div className={`space-y-5 md:p-6 ${campaignPanel}`}>
+					<p
+						className={`border-b-2 border-(--edge) pb-3 ${campaignSectionLabel}`}
+					>
 						01 / Identificação da campanha
 					</p>
 					<form.Field name="name">
 						{(field) => (
 							<RpgInput
 								label="Nome da campanha"
+								appearance="paper"
 								value={field.state.value}
 								onChange={(name) => {
 									field.handleChange(name);
@@ -109,7 +116,7 @@ export function CampaignForm({
 					<RpgButton submit>Continuar para detalhes</RpgButton>
 				</div>
 			</RpgForm>
-			<aside className="xl:sticky xl:top-24">
+			<aside aria-label="Prévia da campanha" className="xl:sticky xl:top-16">
 				<form.Subscribe selector={(state) => state.values}>
 					{(values) => (
 						<CampaignPreview
@@ -120,7 +127,7 @@ export function CampaignForm({
 						/>
 					)}
 				</form.Subscribe>
-				<p className="mt-3 px-2 text-xs leading-6 text-(--muted)">
+				<p className="mt-3 border-b border-(--edge) px-2 pb-3 font-serif text-lg leading-snug italic text-(--muted)">
 					Esta prévia acompanha as alterações. A campanha será salva somente ao
 					concluir a próxima tela.
 				</p>

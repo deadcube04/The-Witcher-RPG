@@ -84,8 +84,11 @@ export function CampaignCoverPicker({
 		setCrop(initialCrop);
 	};
 	return (
-		<section className="space-y-3" aria-label="Capa da campanha">
-			<p className="text-sm font-semibold">
+		<section
+			className="space-y-3 border-y border-(--edge) py-3"
+			aria-label="Capa da campanha"
+		>
+			<p className="font-serif text-xl font-semibold">
 				Capa da campanha{" "}
 				<span className="font-normal text-(--muted)">(opcional)</span>
 			</p>
@@ -190,7 +193,7 @@ export function CampaignCoverPicker({
 						height={540}
 						role="img"
 						aria-label="Prévia do recorte horizontal"
-						className="aspect-video w-full rounded-xl border border-(--edge)"
+						className="aspect-video w-full rounded-none border border-(--edge)"
 					/>
 					<div className="grid gap-3 sm:grid-cols-3">
 						<RpgNumber

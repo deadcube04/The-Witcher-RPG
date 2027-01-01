@@ -9,7 +9,7 @@ import { useDebouncedInput } from "@/shared/hooks/useDebouncedInput";
 type SearchInputProps = Pick<
 	ComponentProps<typeof RpgInput>,
 	"label" | "value" | "onChange" | "disabled" | "appearance"
->;
+> & { archiveSearch?: boolean };
 
 export function RpgSearchInput({
 	value,

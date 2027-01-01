@@ -3,6 +3,10 @@ import { RpgButton, RpgCheckbox } from "@/components/primitives/RpgControls";
 import { MutationFeedback } from "@/components/feedback/RemoteState";
 import type { CharacterOptions } from "@/shared/contracts/character-options";
 import type { CampaignSelection } from "@/shared/contracts/campaign";
+import {
+	campaignPanel,
+	campaignSectionLabel,
+} from "@/features/campaigns/campaign-visuals";
 import { CampaignPreview } from "@/features/campaigns/CampaignPreview";
 import { SupplementSettingsPanel } from "@/features/campaigns/SupplementSettingsPanel";
 import type { Supplement } from "@/shared/contracts/supplement";
@@ -42,9 +46,9 @@ export function AllowedOptions({
 	const count =
 		selection.mode === "all" ? options.length : selection.allowedIds.length;
 	return (
-		<section className="space-y-4 rounded-2xl border border-(--edge)/70 bg-(--surface) p-5 md:p-6">
-			<div className="flex items-center justify-between gap-3">
-				<h3 className="font-serif text-2xl">{title}</h3>
+		<section className={`space-y-3 md:p-5 ${campaignPanel}`}>
+			<div className="flex items-center justify-between gap-3 border-b border-(--edge) pb-2">
+				<h3 className="font-serif text-2xl font-semibold">{title}</h3>
 				<span className="font-mono text-xs text-(--muted)">
 					{count} de {options.length}
 				</span>
@@ -52,7 +56,7 @@ export function AllowedOptions({
 			<p className="text-sm text-(--muted)">
 				Desmarque as opções que não estarão disponíveis nesta campanha.
 			</p>
-			<div className="grid gap-3 sm:grid-cols-2">
+			<div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
 				{options.map((option) => (
 					<RpgCheckbox
 						key={option.id}
@@ -107,12 +111,10 @@ export function CampaignSettingsStep({
 			? visibleOrigins.length
 			: draft.origins.allowedIds.length;
 	return (
-		<div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
+		<div className="grid gap-5 @min-[48rem]:grid-cols-[minmax(0,1.3fr)_minmax(18rem,0.7fr)] xl:items-start">
 			<RpgForm onSubmit={onCreate}>
 				<div className="space-y-6">
-					<p className="font-mono text-[10px] uppercase tracking-[0.22em] text-(--accent)">
-						02 / Detalhes de {system.name}
-					</p>
+					<p className={campaignSectionLabel}>02 / Detalhes de {system.name}</p>
 					<AllowedOptions
 						title="Classes disponíveis"
 						options={options.classes}
@@ -170,15 +172,17 @@ export function CampaignSettingsStep({
 					</div>
 				</div>
 			</RpgForm>
-			<aside className="space-y-4 xl:sticky xl:top-24">
+			<aside className="space-y-4 xl:sticky xl:top-16">
 				<CampaignPreview
 					name={draft.name}
 					description={draft.description}
 					system={system}
 					coverUrl={coverUrl}
 				/>
-				<div className="rounded-2xl border border-(--edge)/70 bg-(--surface) p-5 text-sm">
-					<h3 className="font-serif text-xl">Resumo da campanha</h3>
+				<div className={`font-serif text-lg ${campaignPanel}`}>
+					<h3 className="border-b border-(--edge) pb-2 font-serif text-2xl font-semibold">
+						Resumo da campanha
+					</h3>
 					<p className="mt-3">
 						Classes:{" "}
 						{draft.classes.mode === "all"

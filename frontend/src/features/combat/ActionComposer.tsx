@@ -68,7 +68,7 @@ function ResourceEditor({
 						};
 				return (
 					<div className="space-y-4">
-						<h3 className="font-serif text-2xl">
+						<h3 className="border-b border-(--edge) pb-3 font-serif text-3xl">
 							{props.eventId ? "Corrigir registro" : "Alterar recurso"} ·{" "}
 							{entry.resource}
 						</h3>
@@ -146,7 +146,7 @@ type ActionInput = Omit<Action, "parts"> & {
 type Update = (v: Partial<ActionInput>) => void;
 function AttackInput({ a, update }: { a: ActionInput; update: Update }) {
 	return (
-		<div className="grid grid-cols-2 gap-3">
+		<div className="grid grid-cols-1 gap-3 @min-[24rem]:grid-cols-2">
 			<RpgInput
 				label="Atributo"
 				value={a.attribute}
@@ -260,7 +260,7 @@ function ActionFields({
 	const author = props.scene.participants.find((p) => p.id === a.authorId);
 	return (
 		<div className="space-y-4">
-			<h3 className="font-serif text-2xl">
+			<h3 className="border-b border-(--edge) pb-3 font-serif text-3xl">
 				{props.eventId ? "Correção · " : ""}
 				{a.name} {a.version} · {author?.name}
 			</h3>
@@ -330,8 +330,10 @@ function ActionFields({
 				/>
 			)}
 			{a.type !== "attack" && (
-				<fieldset className="space-y-2">
-					<legend className="font-semibold">Participantes afetados</legend>
+				<fieldset className="space-y-3">
+					<legend className="font-serif text-xl font-semibold">
+						Participantes afetados
+					</legend>
 					<div className="grid gap-2 @min-[32rem]:grid-cols-2">
 						{unitOptions(props.scene, !!props.eventId).map((u) => (
 							<RpgCheckbox

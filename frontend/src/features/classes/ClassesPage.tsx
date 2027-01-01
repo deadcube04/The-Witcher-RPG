@@ -10,7 +10,7 @@ import { catalog, recordOptions } from "@/features/classes/catalog";
 import { queries } from "@/shared/api/queries";
 
 const backLink =
-	"inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-(--accent) underline-offset-4 hover:underline focus-visible:outline-2";
+	"inline-flex min-h-11 items-center gap-2 border border-(--edge) bg-(--surface) px-4 text-sm font-semibold text-(--ink) hover:border-(--accent) focus-visible:outline-2";
 
 function Guide({ user }: { user: string }) {
 	const { classId } = useParams({ strict: false });
@@ -37,14 +37,20 @@ function Guide({ user }: { user: string }) {
 	};
 	return (
 		<div className="relative mx-auto max-w-[1480px]">
-			<header className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+			<header
+				className={
+					classId
+						? "mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-(--edge) pb-3"
+						: "relative isolate mb-4 flex min-h-36 flex-wrap items-end justify-between gap-4 overflow-hidden border border-(--edge) bg-(--surface) p-5 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[image:var(--archive-header-image,url('/textures/nexus-archive-header.webp'))] before:bg-cover before:bg-center before:opacity-60 before:mix-blend-luminosity [[data-archive-element]_&]:before:mix-blend-soft-light [[data-color-mode=light]_&]:before:opacity-10 sm:p-7"
+				}
+			>
 				{classId ? (
 					<Link to="/encyclopedia/classes" className={backLink}>
 						<PiArrowLeft aria-hidden />
 						Trocar classe
 					</Link>
 				) : (
-					<h1 className="font-serif text-4xl tracking-tight md:text-5xl">
+					<h1 className="font-serif text-[clamp(2.7rem,5.3cqw,5.6rem)] font-semibold leading-none tracking-tight">
 						Classes e Trilhas
 					</h1>
 				)}

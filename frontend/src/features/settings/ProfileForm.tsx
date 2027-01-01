@@ -30,7 +30,7 @@ export function ProfileForm({ user }: { user: User }) {
 	});
 	return (
 		<RpgForm onSubmit={() => form.handleSubmit()}>
-			<div className="grid gap-6 md:grid-cols-2">
+			<div className="grid gap-5 @min-[36rem]:grid-cols-2">
 				<form.Field name="name">
 					{(field) => (
 						<RpgInput
@@ -57,21 +57,25 @@ export function ProfileForm({ user }: { user: User }) {
 					)}
 				</form.Field>
 			</div>
-			<form.Field name="avatarUrl">
-				{(field) => (
-					<PhotoField
-						purpose="profile"
-						value={field.state.value}
-						onChange={field.handleChange}
-						disabled={mutation.isPending}
-						onBusyChange={setPhotoBusy}
-					/>
-				)}
-			</form.Field>
+			<div className="border-t border-(--edge)/70 pt-5 [&_section>div:first-of-type]:rounded-xs">
+				<form.Field name="avatarUrl">
+					{(field) => (
+						<PhotoField
+							purpose="profile"
+							value={field.state.value}
+							onChange={field.handleChange}
+							disabled={mutation.isPending}
+							onBusyChange={setPhotoBusy}
+						/>
+					)}
+				</form.Field>
+			</div>
 			<MutationFeedback error={mutation.error} success={mutation.isSuccess} />
-			<RpgButton submit disabled={photoBusy} loading={mutation.isPending}>
-				Salvar perfil
-			</RpgButton>
+			<div className="flex justify-end border-t border-(--edge)/70 pt-4">
+				<RpgButton submit disabled={photoBusy} loading={mutation.isPending}>
+					Salvar perfil
+				</RpgButton>
+			</div>
 		</RpgForm>
 	);
 }

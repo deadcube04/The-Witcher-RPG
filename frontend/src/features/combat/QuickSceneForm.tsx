@@ -1,13 +1,12 @@
+import { NexusAttackIcon } from "@/components/primitives/NexusFieldIcon";
 import {
 	PiArrowDownBold,
 	PiArrowUpBold,
 	PiSortDescending,
 	PiTrash,
-	PiSword,
 	PiUsersThree,
 } from "react-icons/pi";
 import { InitiativeOrder } from "@/features/combat/InitiativeOrder";
-import { archiveArt } from "@/shared/lib/system-art";
 import { useForm } from "@tanstack/react-form";
 import type { Entry, Start } from "@/shared/contracts/combat";
 import {
@@ -64,10 +63,10 @@ export function QuickSceneForm({ campaignId, used, busy, submit }: Props) {
 							(r.kind !== "agent" && (!r.health || r.health < 1)),
 					);
 				const icon =
-					"grid size-11 place-items-center rounded-lg text-lg text-(--muted) hover:bg-(--surface-raised) hover:text-(--accent) disabled:opacity-35";
+					"grid size-11 place-items-center border border-transparent text-lg text-(--muted) hover:bg-(--surface-raised) hover:text-(--accent) disabled:opacity-35";
 				return (
 					<div className="@container w-full [&_button:enabled]:cursor-pointer [&_button:disabled]:cursor-not-allowed [&_button:focus-visible]:outline-2">
-						<div className="grid items-start gap-5 @min-[45rem]:grid-cols-[minmax(18rem,0.8fr)_minmax(0,1.35fr)]">
+						<div className="grid items-start gap-4 @min-[45rem]:grid-cols-[minmax(17rem,0.9fr)_minmax(0,1.35fr)] @min-[64rem]:gap-7">
 							<ParticipantPicker
 								campaignId={campaignId}
 								single={!!used}
@@ -82,16 +81,10 @@ export function QuickSceneForm({ campaignId, used, busy, submit }: Props) {
 									])
 								}
 							/>
-							<section className="@container min-w-0 rounded-xl border border-(--edge)/65 bg-(--surface)">
+							<section className="@container min-w-0 border-t-2 border-b border-(--edge) bg-(--surface)/85 bg-[image:var(--archive-paper-image,url('/textures/nexus-archive-paper.webp'))] bg-size-[100%_100%] bg-blend-soft-light">
 								{!used && (
-									<div className="relative isolate overflow-hidden rounded-t-xl bg-slate-950 px-5 py-6">
-										<img
-											className="absolute inset-0 -z-20 size-full object-cover"
-											src={archiveArt.ordem}
-											alt=""
-										/>
-										<div className="absolute inset-0 -z-10 bg-linear-to-r from-black/90 to-black/20" />
-										<div className="max-w-md text-white">
+									<div className="border-b border-(--edge) bg-(--canvas)/65 px-5 py-4">
+										<div className="max-w-md text-(--ink)">
 											<RpgInput
 												label="Nome do combate"
 												value={name}
@@ -100,20 +93,20 @@ export function QuickSceneForm({ campaignId, used, busy, submit }: Props) {
 										</div>
 									</div>
 								)}
-								<div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
-									<h2 className="font-serif text-2xl font-semibold">
+								<div className="flex flex-wrap items-center justify-between gap-2 border-b border-(--edge) px-5 py-3">
+									<h2 className="font-serif text-[1.7rem] font-semibold">
 										{used ? "Reforço" : "Iniciativa"}{" "}
 										<span
-											className="font-sans text-sm font-normal text-(--muted)"
+											className="ml-2 border border-(--edge) px-2 py-1 font-mono text-xs font-normal text-(--muted)"
 											role="status"
 										>
-											{rows.length || ""}
+											{rows.length}
 										</span>
 									</h2>
 									{!used && rows.length > 1 && (
 										<button
 											type="button"
-											className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-(--accent) hover:bg-(--surface-raised)"
+											className="inline-flex min-h-11 items-center gap-2 border-b border-(--edge) px-2 text-sm font-semibold text-(--accent) hover:bg-(--surface-raised)"
 											disabled={busy}
 											onClick={() =>
 												set(
@@ -127,13 +120,13 @@ export function QuickSceneForm({ campaignId, used, busy, submit }: Props) {
 									)}
 								</div>
 								{!rows.length ? (
-									<div className="grid min-h-52 justify-items-center gap-2 px-6 py-8 text-center text-(--muted)">
+									<div className="mx-5 my-5 grid min-h-52 content-center justify-items-center gap-2 border border-dashed border-(--edge) bg-(--canvas)/50 px-6 py-8 text-center text-(--muted)">
 										<PiUsersThree
 											size={44}
 											className="text-(--accent)"
 											aria-hidden
 										/>
-										<strong className="text-(--ink)">
+										<strong className="font-serif text-xl text-(--ink)">
 											{used
 												? "Quem vai entrar na rodada?"
 												: "Quem participa do combate?"}
@@ -150,7 +143,7 @@ export function QuickSceneForm({ campaignId, used, busy, submit }: Props) {
 											getName={(r) => r.name}
 											onOrder={set}
 											disabled={busy}
-											className="mx-2 max-h-[50dvh]"
+											className="mx-3 max-h-[55dvh]"
 										>
 											{(row, i) => {
 												const update = (patch: Partial<Entry>) =>
@@ -160,7 +153,7 @@ export function QuickSceneForm({ campaignId, used, busy, submit }: Props) {
 														),
 													);
 												return (
-													<div className="grid min-w-0 grid-cols-2 items-end gap-3 border-t border-(--edge)/55 p-2 @min-[32rem]:grid-cols-[minmax(0,1fr)_6rem_6rem]">
+													<div className="grid min-w-0 grid-cols-2 items-end gap-3 border-b border-(--edge)/55 p-2 @min-[32rem]:grid-cols-[minmax(0,1fr)_6rem_6rem]">
 														<div className="col-span-full @min-[32rem]:col-span-1">
 															<RpgInput
 																label={
@@ -239,7 +232,7 @@ export function QuickSceneForm({ campaignId, used, busy, submit }: Props) {
 										</InitiativeOrder>
 									</>
 								)}
-								<div className="flex flex-wrap items-center justify-end gap-3 border-t border-(--edge)/60 p-4">
+								<div className="flex flex-wrap items-center justify-end gap-3 border-t-2 border-(--edge) bg-(--canvas)/45 p-4">
 									{rows.length > 1 && (
 										<p className="mr-auto text-sm text-(--muted)">
 											Arraste pela alça para reordenar.
@@ -249,7 +242,7 @@ export function QuickSceneForm({ campaignId, used, busy, submit }: Props) {
 										disabled={busy || !rows.length || invalid}
 										onClick={() => void form.handleSubmit()}
 									>
-										<PiSword />
+										<NexusAttackIcon />
 										{used ? "Incluir reforço" : "Iniciar combate"}
 									</RpgButton>
 								</div>

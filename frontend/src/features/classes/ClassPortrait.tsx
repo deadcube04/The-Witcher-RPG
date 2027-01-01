@@ -25,7 +25,7 @@ export function ClassPortrait({
 	const large = artwork[base + "-880.webp"];
 	return (
 		<motion.div
-			className="absolute inset-0 overflow-hidden rounded-xl bg-[#101112]"
+			className="absolute inset-0 isolate overflow-hidden bg-[#151413]"
 			layoutId={reduced ? undefined : "portrait-" + entry.id}
 			transition={{ layout: { duration: 0.42, ease: [0.22, 1, 0.36, 1] } }}
 		>
@@ -52,7 +52,7 @@ export function ClassPortrait({
 				}}
 				transition={{ duration: reduced ? 0 : 0.22 }}
 			/>
-			<div className="absolute inset-0 bg-linear-to-t from-[#090a0c] via-[#090a0c]/85 via-30% to-transparent to-65% @min-[36rem]:via-15% @min-[36rem]:to-55%" />
+			<div className="pointer-events-none absolute inset-0 bg-[url('/textures/archive-grain.svg')] opacity-40 mix-blend-overlay" />
 		</motion.div>
 	);
 }

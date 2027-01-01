@@ -1,9 +1,13 @@
 import { NotificationAction } from "@/shared/lib/notification-messages";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { RpgErrorState, RpgSkeleton } from "@/components/feedback/RemoteState";
-import { PageHeader } from "@/components/navigation/PageHeader";
+import {
+	CampaignBackLink,
+	CampaignMasthead,
+} from "@/features/campaigns/CampaignArchiveLayout";
+
 import { RpgButton } from "@/components/primitives/RpgControls";
 import { campaignApi } from "@/shared/api/domains";
 import { uploadImage } from "@/shared/api/media";
@@ -205,11 +209,9 @@ function CampaignCreation({
 			/>
 		);
 	return (
-		<div className="space-y-6">
+		<div className="mx-auto max-w-[1640px] space-y-4">
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<Link to="/campaigns" className="text-sm underline">
-					← Todas as campanhas
-				</Link>
+				<CampaignBackLink />
 				<RpgButton
 					secondary
 					disabled={submitting}
@@ -220,8 +222,7 @@ function CampaignCreation({
 					Descartar rascunho
 				</RpgButton>
 			</div>
-			<PageHeader
-				eyebrow="Campanhas / Novo registro"
+			<CampaignMasthead
 				title={
 					draft.step === "core" ? "Uma nova história" : "Defina os detalhes"
 				}
@@ -231,6 +232,31 @@ function CampaignCreation({
 						: "Escolha o que os jogadores poderão usar em Ordem Paranormal."
 				}
 			/>
+			<nav
+				aria-label="Etapas da nova campanha"
+				className="flex flex-wrap gap-2 border-b border-(--edge) pb-2 font-serif text-lg"
+			>
+				<span
+					aria-current={draft.step === "core" ? "step" : undefined}
+					className={
+						draft.step === "core"
+							? "border-b-2 border-(--accent) px-3 py-2 text-(--ink)"
+							: "px-3 py-2 text-(--muted)"
+					}
+				>
+					01 · Identificação
+				</span>
+				<span
+					aria-current={draft.step === "settings" ? "step" : undefined}
+					className={
+						draft.step === "settings"
+							? "border-b-2 border-(--accent) px-3 py-2 text-(--ink)"
+							: "px-3 py-2 text-(--muted)"
+					}
+				>
+					02 · Regras e conteúdo
+				</span>
+			</nav>
 			{draft.step === "core" ? (
 				<CampaignForm
 					draft={draft}

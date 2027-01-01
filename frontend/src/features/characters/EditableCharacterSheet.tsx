@@ -20,7 +20,8 @@ import { useCombatSync } from "@/features/combat/useCombatSync";
 import { characterApi } from "@/shared/api/domains";
 import { keys, queries } from "@/shared/api/queries";
 import { OrdemHeaderStats } from "@/features/characters/ordem/OrdemHeaderStats";
-import { OrdemSheetPaper } from "@/features/characters/ordem/OrdemSheetPaper";
+import { OrdemReadinessSheet } from "@/features/characters/ordem/OrdemReadinessSheet";
+import { OrdemView } from "@/features/characters/ordem/OrdemView";
 import type { AutoSaveStatus } from "@/features/characters/useAutoSaveIndicator";
 
 type Props = {
@@ -204,10 +205,12 @@ export function EditableCharacterSheet({
 		setStatus("pending");
 		saveSkills.maybeExecute();
 	};
+	const isOrdem = draft.systemData.kind === "ordem-paranormal";
 	const View = characterSheetRegistry.get(draft.systemData.kind)?.View;
 	const identity = (
 		<CharacterIdentity
 			character={draft}
+			readiness={isOrdem}
 			campaignReference={campaignReference}
 			onChange={updateDraft}
 		/>
@@ -223,6 +226,7 @@ export function EditableCharacterSheet({
 		<CharacterPanels
 			character={draft}
 			characterId={sheetKey}
+			readiness={isOrdem}
 			skills={skills.length > 0 ? skills : (skillsQuery.data ?? [])}
 			skillsStatus={
 				skillsQuery.isPending
@@ -236,9 +240,28 @@ export function EditableCharacterSheet({
 			onSkillsChange={updateSkills}
 		/>
 	);
+	const saveStatus = (
+		<div className="flex shrink-0 items-center gap-1 sm:gap-2">
+			<AutoSaveIndicator status={status} />
+			{!character.campaignId && <CharacterDeleteAction character={character} />}
+		</div>
+	);
 	return (
-		<div className="mx-auto max-w-[1480px] space-y-4 font-sans">
-			<header className="flex min-w-0 items-center justify-between gap-3">
+		<div
+			data-readiness-sheet={isOrdem ? true : undefined}
+			className={
+				isOrdem
+					? "@container mx-auto flex w-full max-w-[1640px] min-w-0 flex-col gap-2 font-sans [@media(min-width:1024px)_and_(min-height:700px)]:h-full [@media(min-width:1024px)_and_(min-height:700px)]:min-h-0"
+					: "mx-auto max-w-[1480px] space-y-4 font-sans"
+			}
+		>
+			<header
+				className={
+					isOrdem
+						? "flex min-w-0 shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-(--edge) pb-1 [@media(min-width:1024px)_and_(min-height:700px)]:pb-0"
+						: "flex min-w-0 items-center justify-between gap-3"
+				}
+			>
 				<nav
 					aria-label="Caminho da ficha"
 					className="min-w-0 text-sm font-semibold text-(--accent)"
@@ -250,7 +273,11 @@ export function EditableCharacterSheet({
 							) : (
 								<Link
 									to="/characters"
-									className="inline-flex min-h-11 items-center hover:underline focus-visible:outline-2 focus-visible:outline-(--accent)"
+									className={
+										isOrdem
+											? "inline-flex min-h-11 items-center hover:underline focus-visible:outline-2 focus-visible:outline-(--accent) [@media(min-width:1024px)_and_(min-height:700px)]:min-h-8"
+											: "inline-flex min-h-11 items-center hover:underline focus-visible:outline-2 focus-visible:outline-(--accent)"
+									}
 								>
 									Fichas
 								</Link>
@@ -269,12 +296,17 @@ export function EditableCharacterSheet({
 						</li>
 					</ol>
 				</nav>
-				<div className="flex shrink-0 items-center gap-1 sm:gap-2">
-					<AutoSaveIndicator status={status} />
-					{!character.campaignId && (
-						<CharacterDeleteAction character={character} />
-					)}
-				</div>
+				{isOrdem ? (
+					<h1 className="sr-only">
+						Ficha de agente{" "}
+						<span aria-hidden="true" className="mx-2 text-(--edge)">
+							/
+						</span>
+						<span className="text-(--accent)">Painel de prontidão</span>
+					</h1>
+				) : (
+					saveStatus
+				)}
 			</header>
 			{offline && (
 				<p role="status">
@@ -322,20 +354,27 @@ export function EditableCharacterSheet({
 				</div>
 			)}
 			{draft.systemData.kind === "ordem-paranormal" ? (
-				<OrdemSheetPaper>
-					<div className="mt-4 grid min-w-0 items-start gap-5 @min-[56rem]:grid-cols-[minmax(22rem,2fr)_minmax(0,3fr)] @min-[56rem]:gap-6">
-						<div className="grid min-w-0 gap-4">
-							{identity}
-							<OrdemHeaderStats
-								characterId={sheetKey}
-								value={draft.systemData}
-								onChange={(systemData) => updateDraft({ ...draft, systemData })}
-							/>
-							{systemView}
-						</div>
-						{panels}
-					</div>
-				</OrdemSheetPaper>
+				<OrdemReadinessSheet
+					identity={identity}
+					summary={
+						<OrdemHeaderStats
+							characterId={sheetKey}
+							value={draft.systemData}
+							readiness
+							onChange={(systemData) => updateDraft({ ...draft, systemData })}
+						/>
+					}
+					status={saveStatus}
+					readiness={
+						<OrdemView
+							npc={character.npc}
+							value={draft.systemData}
+							readiness
+							onChange={(systemData) => updateDraft({ ...draft, systemData })}
+						/>
+					}
+					panels={panels}
+				/>
 			) : (
 				<>
 					<h1 className="sr-only">

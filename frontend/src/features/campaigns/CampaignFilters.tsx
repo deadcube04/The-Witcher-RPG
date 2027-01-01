@@ -13,9 +13,11 @@ export function CampaignFilters({
 	onChange: (patch: Partial<ListFilters>) => void;
 }) {
 	return (
-		<div className="mb-5 grid gap-3 rounded-xl bg-(--surface) p-4 md:grid-cols-[2fr_1fr]">
+		<div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
 			<RpgSearchInput
 				label="Buscar campanha"
+				appearance="paper"
+				archiveSearch
 				value={filters.q}
 				onChange={(q) => onChange({ q })}
 			/>

@@ -1,36 +1,25 @@
-import { Button } from "antd";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useLayoutEffect, useRef } from "react";
+import { PiCaretRightThin } from "react-icons/pi";
 import { encyclopediaAttributes } from "@/components/encyclopedia/attributes";
-import { EncyclopediaEntryPanel } from "@/components/encyclopedia/EncyclopediaEntryPanel";
 import type { EncyclopediaSummary } from "@/shared/contracts/encyclopedia";
-import type { ReactNode } from "react";
+
 export function EncyclopediaEntry({
 	entry,
 	expanded,
 	onToggle,
-	children,
 	onRemovedFocus,
 }: {
 	entry: EncyclopediaSummary;
 	expanded: boolean;
 	onToggle: () => void;
-	children: ReactNode;
 	onRemovedFocus: () => void;
 }) {
-	const button = useRef<HTMLButtonElement>(null);
-	const region = useRef<HTMLDivElement>(null);
 	const row = useRef<HTMLElement>(null);
 	const attributes = encyclopediaAttributes(entry);
 	const preview =
 		entry.attributes.category === "elements"
 			? entry.attributes.guidePhrase
 			: entry.summary;
-	const reducedMotion = useReducedMotion();
-	const transition = {
-		duration: reducedMotion ? 0 : 0.32,
-		ease: [0.16, 1, 0.3, 1] as const,
-	};
 	useLayoutEffect(() => {
 		const node = row.current;
 		return () => {
@@ -38,86 +27,48 @@ export function EncyclopediaEntry({
 		};
 	}, [onRemovedFocus]);
 	return (
-		<motion.article
+		<article
 			ref={row}
-			layout={!reducedMotion}
-			transition={transition}
-			className={`min-w-0 overflow-hidden rounded-2xl border bg-(--surface) ${expanded ? "col-span-full border-(--accent)" : "border-(--edge) hover:border-(--accent)"}`}
+			className={`relative isolate min-w-0 border border-l-4 bg-(--surface) before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[image:var(--archive-paper-image,url('/textures/nexus-archive-paper.webp'))] before:bg-cover before:bg-center before:opacity-65 before:mix-blend-luminosity [[data-archive-element]_&]:before:mix-blend-soft-light [[data-theme=neutral]_&]:before:opacity-20 [[data-theme=neutral]_&]:before:mix-blend-soft-light [[data-color-mode=light]_&]:before:bg-[url('/textures/archive-grain.svg')] [[data-color-mode=light]_&]:before:opacity-10 [[data-color-mode=light]_&]:before:mix-blend-soft-light ${expanded ? "border-(--accent)/80 border-l-(--accent) bg-[color:color-mix(in_srgb,var(--surface)_72%,var(--accent))]" : "border-(--edge)/70 border-l-(--edge)/70 hover:border-(--accent)"}`}
 		>
-			<motion.div
-				layout={reducedMotion ? false : "position"}
-				transition={transition}
-				className={expanded ? "min-w-0" : "h-full min-w-0"}
+			<button
+				id={`encyclopedia-entry-${entry.id}`}
+				type="button"
+				aria-expanded={expanded}
+				aria-controls={`encyclopedia-detail-${entry.id}`}
+				aria-label={`${expanded ? "Recolher detalhes" : "Ver detalhes"} de ${entry.name}`}
+				onClick={onToggle}
+				className="flex h-full min-h-28 w-full flex-col gap-1.5 px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-(--accent)"
 			>
-				<Button
-					ref={button}
-					type="text"
-					aria-expanded={expanded}
-					aria-controls={`encyclopedia-detail-${entry.id}`}
-					aria-label={`${expanded ? "Recolher detalhes" : "Ver detalhes"} de ${entry.name}`}
-					onClick={() => {
-						if (expanded && region.current?.contains(document.activeElement))
-							button.current?.focus();
-						onToggle();
-					}}
-					className={`flex! w-full! flex-col! items-stretch! justify-start! gap-4! rounded-2xl! border-0! bg-transparent! p-5! text-left! whitespace-normal! text-(--ink)! shadow-none! hover:bg-(--surface-raised)! focus-visible:outline-2! focus-visible:outline-offset-[-4px]! focus-visible:outline-(--accent)! sm:p-6! [&>span]:w-full ${expanded ? "h-auto!" : "h-full! min-h-64!"}`}
-				>
-					<span className="flex items-start justify-between gap-4">
-						<span className="break-words font-serif text-2xl leading-tight [overflow-wrap:anywhere]">
-							{entry.name}
-						</span>
-						<motion.svg
-							aria-hidden="true"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							strokeWidth="1.5"
-							initial={false}
-							animate={{ rotate: expanded ? -90 : 0 }}
-							transition={transition}
-							className="mt-1 size-5 shrink-0 text-(--accent)"
-						>
-							<path d="m9 5 7 7-7 7" />
-						</motion.svg>
+				<span className="flex items-start justify-between gap-3">
+					<span className="font-serif text-[1.85rem] font-semibold leading-none wrap-anywhere">
+						{entry.name}
 					</span>
-					{attributes.length > 0 && (
-						<span className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:max-w-2xl">
-							{attributes.map(([label, value]) => (
-								<span key={label} className="min-w-0">
-									<span className="block text-xs font-normal text-(--muted)">
-										{label}
-									</span>
-									<span className="mt-1 block break-words font-medium [overflow-wrap:anywhere]">
-										{value}
-									</span>
+					<PiCaretRightThin
+						aria-hidden="true"
+						className={`mt-1 size-5 shrink-0 text-(--accent) ${expanded ? "rotate-90" : ""}`}
+					/>
+				</span>
+				{attributes.length > 0 && (
+					<span className="flex flex-wrap gap-x-2 gap-y-1 border-y border-(--edge)/80 py-1.5 text-sm">
+						{attributes.map(([label, value]) => (
+							<span key={label} className="min-w-0">
+								<span className="mr-1.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-(--muted)">
+									{label}
 								</span>
-							))}
-						</span>
-					)}
-					{preview && (entry.category !== "elements" || !expanded) && (
-						<span
-							className={`max-w-[75ch] break-words text-sm leading-6 font-normal text-(--muted) [overflow-wrap:anywhere] ${entry.category === "elements" ? "whitespace-pre-wrap" : "line-clamp-2"}`}
-						>
-							{preview}
-						</span>
-					)}
-					<span className="mt-auto block pt-2 text-xs font-semibold text-(--accent)">
-						{expanded ? "Recolher detalhes" : "Explorar detalhes"}
+								<span className="font-medium wrap-anywhere">{value}</span>
+							</span>
+						))}
 					</span>
-				</Button>
-			</motion.div>
-			<AnimatePresence initial={false}>
-				{expanded && (
-					<EncyclopediaEntryPanel
-						key={entry.id}
-						regionRef={region}
-						id={entry.id}
-						name={entry.name}
-					>
-						{children}
-					</EncyclopediaEntryPanel>
 				)}
-			</AnimatePresence>
-		</motion.article>
+				{preview && (
+					<span
+						className={`font-serif text-base leading-tight italic text-(--ink) wrap-anywhere ${entry.category === "elements" ? "whitespace-pre-wrap" : "line-clamp-2"}`}
+					>
+						{preview}
+					</span>
+				)}
+			</button>
+		</article>
 	);
 }

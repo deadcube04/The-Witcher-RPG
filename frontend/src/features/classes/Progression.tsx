@@ -80,8 +80,13 @@ export function Progression({
 		(gain) => gain.kind === "transition",
 	);
 	return (
-		<section aria-label="Progressão" className="mt-9 wrap-anywhere">
-			<h2 className="mb-4 font-serif text-4xl">Progressão</h2>
+		<section
+			aria-label="Progressão"
+			className="relative isolate mt-4 border border-(--edge) bg-(--surface) p-4 wrap-anywhere before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[url('/textures/archive-grain.svg')] before:opacity-30 before:mix-blend-overlay sm:p-6"
+		>
+			<h2 className="mb-4 font-serif text-4xl font-semibold tracking-tight">
+				Progressão
+			</h2>
 			{!levels.length ? (
 				<p>Não há progressão cadastrada.</p>
 			) : (
@@ -92,7 +97,7 @@ export function Progression({
 						</p>
 					)}
 					<table className="w-full table-fixed text-left text-base max-[640px]:block">
-						<thead className="border-y border-(--edge) bg-(--surface-raised) text-sm max-[640px]:sr-only">
+						<thead className="border-y border-(--edge) bg-(--surface-raised) font-mono text-xs uppercase tracking-wide text-(--muted) max-[640px]:sr-only">
 							<tr>
 								<th scope="col" className="w-25 p-4">
 									{stages ? "Estágio" : "NEX"}
@@ -117,11 +122,11 @@ export function Progression({
 								return (
 									<tr
 										key={level}
-										className="border-b border-(--edge) align-top even:bg-(--surface) max-[640px]:block max-[640px]:py-3"
+										className="border-b border-(--edge) align-top even:bg-(--surface-raised)/60 max-[640px]:block max-[640px]:py-3"
 									>
 										<th
 											scope="row"
-											className="p-4 font-mono text-(--accent) tabular-nums max-[640px]:block max-[640px]:py-1"
+											className="p-4 font-serif text-2xl font-semibold text-(--accent) tabular-nums max-[640px]:block max-[640px]:py-1"
 										>
 											<span className="hidden max-[640px]:inline">
 												{stages ? "Estágio " : "NEX "}
@@ -177,7 +182,7 @@ export function Progression({
 				</>
 			)}
 			{transitions.length > 0 && (
-				<section className="mt-8">
+				<section className="mt-8 border-t border-(--edge) pt-5">
 					<h2 className="mb-3 font-serif text-3xl">Transição de classe</h2>
 					{transitions.map((g) => (
 						<Ability

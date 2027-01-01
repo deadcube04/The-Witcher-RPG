@@ -48,8 +48,11 @@ export function PhaseBar({
 	const labels = ["Identidade", "Classe", "Atributos", "Arsenal", "Revisão"];
 	const current = phases.indexOf(draft.phase);
 	return (
-		<nav aria-label="Fases da criação" className="mb-6">
-			<div className="relative grid grid-cols-5 before:absolute before:inset-x-[10%] before:top-1/2 before:h-px before:bg-(--edge)">
+		<nav
+			aria-label="Fases da criação"
+			className="relative isolate mb-5 border border-(--edge) bg-(--surface) before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[url('/textures/archive-grain.svg')] before:opacity-[0.13] before:mix-blend-soft-light"
+		>
+			<div className="grid grid-cols-5 divide-x divide-(--edge)/60">
 				{phases.map((p, index) => {
 					const active = p === draft.phase;
 					const needs =
@@ -75,12 +78,12 @@ export function PhaseBar({
 							disabled={disabled}
 							aria-label={`${phaseLabels[p]}, ${state}`}
 							aria-current={active ? "step" : undefined}
-							className={`relative flex min-h-12 items-center justify-center text-sm ${active ? "font-bold text-(--accent)" : "text-(--muted) hover:text-(--ink)"}`}
+							className={`relative flex min-h-14 items-center justify-center text-sm focus-visible:outline-2 focus-visible:outline-(--accent) ${active ? "bg-(--accent)/20 font-bold text-(--accent)" : "text-(--muted) hover:text-(--ink)"}`}
 							onClick={() => go(p)}
 						>
-							<span className="flex items-center gap-2 bg-(--canvas) px-1 @min-[38rem]:px-3">
+							<span className="flex items-center gap-2 px-1 @min-[38rem]:px-3">
 								<span
-									className={`grid size-7 place-items-center rounded-full border font-mono text-xs ${active ? "border-(--accent) bg-(--accent) text-(--on-accent)" : needs ? "border-(--danger) text-(--danger)" : done.includes(p) ? "border-(--accent) text-(--accent)" : "border-(--edge)"}`}
+									className={`grid size-7 place-items-center border font-mono text-xs ${active ? "border-(--accent) bg-(--accent) text-(--on-accent)" : needs ? "border-(--danger) text-(--danger)" : done.includes(p) ? "border-(--accent) text-(--accent)" : "border-(--edge)"}`}
 								>
 									{needs ? (
 										<PiWarningCircle className="size-5" />
@@ -118,7 +121,7 @@ export function PhaseBar({
 					transition={{ duration: reduced ? 0 : 0.28 }}
 				/>
 			</div>
-			<div className="mt-2 flex justify-between text-xs text-(--muted) @min-[38rem]:hidden">
+			<div className="flex justify-between p-2 text-xs text-(--muted) @min-[38rem]:hidden">
 				<span>{phaseLabels[draft.phase]}</span>
 				<span>{current + 1} de 5</span>
 			</div>
@@ -164,18 +167,18 @@ export function CreationStage({
 	return (
 		<motion.section
 			aria-label={phaseLabels[phase]}
-			className="min-w-0 space-y-5"
+			className="relative isolate min-w-0 space-y-5 border border-(--edge) bg-(--surface) before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[url('/textures/archive-grain.svg')] before:opacity-[0.13] before:mix-blend-soft-light p-4 md:p-5 [&_input]:rounded-none! [&_.ant-select-selector]:rounded-none!"
 			initial={reduced ? false : { x: 14 * direction, opacity: 0.45 }}
 			animate={{ x: 0, opacity: 1 }}
 			transition={{ duration: 0.22 }}
 		>
-			<h1
+			<h2
 				tabIndex={-1}
 				ref={heading}
-				className="font-serif text-3xl leading-tight tracking-tight text-balance outline-none @min-[52rem]:text-4xl"
+				className="border-b-2 border-(--edge) pb-3 font-serif text-3xl leading-tight tracking-tight text-balance outline-none @min-[52rem]:text-4xl"
 			>
 				{phase === "class" && survivor ? "Sobrevivente" : titles[phase]}
-			</h1>
+			</h2>
 			{children}
 		</motion.section>
 	);
@@ -200,7 +203,7 @@ export function CreationFooter({
 	enlarge: () => void;
 }) {
 	return (
-		<footer className="sticky bottom-[calc(5.875rem+env(safe-area-inset-bottom))] z-10 mt-auto flex min-h-17 flex-wrap items-center justify-between gap-1 border-t border-(--edge) bg-(--canvas) py-2 max-md:-mx-4 max-md:px-4 md:bottom-0">
+		<footer className="sticky bottom-[calc(5.875rem+env(safe-area-inset-bottom))] z-10 mt-auto flex min-h-17 flex-wrap items-center justify-between gap-1 isolate border-y border-(--edge) bg-(--canvas) before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[url('/textures/archive-grain.svg')] before:opacity-[0.13] before:mix-blend-soft-light px-3 py-2 md:bottom-0">
 			<button
 				aria-label="Anterior"
 				type="button"

@@ -65,14 +65,14 @@ export function EquipmentPreview({
 			<p className="whitespace-pre-line text-sm leading-6">
 				{option.effectSummary}
 			</p>
-			<dl className="divide-y divide-(--edge) rounded-xl border border-(--edge) bg-(--panel) px-4">
+			<dl className="divide-y divide-(--edge) border border-(--edge) bg-(--panel) bg-[url('/textures/archive-grain.svg')] bg-blend-overlay px-3">
 				{rows.map((row) => (
 					<div
 						key={row.label}
-						className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
+						className="grid gap-2 py-3 text-sm sm:grid-cols-[minmax(6rem,.7fr)_minmax(0,1.3fr)] sm:items-center"
 					>
 						<dt>{row.label}</dt>
-						<dd className="flex flex-wrap items-center gap-2 break-all font-mono">
+						<dd className="flex min-w-0 flex-wrap items-center gap-2 font-mono wrap-anywhere sm:justify-end">
 							<span className="text-(--muted)">
 								<span className="sr-only">Antes </span>
 								{row.from}

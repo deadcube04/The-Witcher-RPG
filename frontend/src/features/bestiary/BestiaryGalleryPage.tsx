@@ -106,14 +106,14 @@ function BestiaryGalleryContent() {
 	const items = list.data?.pages.flatMap((page) => page.items) ?? [];
 	const total = list.data?.pages[0]?.total ?? 0;
 	return (
-		<div className="mx-auto max-w-[1480px]">
+		<div className="mx-auto max-w-[1640px]">
 			<BestiaryGalleryHeader element={activeKey} />
 			<section id="archive-records" aria-labelledby="archive-records-heading">
-				<div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+				<div className="sr-only">
 					<div>
 						<h2
 							id="archive-records-heading"
-							className="font-serif text-3xl md:text-4xl"
+							className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-(--muted)"
 						>
 							{filters.elementId === "none"
 								? "Ameaças sem elemento"
@@ -153,8 +153,11 @@ function BestiaryGalleryContent() {
 				) : (
 					rangeValid && (
 						<>
-							<div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-								<p aria-live="polite" className="font-serif text-2xl">
+							<div className="mb-2 flex flex-wrap items-center justify-between gap-3 border-b border-(--edge) pb-1">
+								<p
+									aria-live="polite"
+									className="font-serif text-xl font-semibold"
+								>
 									{total} ameaça{total === 1 ? "" : "s"} catalogada
 									{total === 1 ? "" : "s"}
 								</p>
@@ -162,7 +165,7 @@ function BestiaryGalleryContent() {
 									Exibindo {items.length} de {total}
 								</p>
 							</div>
-							<div className="grid items-stretch gap-5 @min-[35rem]:grid-cols-2 @min-[55rem]:grid-cols-3 @min-[76rem]:grid-cols-4">
+							<div className="grid items-stretch gap-3 @min-[35rem]:grid-cols-2 @min-[55rem]:grid-cols-3">
 								{items.map((threat, index) => (
 									<BestiaryReveal
 										key={threat.id}

@@ -27,7 +27,7 @@ export function OrdemAttributeDiagram({
 	minimum?: number;
 	maximum?: number;
 	increasesDisabled?: boolean;
-	variant?: "sheet" | "compact" | "creation" | "preview";
+	variant?: "sheet" | "compact" | "creation" | "preview" | "readiness";
 	onChange?: (value: Attributes) => void;
 }) {
 	const title = useId();
@@ -35,6 +35,47 @@ export function OrdemAttributeDiagram({
 	const compact = variant === "compact";
 	const preview = variant === "preview";
 	const creation = variant === "creation";
+	if (variant === "readiness") {
+		return (
+			<section aria-labelledby={title} className="min-w-0">
+				<h2 id={title} className="sr-only">
+					Atributos
+				</h2>
+				<dl className="grid grid-cols-5 gap-1.5">
+					{attributeFields.map(({ key, label, abbreviation }) => (
+						<div
+							key={key}
+							className="relative isolate flex min-h-[4.5rem] min-w-0 flex-col items-center justify-center px-1 text-center"
+						>
+							<span
+								aria-hidden="true"
+								className="pointer-events-none absolute inset-0 -z-10 bg-(--edge) [clip-path:polygon(50%_0,98%_24%,98%_76%,50%_100%,2%_76%,2%_24%)] after:absolute after:inset-px after:bg-(--canvas) after:[clip-path:inherit] after:content-['']"
+							/>
+							<dt className="font-serif text-sm font-semibold leading-none">
+								<abbr title={label} className="no-underline">
+									{abbreviation}
+								</abbr>
+							</dt>
+							<dd className="flex h-8 w-full max-w-10 min-w-0 items-center justify-center [&_.ant-input-number]:h-8! [&_.ant-input-number]:min-h-0! [&_.ant-input-number]:w-full! [&_.ant-input-number]:max-w-full! [&_.ant-input-number]:-outline-offset-2! [&_input]:h-8! [&_input]:min-h-0! [&_input]:px-0! [&_input]:py-0! [&_input]:font-serif! [&_input]:text-2xl! [&_input]:leading-8!">
+								{onChange ? (
+									<RpgAttributeNumber
+										maximum={maximum}
+										label={label}
+										value={value[key]}
+										onChange={(next) => onChange({ ...value, [key]: next })}
+									/>
+								) : (
+									<span className="font-serif text-2xl font-semibold">
+										{value[key]}
+									</span>
+								)}
+							</dd>
+						</div>
+					))}
+				</dl>
+			</section>
+		);
+	}
 	return (
 		<section
 			aria-labelledby={title}

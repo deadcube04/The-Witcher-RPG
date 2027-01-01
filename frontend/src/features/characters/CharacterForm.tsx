@@ -90,8 +90,8 @@ export function CharacterForm({
 					</RpgButton>
 				</p>
 			)}
-			<section className="space-y-6 rounded-2xl border border-(--edge)/60 bg-(--canvas)/35 p-5 md:p-6">
-				<h3 className="border-b border-(--edge) pb-3 text-xl">
+			<section className="relative isolate space-y-5 border border-(--edge)/80 bg-(--canvas) before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[url('/textures/archive-grain.svg')] before:opacity-[0.13] before:mix-blend-soft-light p-4 md:p-5">
+				<h3 className="border-b-2 border-(--edge) pb-3 font-serif text-2xl font-semibold">
 					01 / Identidade
 				</h3>
 				<form.Field name="imageUrl">
@@ -259,8 +259,8 @@ export function CharacterForm({
 					);
 				}}
 			</form.Field>
-			<section className="space-y-5 rounded-2xl border border-(--edge)/60 bg-(--canvas)/35 p-5 md:p-6">
-				<h3 className="border-b border-(--edge) pb-3 text-xl">
+			<section className="relative isolate space-y-5 border border-(--edge)/80 bg-(--canvas) before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[url('/textures/archive-grain.svg')] before:opacity-[0.13] before:mix-blend-soft-light p-4 md:p-5">
+				<h3 className="border-b-2 border-(--edge) pb-3 font-serif text-2xl font-semibold">
 					História do personagem
 				</h3>
 				<div className="grid gap-5 md:grid-cols-2">

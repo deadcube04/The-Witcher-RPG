@@ -8,16 +8,16 @@ function NarrativeSection({
 	text?: string | null;
 }) {
 	return (
-		<section className="border-t border-(--edge)/40 py-7 first:border-t-0 first:pt-0 md:grid md:grid-cols-[11rem_minmax(0,1fr)] md:gap-10">
-			<h3 className="font-serif text-2xl leading-tight text-(--ink)">
+		<section className="border-t border-(--edge)/65 py-5 @min-[46rem]:grid @min-[46rem]:grid-cols-[10rem_minmax(0,1fr)] @min-[46rem]:gap-8">
+			<h3 className="font-serif text-2xl font-semibold leading-tight text-(--accent)">
 				{title}
 			</h3>
 			{text?.trim() ? (
-				<p className="mt-3 max-w-[68ch] whitespace-pre-line text-sm leading-7 text-(--ink) md:mt-0 md:text-base">
+				<p className="mt-3 max-w-[72ch] whitespace-pre-line text-sm leading-7 text-(--ink) @min-[46rem]:mt-0 @min-[46rem]:text-base">
 					{text}
 				</p>
 			) : (
-				<p className="mt-3 text-sm italic text-(--muted) md:mt-0">
+				<p className="mt-3 text-sm italic text-(--muted) @min-[46rem]:mt-0">
 					Informação ainda não disponível.
 				</p>
 			)}
@@ -27,12 +27,12 @@ function NarrativeSection({
 
 export function BestiaryInformation({ threat }: { threat: BestiaryThreat }) {
 	return (
-		<div className="mx-auto max-w-5xl pb-12">
-			<div className="mb-10 max-w-2xl">
-				<h2 className="font-serif text-4xl leading-tight md:text-5xl">
+		<div className="mx-auto max-w-5xl pb-5">
+			<div className="mb-6 max-w-2xl">
+				<h2 className="font-serif text-4xl font-semibold leading-tight">
 					Conheça a ameaça
 				</h2>
-				<p className="mt-3 text-sm leading-6 text-(--muted)">
+				<p className="mt-1 text-sm leading-6 text-(--muted)">
 					Relatos e observações sobre sua presença no mundo.
 				</p>
 			</div>
@@ -43,7 +43,7 @@ export function BestiaryInformation({ threat }: { threat: BestiaryThreat }) {
 			{(threat.beingTypeDescription ||
 				threat.descriptors.length > 0 ||
 				threat.sourceRef) && (
-				<div className="mt-8 border-t border-(--edge)/40 pt-6 text-sm leading-6 text-(--muted)">
+				<div className="mt-5 border border-(--edge) bg-(--surface-raised) p-4 text-sm leading-6 text-(--muted)">
 					{threat.beingTypeDescription && (
 						<p className="max-w-[68ch]">{threat.beingTypeDescription}</p>
 					)}

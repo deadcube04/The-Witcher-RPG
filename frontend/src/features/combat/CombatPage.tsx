@@ -1,10 +1,13 @@
+import { ArchiveImage } from "@/components/media/ArchiveImage";
+import {
+	NexusAttackIcon,
+	NexusEncyclopediaIcon,
+} from "@/components/primitives/NexusFieldIcon";
 import {
 	PiArrowLeftBold,
 	PiArrowRightBold,
 	PiCaretDownBold,
-	PiBooks,
 	PiCheckCircle,
-	PiSword,
 } from "react-icons/pi";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearch } from "@tanstack/react-router";
@@ -29,13 +32,13 @@ function PastScenes({ campaignId }: { campaignId: string }) {
 		getNextPageParam: (p) => p.nextCursor || undefined,
 	});
 	return (
-		<details className="group/past rounded-xl border border-(--edge)/65 bg-(--surface)">
-			<summary className="flex min-h-14 list-none items-center gap-3 rounded-xl px-5 font-semibold hover:bg-(--surface-raised)">
-				<PiBooks size={20} />
+		<details className="group/past border-y-2 border-(--edge) bg-(--surface)/65">
+			<summary className="flex min-h-14 list-none items-center gap-3 px-4 font-serif text-xl font-semibold hover:bg-(--surface-raised)">
+				<NexusEncyclopediaIcon size={20} />
 				Combates da campanha
 				<PiCaretDownBold className="ml-auto group-open/past:rotate-180" />
 			</summary>
-			<div className="space-y-2 px-5 pb-4 text-sm">
+			<div className="divide-y divide-(--edge)/50 px-4 pb-4 text-sm">
 				{list.isPending ? (
 					"Buscando registros…"
 				) : list.isError ? (
@@ -48,7 +51,7 @@ function PastScenes({ campaignId }: { campaignId: string }) {
 							p.items.map((item) => (
 								<Link
 									key={item.id}
-									className="flex min-h-12 items-center gap-2 rounded-lg px-3 hover:bg-(--surface-raised) hover:text-(--accent)"
+									className="flex min-h-12 flex-wrap items-center gap-2 px-3 py-2 hover:bg-(--surface-raised) hover:text-(--accent)"
 									to={path}
 									params={{ campaignId }}
 									search={{ sceneId: item.id }}
@@ -129,10 +132,20 @@ function CampaignTable({ campaignId }: { campaignId: string }) {
 	const conflict =
 		writes.error instanceof ApiError && writes.error.code === "CONFLICT";
 	return (
-		<div className="mx-auto max-w-[1480px] space-y-4 text-(--ink) tabular-nums [&_a]:cursor-pointer [&_button:enabled]:cursor-pointer [&_button:disabled]:cursor-not-allowed [&_summary]:cursor-pointer [&_button:focus-visible]:outline-2 [&_a:focus-visible]:outline-2 [&_summary:focus-visible]:outline-2 [&_summary:hover]:text-(--accent) [&_button:active:enabled]:brightness-90">
-			<header className="flex flex-wrap items-center gap-3">
+		<div className="mx-auto max-w-[1640px] space-y-5 text-(--ink) tabular-nums [&_a]:cursor-pointer [&_button:enabled]:cursor-pointer [&_button:disabled]:cursor-not-allowed [&_summary]:cursor-pointer [&_button:focus-visible]:outline-2 [&_a:focus-visible]:outline-2 [&_summary:focus-visible]:outline-2 [&_summary:hover]:text-(--accent) [&_button:active:enabled]:brightness-90">
+			<header className="relative isolate overflow-hidden border-b-2 border-(--edge) px-1 pb-4 pt-1 sm:pb-5">
+				<ArchiveImage
+					src="/textures/nexus-archive-header.webp"
+					alt=""
+					aria-hidden="true"
+					className="pointer-events-none absolute inset-y-0 right-0 -z-20 h-full w-3/5 object-cover object-right opacity-80"
+				/>
+				<span
+					aria-hidden="true"
+					className="absolute inset-0 -z-10 bg-linear-to-r from-(--canvas) from-30% via-(--canvas)/80 via-55% to-transparent"
+				/>
 				<Link
-					className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-(--edge) bg-(--surface) px-4 text-sm font-semibold hover:border-(--accent) hover:text-(--accent)"
+					className="inline-flex min-h-11 items-center gap-2 px-1 font-serif text-base font-semibold hover:text-(--accent) hover:underline underline-offset-4"
 					to="/campaigns/$campaignId"
 					params={{ campaignId }}
 					title="Voltar à campanha"
@@ -140,33 +153,38 @@ function CampaignTable({ campaignId }: { campaignId: string }) {
 					<PiArrowLeftBold />
 					Voltar
 				</Link>
-				<div className="min-w-32 flex-1 px-1">
-					<h1 className="font-serif text-3xl font-semibold leading-tight">
-						{scene?.name ?? (other ? "Painel do mestre" : "Cena rápida")}
-					</h1>
-					<p className="text-sm text-(--muted)">
-						{campaign.data?.name}
-						<span className="hidden sm:inline"> · {system.name}</span>
-					</p>
+				<div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+					<div className="min-w-0 flex-1">
+						<h1 className="font-serif text-4xl font-semibold leading-none tracking-tight @min-[50rem]:text-5xl">
+							{scene?.name ?? (other ? "Painel do mestre" : "Cena rápida")}
+						</h1>
+						<p className="mt-2 font-serif text-lg italic text-(--muted)">
+							{campaign.data?.name}
+							<span className="hidden sm:inline"> · {system.name}</span>
+						</p>
+					</div>
+					{scene?.status === "active" &&
+						!error &&
+						!offline &&
+						!writes.error && (
+							<span
+								className="flex items-center gap-2 border border-(--edge) bg-(--canvas) px-3 py-2 font-mono text-xs text-(--muted)"
+								role="status"
+							>
+								<PiCheckCircle className="text-lg text-(--success)" />
+								{writes.busy ? "Salvando…" : "Salvo"}
+							</span>
+						)}
 				</div>
-				{scene?.status === "active" && !error && !offline && !writes.error && (
-					<span
-						className="flex items-center gap-2 text-sm text-(--muted)"
-						role="status"
-					>
-						<PiCheckCircle className="text-lg text-(--success)" />
-						{writes.busy ? "Salvando…" : "Salvo"}
-					</span>
-				)}
 			</header>
 			{other && other.id !== scene?.id && (
 				<Link
 					to={path}
 					params={{ campaignId: other.campaignId }}
 					search={{ sceneId: other.id }}
-					className="flex flex-wrap items-center gap-4 rounded-xl border border-(--edge) bg-(--surface) p-5 hover:border-(--accent)"
+					className="flex flex-wrap items-center gap-4 border-2 border-(--accent)/60 bg-(--surface) bg-[image:var(--archive-paper-image,url('/textures/nexus-archive-paper.webp'))] bg-size-[100%_100%] bg-blend-soft-light p-4 hover:border-(--accent)"
 				>
-					<PiSword size={28} className="text-(--accent)" />
+					<NexusAttackIcon size={28} className="text-(--accent)" />
 					<div className="min-w-0 flex-1">
 						<strong className="block wrap-anywhere">{other.name}</strong>
 						<p className="text-sm text-(--muted)">
@@ -186,7 +204,7 @@ function CampaignTable({ campaignId }: { campaignId: string }) {
 				(!scene && writes.busy)) && (
 				<div
 					role="status"
-					className="sticky top-[45px] z-20 rounded-lg border border-(--edge) bg-(--surface-raised) px-4 py-3 text-sm font-semibold"
+					className="sticky top-[56px] z-20 border-y-2 border-(--accent) bg-(--surface-raised) px-4 py-3 text-sm font-semibold"
 				>
 					{offline || error
 						? "Reconectando · dados podem estar desatualizados. "
@@ -230,7 +248,7 @@ function CampaignTable({ campaignId }: { campaignId: string }) {
 			)}
 			{scene?.status === "ended" && (
 				<Link
-					className="inline-flex min-h-11 items-center rounded-lg bg-(--accent) px-4 font-semibold text-(--on-accent) hover:brightness-110"
+					className="inline-flex min-h-11 items-center bg-(--accent) px-4 font-semibold text-(--on-accent) hover:brightness-110"
 					to={path}
 					params={{ campaignId }}
 					search={{}}

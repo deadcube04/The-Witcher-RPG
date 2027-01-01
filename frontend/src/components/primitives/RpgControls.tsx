@@ -2,6 +2,7 @@ import { Button, Checkbox, Input, InputNumber, Select } from "antd";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useId, useState } from "react";
 import { PiCaretDownBold, PiCaretDownThin } from "react-icons/pi";
+import { useReadiness } from "@/components/layout/ReadinessContext";
 
 const rpgSelectScrollbarClasses =
 	"[scrollbar-color:var(--edge)_var(--canvas)] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-track]:bg-(--canvas) [&::-webkit-scrollbar-thumb]:bg-(--edge) [&::-webkit-scrollbar-thumb:hover]:bg-(--accent) [&_.rc-virtual-list-holder]:[scrollbar-color:var(--edge)_var(--canvas)] [&_.rc-virtual-list-holder::-webkit-scrollbar]:w-3 [&_.rc-virtual-list-holder::-webkit-scrollbar-track]:bg-(--canvas) [&_.rc-virtual-list-holder::-webkit-scrollbar-thumb]:bg-(--edge) [&_.rc-virtual-list-holder::-webkit-scrollbar-thumb:hover]:bg-(--accent)";
@@ -13,6 +14,22 @@ const rpgSelectPopupAlign = {
 
 function getRpgSelectPopupContainer(triggerNode: HTMLElement): HTMLElement {
 	return triggerNode.parentElement ?? document.body;
+}
+
+const readinessSelectPopupAlign = {
+	...rpgSelectPopupAlign,
+	overflow: { adjustX: true, adjustY: true },
+};
+
+function getReadinessSelectPopupContainer(
+	triggerNode: HTMLElement,
+): HTMLElement {
+	// Keep the popup in the themed sheet/modals, above the independently scrolling panes.
+	return (
+		triggerNode.closest<HTMLElement>(".ant-modal-wrap") ??
+		triggerNode.closest<HTMLElement>("[data-readiness-contained]") ??
+		getRpgSelectPopupContainer(triggerNode)
+	);
 }
 
 type ButtonProps = {
@@ -36,6 +53,7 @@ export function RpgButton({
 	danger,
 }: ButtonProps) {
 	const reduced = useReducedMotion();
+	const readiness = useReadiness();
 	return (
 		<ActionButton
 			whileTap={reduced || disabled || loading ? undefined : { scale: 0.96 }}
@@ -47,9 +65,12 @@ export function RpgButton({
 			danger={danger}
 			type={secondary ? "default" : "primary"}
 			className={
-				"min-h-11! rounded-lg! px-5! font-semibold! shadow-none! focus-visible:outline-2! focus-visible:outline-offset-4! " +
+				"min-h-11! px-5! font-semibold! shadow-none! focus-visible:outline-2! focus-visible:outline-offset-4! " +
+				(readiness ? "rounded-sm! font-serif! text-base! " : "rounded-lg! ") +
 				(!secondary && !danger && !disabled
-					? "bg-(--accent)! text-(--on-accent)!"
+					? readiness
+						? "bg-[color:var(--archive-action,var(--accent))]! text-[color:var(--archive-action-ink,var(--on-accent))]!"
+						: "bg-(--accent)! text-(--on-accent)!"
 					: "")
 			}
 		>
@@ -173,6 +194,7 @@ export function RpgSelect({
 	options: SelectOption[];
 	disabled?: boolean;
 }) {
+	const readiness = useReadiness();
 	return (
 		<RpgField label={label}>
 			{(id) => (
@@ -190,9 +212,15 @@ export function RpgSelect({
 						/>
 					}
 					disabled={disabled}
-					getPopupContainer={getRpgSelectPopupContainer}
+					getPopupContainer={
+						readiness
+							? getReadinessSelectPopupContainer
+							: getRpgSelectPopupContainer
+					}
 					classNames={{ popup: { root: rpgSelectScrollbarClasses } }}
-					popupAlign={rpgSelectPopupAlign}
+					popupAlign={
+						readiness ? readinessSelectPopupAlign : rpgSelectPopupAlign
+					}
 					className="min-h-11! w-full! [&_.ant-select-selector]:rounded-lg!"
 					virtual={false}
 				/>
@@ -304,6 +332,7 @@ export function RpgInlineSelect({
 	options: SelectOption[];
 	paper?: boolean;
 }) {
+	const readiness = useReadiness();
 	const [open, setOpen] = useState(false);
 	const [closing, setClosing] = useState(false);
 	const reduced = useReducedMotion();
@@ -317,9 +346,13 @@ export function RpgInlineSelect({
 			onChange={onChange}
 			options={options}
 			virtual={false}
-			getPopupContainer={getRpgSelectPopupContainer}
+			getPopupContainer={
+				readiness
+					? getReadinessSelectPopupContainer
+					: getRpgSelectPopupContainer
+			}
 			classNames={{ popup: { root: rpgSelectScrollbarClasses } }}
-			popupAlign={rpgSelectPopupAlign}
+			popupAlign={readiness ? readinessSelectPopupAlign : rpgSelectPopupAlign}
 			open={popupOpen}
 			onOpenChange={(nextOpen) => {
 				if (nextOpen) {

@@ -11,6 +11,7 @@ type Props = {
 	element: BestiaryElementKey | null;
 	className?: string;
 	priority?: boolean;
+	archive?: boolean;
 };
 
 export function BestiaryPortrait({
@@ -19,6 +20,7 @@ export function BestiaryPortrait({
 	element,
 	className = "",
 	priority = false,
+	archive = false,
 }: Props) {
 	return (
 		<PortraitContent
@@ -28,6 +30,7 @@ export function BestiaryPortrait({
 			element={element}
 			className={className}
 			priority={priority}
+			archive={archive}
 		/>
 	);
 }
@@ -38,12 +41,13 @@ function PortraitContent({
 	element,
 	className = "",
 	priority = false,
+	archive = false,
 }: Props) {
 	const [failed, setFailed] = useState(false);
 	const visual = element ? elementVisuals[element] : null;
 	return (
 		<div
-			className={`relative isolate overflow-hidden bg-[#151413] ${className}`}
+			className={`relative isolate overflow-hidden bg-[#151413] ${archive && src && !failed ? "before:absolute before:inset-0 before:-z-10 before:bg-[url('/textures/ordem-paper.jpg')] before:bg-cover before:bg-center before:saturate-35 before:brightness-85 after:absolute after:inset-0 after:pointer-events-none after:shadow-[inset_0_0_2.5rem_#33281dbb] after:bg-[url('/textures/archive-grain.svg')] after:mix-blend-multiply after:opacity-45" : ""} ${className}`}
 		>
 			{src && !failed ? (
 				<img
@@ -58,19 +62,21 @@ function PortraitContent({
 				<div
 					role="img"
 					aria-label={`Sem registro visual de ${name}`}
-					className="grid size-full min-h-44 place-items-center bg-[radial-gradient(circle_at_50%_35%,color-mix(in_srgb,var(--element,#8c8274)_20%,transparent),transparent_55%)] p-5 text-center"
+					className="grid size-full min-h-44 place-items-center bg-[url('/textures/ordem-paper.jpg')] bg-cover bg-center p-5 text-center [[data-archive-element]_&]:bg-[image:var(--archive-paper-image)] [[data-archive-element]_&]:bg-size-[100%_100%] [[data-archive-element]_&]:text-(--ink)"
 				>
 					<div>
 						<span
 							aria-hidden="true"
-							className="font-serif text-6xl text-[#b8aa99]"
+							className="font-serif text-6xl text-[#382c22] [[data-archive-element]_&]:text-(--ink)"
 						>
 							{name.charAt(0)}
 						</span>
-						<p className="mt-3 font-mono text-[10px] uppercase tracking-[0.2em] text-[#d5c8b5]">
+						<p className="mt-3 font-mono text-[10px] uppercase tracking-[0.2em] text-[#382c22] [[data-archive-element]_&]:text-(--ink)">
 							Registro visual ausente
 						</p>
-						<p className="mt-2 font-serif text-xl text-[#e5ddd0]">{name}</p>
+						<p className="mt-2 font-serif text-xl text-[#382c22] [[data-archive-element]_&]:text-(--ink)">
+							{name}
+						</p>
 					</div>
 				</div>
 			)}

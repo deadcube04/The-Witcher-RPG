@@ -53,24 +53,31 @@ export function PowersPanel({
 		(power) => !power.selected && matchesName(power.name, catalogQuery),
 	);
 	return (
-		<section aria-label="Poderes da ficha">
-			<ContentPanelHeader
-				count={selected.length}
-				query={query}
-				onQueryChange={setQuery}
-				filter={type}
-				onFilterChange={setType}
-				filterLabel="Tipo"
-				filterOptions={powerTypeOptions}
-				onAdd={() => {
-					setCatalogQuery("");
-					setCatalogOpen(true);
-				}}
-			/>
+		<section
+			aria-label="Poderes da ficha"
+			className="flex min-h-0 min-w-0 flex-col [@media(min-width:1024px)_and_(min-height:700px)]:flex-1 [@media(min-width:1024px)_and_(min-height:700px)]:overflow-hidden"
+		>
+			<div className="shrink-0 border-b border-(--edge) pb-2">
+				<ContentPanelHeader
+					title="Poderes do agente"
+					readiness
+					count={selected.length}
+					query={query}
+					onQueryChange={setQuery}
+					filter={type}
+					onFilterChange={setType}
+					filterLabel="Tipo"
+					filterOptions={powerTypeOptions}
+					onAdd={() => {
+						setCatalogQuery("");
+						setCatalogOpen(true);
+					}}
+				/>
+			</div>
 			{mutation.error && !catalogOpen && (
 				<p
 					role="alert"
-					className="mb-4 border-l-2 border-(--danger) pl-3 text-sm"
+					className="my-2 shrink-0 border border-(--danger) p-2 text-sm"
 				>
 					{mutation.error.message}
 				</p>
@@ -90,7 +97,7 @@ export function PowersPanel({
 					</p>
 				</RpgEmptyState>
 			) : (
-				<div className="grid gap-3 md:grid-cols-2">
+				<div className="grid min-h-0 min-w-0 content-start gap-3 py-3 @min-[44rem]:grid-cols-2 [@media(min-width:1024px)_and_(min-height:700px)]:flex-1 [@media(min-width:1024px)_and_(min-height:700px)]:overflow-y-auto [@media(min-width:1024px)_and_(min-height:700px)]:pr-2 [scrollbar-width:thin] [scrollbar-color:var(--edge)_var(--canvas)]">
 					{visible.map((power) => (
 						<PowerCard
 							key={power.id}

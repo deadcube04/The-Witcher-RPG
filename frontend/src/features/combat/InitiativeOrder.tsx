@@ -39,14 +39,14 @@ function OrderItem({
 				hold(false);
 				finish(disabled || ev.type === "pointercancel");
 			}}
-			className={`relative flex items-stretch rounded-lg ${held ? "cursor-grabbing bg-(--surface-raised) shadow-xl ring-2 ring-(--accent)" : "hover:bg-(--surface-raised)/65"}`}
+			className={`relative flex items-stretch ${held ? "cursor-grabbing bg-(--surface-raised) shadow-xl ring-2 ring-(--accent)" : "hover:bg-(--surface-raised)/65"}`}
 		>
 			<button
 				type="button"
 				aria-label={label}
 				title="Arrastar para reordenar • ↑ ↓"
 				disabled={disabled || count < 2}
-				className="grid min-h-11 w-9 shrink-0 touch-none cursor-grab! place-items-center rounded-l-lg text-xl text-(--muted) hover:bg-(--accent)/15 hover:text-(--accent) active:cursor-grabbing! disabled:cursor-default! disabled:opacity-40"
+				className="grid min-h-11 w-9 shrink-0 touch-none cursor-grab! place-items-center text-xl text-(--muted) hover:bg-(--accent)/15 hover:text-(--accent) active:cursor-grabbing! disabled:cursor-default! disabled:opacity-40"
 				onPointerDown={(e) => {
 					if (e.isPrimary && e.button === 0) controls.start(e);
 				}}
@@ -136,7 +136,7 @@ export function InitiativeOrder<T>({
 					latest.current = next;
 					setPreview({ ids: next, revision });
 				}}
-				className={`space-y-1 overflow-y-auto overscroll-contain p-1 ${className ?? ""}`}
+				className={`space-y-0 overflow-y-auto overscroll-contain p-1 ${className ?? ""}`}
 			>
 				{order.map((id, index) => {
 					const row = byId.get(id);

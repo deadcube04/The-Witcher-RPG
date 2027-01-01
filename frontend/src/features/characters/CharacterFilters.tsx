@@ -16,9 +16,10 @@ export function CharacterFilters({
 	onChange: (patch: Partial<ListFilters>) => void;
 }) {
 	return (
-		<div className="mb-5 grid grid-cols-2 gap-3 rounded-xl bg-(--surface) p-3 @min-[36rem]:grid-cols-3 [&>div:first-child]:col-span-2 @min-[36rem]:[&>div:first-child]:col-span-1">
+		<div className="mb-4 grid grid-cols-2 items-end gap-3 border-b border-(--edge)/65 pb-3 @min-[34rem]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] [&>div:first-child]:col-span-2 @min-[34rem]:[&>div:first-child]:col-span-1 [&_input]:rounded-none! [&_.ant-select-selector]:rounded-none!">
 			<RpgSearchInput
 				label="Buscar ficha"
+				archiveSearch
 				value={filters.q}
 				onChange={(q) => onChange({ q })}
 			/>

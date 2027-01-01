@@ -9,9 +9,11 @@ import {
 
 export function OrdemResistances({
 	value,
+	readiness = false,
 	onChange,
 }: {
 	value: OrdemData;
+	readiness?: boolean;
 	onChange?: (value: OrdemData) => void;
 }) {
 	const [open, setOpen] = useState(false);
@@ -23,12 +25,18 @@ export function OrdemResistances({
 				type="button"
 				aria-haspopup="dialog"
 				onClick={() => setOpen(true)}
-				className="min-h-11 w-full rounded-sm text-left hover:bg-(--panel) focus-visible:outline-2 focus-visible:outline-(--ink)"
+				className={
+					readiness
+						? "min-h-9 w-full border border-transparent text-center font-sans text-sm hover:border-(--edge) focus-visible:outline-2 focus-visible:outline-(--accent)"
+						: "min-h-11 w-full rounded-sm text-left hover:bg-(--panel) focus-visible:outline-2 focus-visible:outline-(--ink)"
+				}
 				aria-label="Ver resistências a dano"
 			>
 				{active.length
 					? `${active.length} ${active.length === 1 ? "resistência" : "resistências"}`
-					: "Ver resistências"}
+					: readiness
+						? "Ver"
+						: "Ver resistências"}
 			</button>
 			<RpgModal
 				open={open}

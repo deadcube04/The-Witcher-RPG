@@ -58,86 +58,93 @@ export function InventoryForm({
 	});
 	return (
 		<RpgForm onSubmit={() => form.handleSubmit()}>
-			<div className="grid gap-5 sm:grid-cols-2">
-				<form.Field name="name">
-					{(field) => (
-						<RpgInput
-							label="Nome"
-							value={field.state.value}
-							onChange={field.handleChange}
-							onBlur={field.handleBlur}
-							disabled={pending}
-							error={fieldError(field.state.meta.errors)}
-						/>
-					)}
-				</form.Field>
-				<form.Field name="kind">
-					{(field) => (
-						<RpgSelect
-							label="Tipo"
-							value={field.state.value}
-							onChange={(value) => {
-								if (value === "weapon") {
-									form.reset({
-										...form.state.values,
-										kind: "weapon",
-										damageExpression: "1d6",
-										criticalThreshold: 20,
-										criticalMultiplier: 2,
-										rangeText: "Corpo a corpo",
-										damageType: "",
-									});
-									return;
+			<div className="border border-(--edge)/70 bg-(--surface) bg-[url('/textures/archive-grain.svg')] bg-blend-overlay p-4">
+				<h3 className="mb-3 border-b border-(--edge)/70 pb-2 font-serif text-2xl font-semibold">
+					Identificação do item
+				</h3>
+				<div className="grid gap-4 sm:grid-cols-2">
+					<form.Field name="name">
+						{(field) => (
+							<RpgInput
+								label="Nome"
+								value={field.state.value}
+								onChange={field.handleChange}
+								onBlur={field.handleBlur}
+								disabled={pending}
+								error={fieldError(field.state.meta.errors)}
+							/>
+						)}
+					</form.Field>
+					<form.Field name="kind">
+						{(field) => (
+							<RpgSelect
+								label="Tipo"
+								value={field.state.value}
+								onChange={(value) => {
+									if (value === "weapon") {
+										form.reset({
+											...form.state.values,
+											kind: "weapon",
+											damageExpression: "1d6",
+											criticalThreshold: 20,
+											criticalMultiplier: 2,
+											rangeText: "Corpo a corpo",
+											damageType: "",
+										});
+										return;
+									}
+									if (isNonWeaponKind(value)) {
+										const current = form.state.values;
+										form.reset({
+											kind: value,
+											name: current.name,
+											description: current.description,
+											category: current.category,
+											spaces: current.spaces,
+										});
+									}
+								}}
+								options={kindOptions}
+								disabled={pending}
+							/>
+						)}
+					</form.Field>
+					<form.Field name="category">
+						{(field) => (
+							<RpgSelect
+								label="Categoria"
+								value={
+									field.state.value === null
+										? "none"
+										: String(field.state.value)
 								}
-								if (isNonWeaponKind(value)) {
-									const current = form.state.values;
-									form.reset({
-										kind: value,
-										name: current.name,
-										description: current.description,
-										category: current.category,
-										spaces: current.spaces,
-									});
+								onChange={(value) =>
+									field.handleChange(value === "none" ? null : Number(value))
 								}
-							}}
-							options={kindOptions}
-							disabled={pending}
-						/>
-					)}
-				</form.Field>
-				<form.Field name="category">
-					{(field) => (
-						<RpgSelect
-							label="Categoria"
-							value={
-								field.state.value === null ? "none" : String(field.state.value)
-							}
-							onChange={(value) =>
-								field.handleChange(value === "none" ? null : Number(value))
-							}
-							options={[
-								{ value: "none", label: "Sem categoria" },
-								...Array.from({ length: 5 }, (_, category) => ({
-									value: String(category),
-									label: `Categoria ${category}`,
-								})),
-							]}
-							disabled={pending}
-						/>
-					)}
-				</form.Field>
-				<form.Field name="spaces">
-					{(field) => (
-						<RpgNumber
-							label="Espaços"
-							value={field.state.value}
-							onChange={field.handleChange}
-							min={0}
-							max={99}
-							disabled={pending}
-						/>
-					)}
-				</form.Field>
+								options={[
+									{ value: "none", label: "Sem categoria" },
+									...Array.from({ length: 5 }, (_, category) => ({
+										value: String(category),
+										label: `Categoria ${category}`,
+									})),
+								]}
+								disabled={pending}
+							/>
+						)}
+					</form.Field>
+					<form.Field name="spaces">
+						{(field) => (
+							<RpgNumber
+								label="Espaços"
+								value={field.state.value}
+								onChange={field.handleChange}
+								min={0}
+								max={99}
+								disabled={pending}
+							/>
+						)}
+					</form.Field>
+				</div>
 			</div>
 			<form.Field name="description">
 				{(field) => (
@@ -153,7 +160,10 @@ export function InventoryForm({
 			<form.Subscribe selector={(state) => state.values}>
 				{(values) =>
 					values.kind === "weapon" ? (
-						<div className="grid gap-5 rounded-xl border border-(--edge) p-4 sm:grid-cols-2">
+						<div className="grid gap-4 border border-(--edge) bg-(--surface) bg-[url('/textures/archive-grain.svg')] bg-blend-overlay p-4 sm:grid-cols-2">
+							<h3 className="border-b border-(--edge)/70 pb-2 font-serif text-2xl font-semibold sm:col-span-2">
+								Características da arma
+							</h3>
 							<form.Field name="damageExpression">
 								{(field) => (
 									<RpgInput
@@ -218,9 +228,11 @@ export function InventoryForm({
 				{(errors) => <WeaponFormErrors errors={errors} />}
 			</form.Subscribe>
 			<MutationFeedback error={error} success={false} />
-			<RpgButton submit loading={pending}>
-				{submitLabel}
-			</RpgButton>
+			<div className="flex justify-end border-t border-(--edge)/70 pt-4">
+				<RpgButton submit loading={pending}>
+					{submitLabel}
+				</RpgButton>
+			</div>
 		</RpgForm>
 	);
 }

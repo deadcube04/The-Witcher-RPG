@@ -1,7 +1,11 @@
 import { Link } from "@tanstack/react-router";
-import { RpgCard } from "../../components/data-display/RpgCard";
-import type { Campaign } from "../../shared/contracts/campaign";
-import { CampaignDeleteAction } from "./CampaignDeleteAction";
+import { CampaignStatus } from "@/features/campaigns/CampaignArchiveLayout";
+import {
+	campaignPanel,
+	campaignSecondaryAction,
+} from "@/features/campaigns/campaign-visuals";
+import type { Campaign } from "@/shared/contracts/campaign";
+import { CampaignDeleteAction } from "@/features/campaigns/CampaignDeleteAction";
 
 export function CampaignCard({
 	campaign,
@@ -11,12 +15,12 @@ export function CampaignCard({
 	systemName: string;
 }) {
 	return (
-		<RpgCard>
-			<p className="mb-5 font-mono text-xs text-(--accent)">
-				{systemName} /{" "}
-				{campaign.status === "active" ? "Em andamento" : "Arquivada"}
-			</p>
-			<h3 className="text-2xl">
+		<article className={campaignPanel}>
+			<div className="mb-3 flex flex-wrap items-center gap-2 font-serif text-base text-(--muted)">
+				{systemName}
+				<CampaignStatus status={campaign.status} />
+			</div>
+			<h3 className="font-serif text-3xl font-semibold">
 				<Link
 					to={`/campaigns/${campaign.id}`}
 					className="hover:text-(--accent)"
@@ -24,18 +28,18 @@ export function CampaignCard({
 					{campaign.name}
 				</Link>
 			</h3>
-			<p className="my-5 line-clamp-3 min-h-16 text-sm leading-6 opacity-75">
+			<p className="my-3 line-clamp-3 min-h-12 font-serif text-lg leading-snug italic text-(--ink)">
 				{campaign.description || "Uma história ainda por escrever."}
 			</p>
 			<div className="flex flex-wrap gap-5">
 				<Link
 					to={`/campaigns/${campaign.id}`}
-					className="py-3 text-sm text-(--accent) underline"
+					className={campaignSecondaryAction}
 				>
 					Abrir campanha
 				</Link>
 				<CampaignDeleteAction campaign={campaign} />
 			</div>
-		</RpgCard>
+		</article>
 	);
 }

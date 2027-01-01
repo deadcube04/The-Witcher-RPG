@@ -8,6 +8,7 @@ type Props = ResourceValue & {
 	tone: ResourceTone;
 	onChange?: (value: ResourceValue) => void;
 	editable?: boolean;
+	readiness?: boolean;
 };
 
 type ResourceTone = "health" | "sanity" | "effort" | "determination";
@@ -39,6 +40,7 @@ export function RpgResourceBar({
 	temporary,
 	onChange,
 	editable = false,
+	readiness = false,
 }: Props) {
 	const reduced = useReducedMotion();
 	const limit = toNonNegativeInteger(maximum);
@@ -109,26 +111,139 @@ export function RpgResourceBar({
 			aria-label={`${label}: ${step < 0 ? "diminuir" : health ? "curar" : "aumentar"} ${Math.abs(step)}`}
 			disabled={isControlDisabled(step)}
 			onClick={() => applyStep(step)}
-			className="h-11! w-7! min-w-0! shrink-0! rounded-none! border-0! p-0! text-white! shadow-none! transition-none! hover:bg-white/15! disabled:opacity-35! focus-visible:outline-2! focus-visible:-outline-offset-2! focus-visible:outline-white!"
+			className={
+				readiness
+					? "h-10! min-w-8! shrink-0! rounded-none! border! border-(--edge)! bg-(--canvas)! px-1! font-mono! text-xs! text-(--ink)! shadow-none! hover:border-(--accent)! hover:text-(--accent)! disabled:opacity-35! focus-visible:outline-2! focus-visible:outline-(--accent)!"
+					: "h-11! w-7! min-w-0! shrink-0! rounded-none! border-0! p-0! text-white! shadow-none! transition-none! hover:bg-white/15! disabled:opacity-35! focus-visible:outline-2! focus-visible:-outline-offset-2! focus-visible:outline-white!"
+			}
 		>
-			<svg
-				aria-hidden="true"
-				viewBox="0 0 24 24"
-				className={`size-5 ${step < 0 ? "rotate-180" : ""}`}
-				fill="none"
-				stroke="currentColor"
-				strokeWidth="2"
-				strokeLinecap="round"
-				strokeLinejoin="round"
-			>
-				<path
-					d={
-						Math.abs(step) === 5 ? "m5 5 7 7-7 7 M12 5l7 7-7 7" : "m9 5 7 7-7 7"
-					}
-				/>
-			</svg>
+			{readiness ? (
+				step > 0 ? (
+					`+${step}`
+				) : (
+					String(step)
+				)
+			) : (
+				<svg
+					aria-hidden="true"
+					viewBox="0 0 24 24"
+					className={`size-5 ${step < 0 ? "rotate-180" : ""}`}
+					fill="none"
+					stroke="currentColor"
+					strokeWidth="2"
+					strokeLinecap="round"
+					strokeLinejoin="round"
+				>
+					<path
+						d={
+							Math.abs(step) === 5
+								? "m5 5 7 7-7 7 M12 5l7 7-7 7"
+								: "m9 5 7 7-7 7"
+						}
+					/>
+				</svg>
+			)}
 		</Button>
 	);
+
+	if (readiness) {
+		const fill =
+			tone === "determination"
+				? "bg-[#bca887]"
+				: tone === "health"
+					? "bg-[#a33e34]"
+					: tone === "effort"
+						? "bg-[#aa7743]"
+						: "bg-[#715681]";
+		return (
+			<div className="min-w-0 space-y-1.5">
+				<div className="flex flex-wrap items-baseline justify-between gap-x-2">
+					<p className="min-w-0 font-serif text-sm font-semibold uppercase tracking-wide sm:text-base">
+						<abbr title={label} className="no-underline">
+							{abbreviation}
+						</abbr>
+						<span className="ml-2 font-serif text-xs normal-case tracking-normal text-(--muted)">
+							{label}
+						</span>
+					</p>
+					<span
+						aria-hidden="true"
+						className="font-serif text-base font-semibold tabular-nums"
+					>
+						{amount} / {limit}
+					</span>
+				</div>
+				<div className="relative isolate h-3 overflow-hidden border border-(--edge) bg-(--canvas) p-0.5">
+					<motion.div
+						role="progressbar"
+						aria-label={label}
+						aria-valuemin={0}
+						aria-valuemax={limit}
+						aria-valuenow={Math.min(amount, limit)}
+						aria-valuetext={`${amount} de ${limit}`}
+						className={`h-full origin-left ${fill}`}
+						initial={false}
+						animate={{ scaleX: limit === 0 ? 0 : Math.min(1, amount / limit) }}
+						transition={
+							reduced
+								? { duration: 0 }
+								: { type: "spring", stiffness: 180, damping: 28 }
+						}
+					/>
+				</div>
+				{temporaryAmount > 0 && (
+					<div
+						role="status"
+						aria-label={`${label}: ${temporaryAmount} pontos temporários`}
+						className="font-mono text-[11px] font-semibold text-(--accent)"
+					>
+						TEMP +{temporaryAmount}
+					</div>
+				)}
+				<div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
+					{onChange && steps.slice(0, 2).map(control)}
+					<div className="flex min-w-0 flex-1 basis-16 items-center justify-center font-serif text-base font-semibold">
+						{editable && onChange ? (
+							<>
+								<InputNumber
+									aria-label={`${label} atual`}
+									value={amount}
+									min={0}
+									precision={0}
+									controls={false}
+									variant="borderless"
+									onChange={(next) => {
+										if (next !== null) updateCurrent(next);
+									}}
+									className="w-9! min-w-0! rounded-none! bg-(--canvas)! p-0! shadow-none! [&_input]:h-9! [&_input]:px-0! [&_input]:text-center! [&_input]:font-serif! [&_input]:text-(--ink)!"
+								/>
+								<span aria-hidden="true" className="px-0.5 text-(--muted)">
+									/
+								</span>
+								<InputNumber
+									aria-label={`${label} máxima`}
+									value={limit}
+									min={0}
+									precision={0}
+									controls={false}
+									variant="borderless"
+									onChange={(next) => {
+										if (next !== null) updateMaximum(next);
+									}}
+									className="w-9! min-w-0! rounded-none! bg-(--canvas)! p-0! shadow-none! [&_input]:h-9! [&_input]:px-0! [&_input]:text-center! [&_input]:font-serif! [&_input]:text-(--ink)!"
+								/>
+							</>
+						) : (
+							<span className="tabular-nums">
+								{amount} / {limit}
+							</span>
+						)}
+					</div>
+					{onChange && steps.slice(2).map(control)}
+				</div>
+			</div>
+		);
+	}
 
 	return (
 		<div className="min-w-0 border border-(--ink) bg-(--canvas)">

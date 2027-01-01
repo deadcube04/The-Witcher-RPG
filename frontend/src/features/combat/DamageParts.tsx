@@ -27,9 +27,11 @@ export function DamageParts({
 				return (
 					<fieldset
 						key={i}
-						className="grid grid-cols-2 gap-3 border-t border-(--edge) py-2"
+						className="grid grid-cols-1 gap-3 border border-(--edge) px-3 py-3 @min-[25rem]:grid-cols-2"
 					>
-						<legend className="pr-2 font-semibold">Parcela {i + 1}</legend>
+						<legend className="px-2 font-serif text-lg font-semibold">
+							Parcela {i + 1}
+						</legend>
 						<RpgInput
 							label="Tipo"
 							value={p.type}

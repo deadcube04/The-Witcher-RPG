@@ -13,18 +13,20 @@ export function EncyclopediaDetailContent({
 }) {
 	const details = entry.details;
 	return (
-		<div className="space-y-6 break-words text-sm leading-7 [overflow-wrap:anywhere]">
+		<div className="space-y-4 break-words font-serif text-[1.05rem] leading-snug [overflow-wrap:anywhere]">
 			{entry.description ? (
 				<p className="max-w-[75ch] whitespace-pre-wrap">{entry.description}</p>
 			) : (
 				<p className="text-(--muted)">Não há descrição cadastrada.</p>
 			)}
 			{details.properties.length > 0 && (
-				<dl className="grid gap-x-8 gap-y-4 border-y border-(--edge) py-5 sm:grid-cols-2 lg:grid-cols-3">
+				<dl className="grid grid-cols-1 gap-x-4 gap-y-2 border-y-2 border-(--edge) py-3 min-[360px]:grid-cols-2">
 					{details.properties.map((property, index) => (
 						<div key={index}>
-							<dt className="font-semibold">{property.label}</dt>
-							<dd className="whitespace-pre-wrap text-(--muted)">
+							<dt className="font-mono text-[11px] font-semibold uppercase tracking-wide text-(--muted)">
+								{property.label}
+							</dt>
+							<dd className="mt-0.5 whitespace-pre-wrap font-serif text-lg font-medium text-(--ink)">
 								{scalar(property.value)}
 							</dd>
 						</div>

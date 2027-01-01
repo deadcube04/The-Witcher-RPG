@@ -1,3 +1,8 @@
+import { ArchiveImage } from "@/components/media/ArchiveImage";
+import {
+	NexusAttackIcon,
+	NexusRitualIcon,
+} from "@/components/primitives/NexusFieldIcon";
 import { useParams } from "@tanstack/react-router";
 function useAgentRef(id: string) {
 	const { campaignId = "" } = useParams({ strict: false });
@@ -5,11 +10,9 @@ function useAgentRef(id: string) {
 }
 import { sheetRef } from "@/shared/api/sheet-path";
 import { useQuery } from "@tanstack/react-query";
-import { PiSwordThin, PiSparkleThin } from "react-icons/pi";
 import { RpgSheetTabs } from "@/components/navigation/RpgSheetTabs";
 import { CombatVital } from "@/features/combat/CombatVital";
 import {
-	PiSword,
 	PiLightning,
 	PiHeart,
 	PiDrop,
@@ -20,7 +23,6 @@ import {
 	primaryElementKey,
 	elementVisuals,
 } from "@/features/bestiary/element-visuals";
-import { archiveArt } from "@/shared/lib/system-art";
 import { displayImage } from "@/shared/lib/display-image";
 import type { Send } from "@/features/combat/useCombatCommand";
 import { RpgButton } from "@/components/primitives/RpgControls";
@@ -78,7 +80,7 @@ function Ritual({
 								})
 							}
 						>
-							<PiSparkleThin /> Conjurar · {version} · {cost}
+							<NexusRitualIcon /> Conjurar · {version} · {cost}
 						</RpgButton>
 					</div>
 				);
@@ -148,7 +150,7 @@ function AgentActions({ p, open, disabled }: Props) {
 							})
 						}
 					>
-						<PiSwordThin /> Atacar
+						<NexusAttackIcon /> Atacar
 					</RpgButton>
 				</article>
 			);
@@ -213,21 +215,27 @@ export function ParticipantDetail({
 		.filter(Boolean)
 		.join(" · ");
 	const buttons =
-		"inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-(--edge) px-2 text-sm font-semibold hover:border-(--accent) hover:bg-(--surface-raised) disabled:opacity-45 [&_svg]:text-lg";
+		"inline-flex min-h-11 items-center justify-center gap-2 border border-(--edge) px-2 text-sm font-semibold hover:border-(--accent) hover:bg-(--surface-raised) disabled:opacity-45 [&_svg]:text-lg";
 	return (
 		<section className="@container min-w-0">
-			<div className="relative isolate flex min-h-32 items-center overflow-hidden rounded-t-xl bg-slate-950 px-5 py-5 @min-[34rem]:min-h-40 @min-[34rem]:px-7">
-				<img
+			<div className="relative isolate flex min-h-32 items-center overflow-hidden border-b-2 border-(--edge) bg-[color:var(--archive-dossier,#151311)] px-5 py-5 @min-[34rem]:min-h-36 @min-[34rem]:px-7">
+				<ArchiveImage
 					className="absolute inset-0 -z-20 size-full object-cover object-center"
-					src={key ? elementVisuals[key].art : archiveArt.ordem}
+					src={
+						key
+							? elementVisuals[key].art
+							: "/textures/nexus-archive-header.webp"
+					}
 					alt=""
 				/>
-				<div className="absolute inset-0 -z-10 bg-linear-to-r from-black/90 via-black/70 to-black/15" />
-				<div className="min-w-0 flex-1 text-white">
+				<div className="absolute inset-0 -z-10 bg-linear-to-r from-black/90 via-black/65 to-black/20" />
+				<div className="min-w-0 flex-1 text-[color:var(--archive-photo-ink,#f7ecd8)]">
 					<h2 className="font-serif text-3xl font-semibold leading-tight wrap-anywhere @min-[32rem]:text-4xl">
 						{p.name}
 					</h2>
-					<p className="mt-1 text-sm font-medium text-white/90">{descriptor}</p>
+					<p className="mt-1 font-serif text-lg italic text-[color:var(--archive-photo-muted,#e3cdb0)]">
+						{descriptor}
+					</p>
 					{p.withdrawn && <p>Fora da ordem</p>}
 				</div>
 				{image && (
@@ -241,7 +249,7 @@ export function ParticipantDetail({
 					/>
 				)}
 			</div>
-			<div className="space-y-4 p-4 @min-[32rem]:p-5">
+			<div className="space-y-4 border-b border-(--edge) p-4 @min-[32rem]:p-5">
 				{(["PV", "PE", "SAN", "PD"] as const).map((resource) => (
 					<CombatVital
 						key={resource}
@@ -259,7 +267,7 @@ export function ParticipantDetail({
 						disabled={locked}
 						onClick={() => open({ action: makeAction(p, "attack") })}
 					>
-						<PiSword />
+						<NexusAttackIcon />
 						Ataque manual
 					</button>
 					<button
@@ -480,7 +488,7 @@ export function ParticipantDetail({
 													})
 												}
 											>
-												<PiSwordThin /> Atacar
+												<NexusAttackIcon /> Atacar
 											</RpgButton>
 										</article>
 									);

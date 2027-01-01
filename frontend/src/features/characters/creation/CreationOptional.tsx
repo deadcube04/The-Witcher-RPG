@@ -162,9 +162,13 @@ function Catalog({
 						: "Nenhuma opção disponível com as regras e a progressão atuais."}
 				</p>
 			)}
-			<div className="divide-y divide-(--edge)">
+			<div className="divide-y divide-(--edge) border-y border-(--edge)">
 				{entries.slice(0, limit).map((entry) => (
-					<article aria-label={entry.name} key={entry.id} className="py-3">
+					<article
+						aria-label={entry.name}
+						key={entry.id}
+						className="px-2 py-3 hover:bg-(--canvas)/40"
+					>
 						<div className="flex items-center gap-3">
 							<div className="min-w-0 grow wrap-anywhere">
 								<h3 className="font-serif text-xl font-semibold">

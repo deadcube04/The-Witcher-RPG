@@ -19,7 +19,7 @@ export function Effects({ scene, p, send, busy }: Props) {
 	const [duration, change] = useState(2);
 	const [positive, mark] = useState(false);
 	return (
-		<div className="space-y-3 border-t border-(--edge)/60 px-5 py-2">
+		<div className="space-y-3 border-t-2 border-(--edge) bg-(--canvas)/50 px-5 py-2">
 			{p.status === "dying" && (
 				<section className="space-y-2 border-y border-(--danger) py-3">
 					<h3 className="font-bold">
@@ -54,7 +54,7 @@ export function Effects({ scene, p, send, busy }: Props) {
 				</section>
 			)}
 			<details>
-				<summary className="cursor-pointer py-3 text-sm font-semibold hover:text-(--accent)">
+				<summary className="cursor-pointer py-3 font-serif text-xl font-semibold hover:text-(--accent)">
 					Efeitos e duração ({p.effects.length})
 				</summary>
 				<div className="space-y-3">

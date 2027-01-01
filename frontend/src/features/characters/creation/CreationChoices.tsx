@@ -69,14 +69,14 @@ function ClassGallery({
 									setFocus(undefined);
 									onChange(o.id);
 								}}
-								className={`relative size-full rounded-lg bg-black text-white focus-visible:outline-2 focus-visible:outline-offset-2 ${chosen ? "ring-2 ring-(--accent) ring-offset-2 ring-offset-(--canvas)" : ""}`}
+								className={`relative size-full border border-(--edge) bg-black text-white focus-visible:outline-2 focus-visible:outline-offset-2 ${chosen ? "ring-2 ring-(--accent) ring-offset-2 ring-offset-(--canvas)" : ""}`}
 							>
 								<img
 									src={classArt(o.slug)}
 									alt=""
-									className="absolute inset-0 size-full rounded-lg object-cover object-[50%_12%]"
+									className="absolute inset-0 size-full object-cover object-[50%_12%]"
 								/>
-								<span className="absolute inset-0 rounded-lg bg-linear-to-t from-black via-black/40 via-20% to-transparent to-55%" />
+								<span className="absolute inset-0 bg-linear-to-t from-black via-black/40 via-20% to-transparent to-55%" />
 								<span
 									className={`absolute inset-x-0 bottom-3 font-serif text-[clamp(0.875rem,4cqw,1.65rem)] leading-tight tracking-tight ${expanded ? "@max-[26rem]:top-full @max-[26rem]:bottom-auto @max-[26rem]:grid @max-[26rem]:min-h-11 @max-[26rem]:place-items-center @max-[26rem]:font-sans @max-[26rem]:text-xs @max-[26rem]:text-(--ink)" : active || (!focus && chosen) ? "" : "@max-[26rem]:hidden"}`}
 								>
@@ -277,7 +277,7 @@ export function CreationChoices({
 		<div className="space-y-4">
 			{survivor ? (
 				<div className="space-y-3">
-					<div className="relative h-48 overflow-hidden rounded-lg">
+					<div className="relative h-48 overflow-hidden border border-(--edge)">
 						<img
 							alt=""
 							src={classArt("sobrevivente")}

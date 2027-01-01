@@ -1,8 +1,9 @@
+import { ArchiveImage } from "@/components/media/ArchiveImage";
 import { can } from "@/shared/api/access";
 import { useQuery } from "@tanstack/react-query";
 import { NewCharacterAction } from "@/features/characters/NewCharacterAction";
 import { RpgErrorState, RpgSkeleton } from "@/components/feedback/RemoteState";
-import { PageHeader } from "@/components/navigation/PageHeader";
+
 import { queries } from "@/shared/api/queries";
 import { useListFilters } from "@/shared/hooks/useListFilters";
 import { matchesName } from "@/shared/lib/search";
@@ -40,20 +41,41 @@ export function CharactersPage() {
 						: sheet.campaignId === filters.campaignId)),
 	);
 	return (
-		<>
-			<PageHeader
-				eyebrow="03 / fichas"
-				title="Personagens"
-				description="Busque por nome ou filtre por sistema e campanha."
-				actions={(can("sheets") || can("linked")) && <NewCharacterAction />}
-			/>
-			<CharacterFilters
-				filters={filters}
+		<div className="@container/characters mx-auto max-w-[1640px] min-w-0">
+			<header className="relative isolate mb-4 flex flex-wrap items-center justify-between gap-4 overflow-hidden border-b-2 border-(--edge) py-4 sm:py-5">
+				<ArchiveImage
+					src="/textures/nexus-archive-header.webp"
+					alt=""
+					aria-hidden="true"
+					className="absolute inset-y-0 right-0 -z-20 h-full w-3/5 object-cover object-[right_35%] opacity-95"
+				/>
+				<span
+					aria-hidden="true"
+					className="absolute inset-0 -z-10 bg-linear-to-r from-(--canvas) from-30% via-(--canvas)/75 via-50% to-transparent"
+				/>
+				<div className="min-w-0 flex-1 basis-64">
+					<h1 className="font-serif text-4xl font-semibold leading-none tracking-tight md:text-[3.75rem]">
+						Personagens
+					</h1>
+					<p className="mt-2 font-serif text-xl leading-tight italic text-(--ink)">
+						Busque por nome ou filtre por sistema e campanha.
+					</p>
+				</div>
+				{(can("sheets") || can("linked")) && <NewCharacterAction />}
+			</header>
+			<CharacterList
+				characters={filtered}
 				systems={systems.data ?? []}
 				campaigns={campaigns.data ?? []}
-				onChange={update}
+				filters={
+					<CharacterFilters
+						filters={filters}
+						systems={systems.data ?? []}
+						campaigns={campaigns.data ?? []}
+						onChange={update}
+					/>
+				}
 			/>
-			<CharacterList characters={filtered} systems={systems.data ?? []} />
-		</>
+		</div>
 	);
 }

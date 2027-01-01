@@ -1,3 +1,9 @@
+import {
+	NexusAttackIcon,
+	NexusDiceIcon,
+	NexusPowerIcon,
+	NexusRitualIcon,
+} from "@/components/primitives/NexusFieldIcon";
 import { RpgSheetTabs } from "@/components/navigation/RpgSheetTabs";
 import { RpgButton } from "@/components/primitives/RpgControls";
 import type { CharacterInput } from "@/shared/contracts/character-sheet";
@@ -19,6 +25,7 @@ type Props = {
 	onSkillsRetry: () => void;
 	onCharacterChange: (character: CharacterInput) => void;
 	onSkillsChange: (skills: CharacterSkill[]) => void;
+	readiness?: boolean;
 };
 
 export function CharacterPanels({
@@ -29,30 +36,38 @@ export function CharacterPanels({
 	onSkillsRetry,
 	onCharacterChange,
 	onSkillsChange,
+	readiness = false,
 }: Props) {
 	const ordem = character.systemData.kind === "ordem-paranormal";
 	return (
 		<section
 			aria-label="Conteúdo da ficha"
 			className={
-				ordem
-					? "min-w-0 border border-(--ink)"
-					: "min-w-0 rounded-[2rem] bg-(--edge)/30 p-1"
+				readiness
+					? "min-w-0 [@media(min-width:1024px)_and_(min-height:700px)]:flex [@media(min-width:1024px)_and_(min-height:700px)]:min-h-0 [@media(min-width:1024px)_and_(min-height:700px)]:flex-1 [@media(min-width:1024px)_and_(min-height:700px)]:flex-col [@media(min-width:1024px)_and_(min-height:700px)]:overflow-hidden"
+					: ordem
+						? "min-w-0 border border-(--ink)"
+						: "min-w-0 rounded-[2rem] bg-(--edge)/30 p-1"
 			}
 		>
 			<div
 				className={
-					ordem
-						? "min-w-0"
-						: "min-w-0 rounded-[calc(2rem-0.25rem)] bg-(--surface)"
+					readiness
+						? "min-w-0 [@media(min-width:1024px)_and_(min-height:700px)]:flex [@media(min-width:1024px)_and_(min-height:700px)]:min-h-0 [@media(min-width:1024px)_and_(min-height:700px)]:flex-1 [@media(min-width:1024px)_and_(min-height:700px)]:flex-col"
+						: ordem
+							? "min-w-0"
+							: "min-w-0 rounded-[calc(2rem-0.25rem)] bg-(--surface)"
 				}
 			>
 				<RpgSheetTabs
-					paper={ordem}
+					paper={ordem && !readiness}
+					readiness={readiness}
+					contained={readiness}
 					items={[
 						{
 							key: "skills",
 							label: "Perícias",
+							scroll: false,
 							children:
 								skillsStatus === "loading" ? (
 									<p role="status" className="py-8 text-sm text-(--muted)">
@@ -67,7 +82,8 @@ export function CharacterPanels({
 									</div>
 								) : (
 									<CharacterSkills
-										paper={ordem}
+										paper={ordem && !readiness}
+										readiness={readiness}
 										skills={skills}
 										attributes={
 											character.systemData.kind === "ordem-paranormal"
@@ -81,13 +97,20 @@ export function CharacterPanels({
 						{
 							key: "actions",
 							label: "Ações",
+							scroll: false,
 							children: (
 								<RpgSheetTabs
 									secondary
+									readiness={readiness}
+									contained={readiness}
 									items={[
 										{
 											key: "powers",
 											label: "Poderes",
+											icon: readiness ? (
+												<NexusPowerIcon className="size-6 sm:size-7" />
+											) : undefined,
+											scroll: false,
 											children:
 												character.systemData.kind === "ordem-paranormal" ? (
 													<PowersPanel
@@ -101,6 +124,10 @@ export function CharacterPanels({
 										{
 											key: "attacks",
 											label: "Ataques",
+											icon: readiness ? (
+												<NexusAttackIcon className="size-6 sm:size-7" />
+											) : undefined,
+											scroll: false,
 											children:
 												character.systemData.kind === "ordem-paranormal" ? (
 													<AttacksPanel
@@ -115,13 +142,24 @@ export function CharacterPanels({
 										{
 											key: "rituals",
 											label: "Rituais",
+											icon: readiness ? (
+												<NexusRitualIcon className="size-6 sm:size-7" />
+											) : undefined,
+											scroll: false,
 											children: ordem ? (
 												<RitualsPanel characterId={characterId} />
 											) : (
 												<UnavailablePanel name="Rituais" />
 											),
 										},
-										{ key: "dice", label: "Dados", children: <DiceRoller /> },
+										{
+											key: "dice",
+											label: "Dados",
+											icon: readiness ? (
+												<NexusDiceIcon className="size-6 sm:size-7" />
+											) : undefined,
+											children: <DiceRoller />,
+										},
 									]}
 								/>
 							),
@@ -129,6 +167,7 @@ export function CharacterPanels({
 						{
 							key: "inventory",
 							label: "Inventário",
+							scroll: false,
 							children: ordem ? (
 								<InventoryPanel characterId={characterId} />
 							) : (
@@ -139,7 +178,10 @@ export function CharacterPanels({
 							key: "supplement-reference",
 							label: "Suplemento",
 							children: ordem ? (
-								<SupplementReferencePanel characterId={characterId} />
+								<SupplementReferencePanel
+									characterId={characterId}
+									readiness={readiness}
+								/>
 							) : (
 								<UnavailablePanel name="Suplemento" />
 							),
@@ -149,6 +191,7 @@ export function CharacterPanels({
 							label: "História",
 							children: (
 								<CharacterNarrative
+									readiness={readiness}
 									character={character}
 									onChange={onCharacterChange}
 								/>
