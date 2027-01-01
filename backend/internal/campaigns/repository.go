@@ -209,6 +209,22 @@ func (r *Repository) writeSupplements(tx *gorm.DB, campaignID string, settings [
 
 func (r *Repository) UpdateSettings(ctx context.Context, campaign domain.Campaign, settings domain.CampaignSettings) (domain.Campaign, error) {
 	err := r.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// Repeatable-power writes take a shared lock on this campaign before
+		// checking sources. Serialize settings changes with those writes.
+		var lockedID string
+		if err := tx.Raw("SELECT id FROM core.campaign WHERE id=? AND owner_user_id=? FOR UPDATE", campaign.ID, r.UserID).Row().Scan(&lockedID); err != nil {
+			return err
+		}
+		dependencies, err := supplements.CampaignPowerChoiceDependencies(ctx, tx, campaign.ID)
+		if err != nil {
+			return err
+		}
+		if err := supplements.ValidatePowerChoiceDependencies(dependencies, func(id, category string) bool {
+			next := settings.SupplementByID(id)
+			return next != nil && (category == "" || contains(next.Categories, category))
+		}); err != nil {
+			return err
+		}
 		var classIDs, originIDs []string
 		if err := tx.Table("core.rpg_character AS c").Select("cc.class_id").Joins("JOIN core.character_class AS cc ON cc.character_id=c.id").Where("c.character_type='PLAYER' AND c.campaign_id=?", campaign.ID).Scan(&classIDs).Error; err != nil {
 			return err

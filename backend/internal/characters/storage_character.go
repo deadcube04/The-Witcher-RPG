@@ -340,6 +340,18 @@ func (s *Repository) UpdateCharacter(ctx context.Context, id string, in domain.C
 		if bump.RowsAffected != 1 {
 			return apperr.ErrConflict
 		}
+		// The revision update locks the same sheet row as repeatable power choices.
+		// Recheck standalone source removal here, not only in service.prepare.
+		if in.CampaignID == nil || in.NPC {
+			repo := NewRepository(tx, s.UserID)
+			access, err := repo.SupplementAccess(ctx, in.SystemID, nil, in.SupplementID, in.SupplementRuleIDs, in.SupplementIDs)
+			if err != nil {
+				return err
+			}
+			if err := repo.existingPowerChoiceSourcesAllowed(ctx, id, access); err != nil {
+				return err
+			}
+		}
 		result := tx.Table("core.rpg_character AS c").Where("c.id = ? AND c.rpg_system_id = ? AND EXISTS (SELECT 1 FROM core.character_sheet sh WHERE sh.character_id=c.id AND sh.owner_user_id=?)", id, in.SystemID, s.UserID).Updates(map[string]any{"image_url": in.ImageURL, "name": in.Name, "campaign_id": in.CampaignID, "description": in.Description, "appearance": in.Appearance, "personality": in.Personality, "background": in.Background, "objective": in.Objective, "updated_at": time.Now()})
 		if result.Error != nil {
 			return result.Error

@@ -31,6 +31,7 @@ import type { Unit } from "@/shared/contracts/combat";
 import type { OrdemRitualDefinition } from "@/shared/contracts/ordem-ritual";
 import {
 	makeAction,
+	attackDamageDraft,
 	damagePart,
 	makeAdjustment,
 	type Open,
@@ -107,6 +108,7 @@ function AgentActions({ p, open, disabled }: Props) {
 		);
 	return attacks.data.length ? (
 		attacks.data.map(({ entry, definition: d, test }) => {
+			const damage = attackDamageDraft(d);
 			const skill = skills.data?.find((s) =>
 				d.skillId
 					? s.id === d.skillId
@@ -123,7 +125,7 @@ function AgentActions({ p, open, disabled }: Props) {
 					<h4 className="font-serif text-xl">{d.name}</h4>
 					<p>
 						{attribute} · {skill?.name || d.skillName || "Luta"} ·{" "}
-						{d.damageExpression || "Não informado"} {d.damageType} ·{" "}
+						{damage.summary} ·{" "}
 						{d.criticalThreshold ?? "?"}/×{d.criticalMultiplier ?? "?"}
 					</p>
 					<p>
@@ -142,9 +144,16 @@ function AgentActions({ p, open, disabled }: Props) {
 									diceCount: test?.diceCount ?? skill?.diceCount ?? 1,
 									threshold: d.criticalThreshold ?? 20,
 									multiplier: d.criticalMultiplier ?? 2,
-									parts: [damagePart(d.damageExpression, d.damageType)],
+									parts: damage.parts,
 								}),
-								note: [d.testExpression, d.damageExpression, d.special]
+								note: [
+									d.testExpression,
+									damage.summary,
+									d.special,
+									d.additionalDamage?.length
+										? "Role cada parcela separadamente. O multiplicador do painel afeta todas; se o crítico variar por parcela, use multiplicador 1 e informe os totais já ajustados antes das defesas, zerando o bônus fixo de cada parcela caso já esteja incluído."
+										: undefined,
+								]
 									.filter(Boolean)
 									.join(" · "),
 							})
