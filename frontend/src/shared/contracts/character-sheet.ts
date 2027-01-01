@@ -66,6 +66,7 @@ export const characterInputSchema = z.strictObject({
 	systemId: idSchema,
 	campaignId: idSchema.nullable(),
 	supplementId: idSchema.nullable(),
+	supplementIds: z.array(idSchema).optional(),
 	supplementRuleIds: z.array(idSchema),
 	description: textSchema,
 	appearance: textSchema,

@@ -31,6 +31,7 @@ export function CreationIdentity({
 		value: data,
 		campaign,
 		supplementId: input.supplementId,
+		supplementIds: input.supplementIds,
 		supplementRuleIds: input.supplementRuleIds,
 		onChange: (systemData: typeof data) => update({ ...input, systemData }),
 	};
@@ -76,6 +77,7 @@ export function CreationIdentity({
 							systemId,
 							campaignId: null,
 							supplementId: null,
+							supplementIds: [],
 							supplementRuleIds: [],
 						})
 					}
@@ -98,8 +100,13 @@ export function CreationIdentity({
 						<OrdemIdentity
 							{...common}
 							section="rules"
-							onSupplementChange={(supplementId) =>
-								update({ ...input, supplementId, supplementRuleIds: [] })
+							onSupplementsChange={(supplementIds, supplementRuleIds) =>
+								update({
+									...input,
+									supplementId: supplementIds[0] ?? null,
+									supplementIds,
+									supplementRuleIds,
+								})
 							}
 							onSupplementRulesChange={(supplementRuleIds) =>
 								update({ ...input, supplementRuleIds })

@@ -92,7 +92,16 @@ func TestCharacterAlternativeProgressions(t *testing.T) {
 			if len(catalog) == 0 {
 				t.Fatal("missing supplement fixture")
 			}
-			supp := catalog[0]
+			var supp = catalog[0]
+			for _, candidate := range catalog {
+				if candidate.Slug == "sobrevivendo-ao-horror" {
+					supp = candidate
+					break
+				}
+			}
+			if supp.Slug != "sobrevivendo-ao-horror" {
+				t.Fatal("missing Sobrevivendo ao Horror fixture")
+			}
 			draft := input(c)
 			draft.SupplementID = &supp.ID
 			draft.SupplementRuleIDs = []string{}

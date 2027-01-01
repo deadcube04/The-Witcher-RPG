@@ -1,8 +1,44 @@
+import type { CompanionReference } from "@/shared/contracts/supplement";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { RpgErrorState, RpgSkeleton } from "@/components/feedback/RemoteState";
 import { queries } from "@/shared/api/queries";
 
+function Companions({
+	companions,
+	sourceName,
+	title = "Aliados e companheiros ativos",
+}: {
+	companions: CompanionReference[];
+	sourceName: (id: string) => string;
+	title?: string;
+}) {
+	if (!companions.length) return null;
+	return (
+		<section
+			className="my-3 space-y-2 border-2 border-(--edge) bg-(--surface) p-3"
+			aria-label={title}
+		>
+			<h4 className="font-serif text-2xl font-semibold">{title}</h4>
+			<p className="text-sm text-(--muted)">
+				Vínculos designados pelo mestre. Aplique os bônus e custos da regra ao
+				jogar.
+			</p>
+			{companions.map((item) => (
+				<article key={item.id} className="border-t border-(--edge) pt-2">
+					<h5 className="font-serif text-lg font-semibold">{item.name}</h5>
+					<p className="font-mono text-xs text-(--muted)">
+						{sourceName(item.supplementId)} · p. {item.sourcePage}
+					</p>
+					<p className="mt-1 text-sm leading-6">{item.ruleSummary}</p>
+					<p className="text-xs text-(--muted)">
+						{item.metricLabel}: {item.progress} / {item.goal}
+					</p>
+				</article>
+			))}
+		</section>
+	);
+}
 export function SupplementReferencePanel({
 	characterId,
 	readiness = false,
@@ -11,6 +47,7 @@ export function SupplementReferencePanel({
 	readiness?: boolean;
 }) {
 	const reference = useQuery(queries.supplementReference(characterId));
+	const sources = useQuery(queries.supplements);
 	if (reference.isPending) return <RpgSkeleton />;
 	if (reference.error)
 		return (
@@ -32,6 +69,11 @@ export function SupplementReferencePanel({
 				regras.
 			</p>
 		);
+	const sourceName = (id?: string) =>
+		sources.data?.find((entry) => entry.id === id)?.name ?? "Suplemento";
+	const title = (reference.data.supplementIds ?? [reference.data.supplementId])
+		.map(sourceName)
+		.join(" + ");
 	if (readiness)
 		return (
 			<section
@@ -43,7 +85,7 @@ export function SupplementReferencePanel({
 						<header className="border-b-2 border-(--edge) pb-3">
 							<div className="flex flex-wrap items-center gap-3">
 								<h3 className="font-serif text-3xl font-semibold leading-none">
-									Sobrevivendo ao Horror
+									{title}
 								</h3>
 								<span className="border border-(--accent) bg-[color:var(--archive-action,var(--accent))] px-2 py-1 text-xs font-semibold text-[color:var(--archive-action-ink,var(--on-accent))]">
 									Suplemento ativo
@@ -53,6 +95,15 @@ export function SupplementReferencePanel({
 								Consulte as regras em uso nesta ficha.
 							</p>
 						</header>
+						<Companions
+							companions={reference.data.companions ?? []}
+							sourceName={sourceName}
+						/>
+						<Companions
+							companions={reference.data.links ?? []}
+							sourceName={sourceName}
+							title="Vínculos de Transmissão"
+						/>
 						<h4 className="my-2 border-b border-(--edge) pb-2 font-serif text-2xl font-semibold">
 							Regras em jogo
 						</h4>
@@ -71,14 +122,16 @@ export function SupplementReferencePanel({
 													<span className="font-serif text-xl font-semibold leading-tight wrap-anywhere">
 														{rule.name}
 													</span>
-													{rule.optional && (
+													{(rule.referenceOnly || rule.optional) && (
 														<span className="border border-current px-1.5 py-0.5 text-[11px]">
-															Opcional
+															{rule.referenceOnly
+																? "Somente consulta"
+																: "Opcional"}
 														</span>
 													)}
 												</div>
 												<span className="mt-1 block font-mono text-[10px] uppercase tracking-wide">
-													Página {rule.sourcePage}
+													{sourceName(rule.supplementId)} · p. {rule.sourcePage}
 												</span>
 												{rule.text && (
 													<span className="mt-1 line-clamp-1 block font-serif text-base italic group-open:hidden">
@@ -124,7 +177,8 @@ export function SupplementReferencePanel({
 												{threat.name}
 											</p>
 											<p className="mt-1 font-mono text-[10px] uppercase text-(--muted)">
-												Página {threat.sourcePage}
+												{sourceName(threat.supplementId)} · p.{" "}
+												{threat.sourcePage}
 											</p>
 											<p className="mt-1 line-clamp-2 text-xs leading-5 text-(--muted)">
 												{threat.description}
@@ -150,14 +204,22 @@ export function SupplementReferencePanel({
 		<section className="space-y-8" aria-label="Referência do suplemento">
 			<header className="border-b border-(--edge)/60 pb-5">
 				<p className="font-mono text-[10px] uppercase tracking-[0.2em] text-(--accent)">
-					Sobrevivendo ao Horror
+					{title}
 				</p>
 				<h3 className="mt-2 font-serif text-3xl">Regras e ameaças</h3>
 				<p className="mt-2 max-w-2xl text-sm leading-6 text-(--muted)">
-					As regras mostradas aqui alteram a ficha e foram ativadas para esta
-					personagem.
+					Consulte regras ativas e referências de aplicação manual nesta ficha.
 				</p>
 			</header>
+			<Companions
+				companions={reference.data.companions ?? []}
+				sourceName={sourceName}
+			/>
+			<Companions
+				companions={reference.data.links ?? []}
+				sourceName={sourceName}
+				title="Vínculos de Transmissão"
+			/>
 			<div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
 				<div className="space-y-3">
 					<h4 className="font-serif text-2xl">Regras em jogo</h4>
@@ -171,7 +233,12 @@ export function SupplementReferencePanel({
 							>
 								<summary className="cursor-pointer list-none">
 									<span className="font-mono text-[10px] uppercase tracking-wider text-(--accent)">
-										Página {rule.sourcePage} {rule.optional ? "· opcional" : ""}
+										{sourceName(rule.supplementId)} · p. {rule.sourcePage}{" "}
+										{rule.referenceOnly
+											? "· somente consulta"
+											: rule.optional
+												? "· opcional"
+												: ""}
 									</span>
 									<span className="mt-1 block font-serif text-xl">
 										{rule.name}
@@ -199,7 +266,7 @@ export function SupplementReferencePanel({
 								className="block rounded-2xl border border-(--edge)/55 bg-(--panel) p-4 transition-colors hover:border-(--accent) focus-visible:outline-2 focus-visible:outline-(--accent)"
 							>
 								<span className="font-mono text-[10px] uppercase tracking-wider text-(--accent)">
-									Página {threat.sourcePage}
+									{sourceName(threat.supplementId)} · p. {threat.sourcePage}
 								</span>
 								<span className="mt-1 block font-serif text-xl">
 									{threat.name}

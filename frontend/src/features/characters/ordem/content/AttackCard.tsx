@@ -117,7 +117,11 @@ export function AttackCard({
 					secondary={definition.skillName || "Ataque"}
 				/>
 				<AttackMetric
-					label="Dano"
+					label={
+						definition.additionalDamage?.length
+							? `Dano · ${definition.damageType}`
+							: "Dano"
+					}
 					value={definition.damageExpression}
 					onRoll={rollDamage}
 					rollLabel={`Rolar dano de ${definition.name}`}
@@ -163,6 +167,32 @@ export function AttackCard({
 				<p className="max-w-[70ch] text-sm leading-6 text-(--ink)">
 					{definition.description || "Sem descrição."}
 				</p>
+				{Boolean(definition.additionalDamage?.length) && (
+					<section className="space-y-2">
+						<h4 className="text-sm font-semibold">
+							Danos adicionais (role separadamente)
+						</h4>
+						<div className="grid gap-2 sm:grid-cols-2">
+							{definition.additionalDamage?.map((component, index) => (
+								<AttackMetric
+									key={index}
+									label={component.damageType}
+									value={component.expression}
+									rollLabel={`Rolar dano de ${component.damageType}`}
+									onRoll={
+										parseDiceExpression(component.expression)
+											? () =>
+													onRoll(
+														`Dano ${component.damageType} · ${definition.name}`,
+														component.expression,
+													)
+											: undefined
+									}
+								/>
+							))}
+						</div>
+					</section>
+				)}
 				<dl className="grid gap-3 text-sm sm:grid-cols-2">
 					<div>
 						<dt className="font-mono text-xs uppercase text-(--muted)">
@@ -174,7 +204,16 @@ export function AttackCard({
 						<dt className="font-mono text-xs uppercase text-(--muted)">
 							Tipo de dano
 						</dt>
-						<dd>{definition.damageType || "-"}</dd>
+						<dd>
+							{[
+								definition.damageType,
+								...(definition.additionalDamage ?? []).map(
+									(component) => component.damageType,
+								),
+							]
+								.filter(Boolean)
+								.join(" + ") || "-"}
+						</dd>
 					</div>
 					<div>
 						<dt className="font-mono text-xs uppercase text-(--muted)">
@@ -205,7 +244,7 @@ export function AttackCard({
 					disabled={pending}
 				/>
 				<div className="flex flex-wrap gap-3 border-t border-(--edge) pt-4">
-					{can("homebrew") && (
+					{can("homebrew") && !definition.additionalDamage?.length && (
 						<RpgButton secondary disabled={pending} onClick={onEditDefinition}>
 							{definition.source.kind === "official"
 								? "Duplicar como homebrew"

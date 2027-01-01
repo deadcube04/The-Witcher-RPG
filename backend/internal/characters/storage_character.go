@@ -53,12 +53,12 @@ func (s *Repository) Character(ctx context.Context, id string) (domain.Character
 	c.SystemData.ProgressionMode = "nex"
 	c.SupplementRuleIDs = []string{}
 	if c.RuleCampaignID() == nil {
-		var supplementID string
-		if err := s.DB.WithContext(ctx).Table("ordem.character_supplement").Select("supplement_id").Where("character_id=?", id).Scan(&supplementID).Error; err != nil {
+		c.SupplementIDs = []string{}
+		if err := s.DB.WithContext(ctx).Table("ordem.character_supplement").Select("supplement_id").Where("character_id=?", id).Order("supplement_id").Scan(&c.SupplementIDs).Error; err != nil {
 			return domain.Character{}, err
 		}
-		if supplementID != "" {
-			c.SupplementID = &supplementID
+		if len(c.SupplementIDs) > 0 {
+			c.SupplementID = &c.SupplementIDs[0]
 		}
 		if err := s.DB.WithContext(ctx).Table("ordem.character_supplement_rule").Select("rule_id").Where("character_id=?", id).Scan(&c.SupplementRuleIDs).Error; err != nil {
 			return domain.Character{}, err
@@ -311,7 +311,7 @@ func (s *Repository) CreateCharacter(ctx context.Context, in domain.CharacterInp
 		if err := tx.Exec("INSERT INTO core.character_sheet(character_id, owner_user_id) VALUES (?, ?)", id, s.UserID).Error; err != nil {
 			return err
 		}
-		if err := writeStandaloneSupplement(tx, id, in.CampaignID == nil || in.NPC, in.SupplementID, in.SupplementRuleIDs); err != nil {
+		if err := writeStandaloneSupplement(tx, id, in.CampaignID == nil || in.NPC, in.SupplementIDs, in.SupplementRuleIDs); err != nil {
 			return err
 		}
 		return s.writeCharacterData(tx, id, in.SystemID, in.SystemData)
@@ -340,6 +340,18 @@ func (s *Repository) UpdateCharacter(ctx context.Context, id string, in domain.C
 		if bump.RowsAffected != 1 {
 			return apperr.ErrConflict
 		}
+		// The revision update locks the same sheet row as repeatable power choices.
+		// Recheck standalone source removal here, not only in service.prepare.
+		if in.CampaignID == nil || in.NPC {
+			repo := NewRepository(tx, s.UserID)
+			access, err := repo.SupplementAccess(ctx, in.SystemID, nil, in.SupplementID, in.SupplementRuleIDs, in.SupplementIDs)
+			if err != nil {
+				return err
+			}
+			if err := repo.existingPowerChoiceSourcesAllowed(ctx, id, access); err != nil {
+				return err
+			}
+		}
 		result := tx.Table("core.rpg_character AS c").Where("c.id = ? AND c.rpg_system_id = ? AND EXISTS (SELECT 1 FROM core.character_sheet sh WHERE sh.character_id=c.id AND sh.owner_user_id=?)", id, in.SystemID, s.UserID).Updates(map[string]any{"image_url": in.ImageURL, "name": in.Name, "campaign_id": in.CampaignID, "description": in.Description, "appearance": in.Appearance, "personality": in.Personality, "background": in.Background, "objective": in.Objective, "updated_at": time.Now()})
 		if result.Error != nil {
 			return result.Error
@@ -347,7 +359,7 @@ func (s *Repository) UpdateCharacter(ctx context.Context, id string, in domain.C
 		if result.RowsAffected == 0 {
 			return apperr.ErrNotFound
 		}
-		if err := writeStandaloneSupplement(tx, id, in.CampaignID == nil || in.NPC, in.SupplementID, in.SupplementRuleIDs); err != nil {
+		if err := writeStandaloneSupplement(tx, id, in.CampaignID == nil || in.NPC, in.SupplementIDs, in.SupplementRuleIDs); err != nil {
 			return err
 		}
 		if err := s.writeCharacterData(tx, id, in.SystemID, in.SystemData); err != nil {
@@ -457,16 +469,18 @@ func (s *Repository) writeCharacterData(tx *gorm.DB, id, systemID string, d doma
 	return nil
 }
 
-func writeStandaloneSupplement(tx *gorm.DB, id string, independent bool, supplementID *string, ruleIDs []string) error {
+func writeStandaloneSupplement(tx *gorm.DB, id string, independent bool, supplementIDs []string, ruleIDs []string) error {
 	if err := tx.Exec("DELETE FROM ordem.character_supplement WHERE character_id=?", id).Error; err != nil {
 		return err
 	}
-	if independent && supplementID != nil {
-		if err := tx.Exec("INSERT INTO ordem.character_supplement(character_id,supplement_id) VALUES (?,?)", id, *supplementID).Error; err != nil {
-			return err
+	if independent {
+		for _, supplementID := range supplementIDs {
+			if err := tx.Exec("INSERT INTO ordem.character_supplement(character_id,supplement_id) VALUES (?,?)", id, supplementID).Error; err != nil {
+				return err
+			}
 		}
 		for _, ruleID := range ruleIDs {
-			if err := tx.Exec("INSERT INTO ordem.character_supplement_rule(character_id,rule_id) VALUES (?,?)", id, ruleID).Error; err != nil {
+			if err := tx.Exec("INSERT INTO ordem.character_supplement_rule(character_id,supplement_id,rule_id) SELECT ?,supplement_id,id FROM ordem.supplement_rule WHERE id=?", id, ruleID).Error; err != nil {
 				return err
 			}
 		}
@@ -492,7 +506,7 @@ func (s *Repository) DeleteCharacter(ctx context.Context, id string) error {
 		if count == 0 {
 			return apperr.ErrNotFound
 		}
-		for _, table := range []string{"core.character_attack", "core.character_item", "core.character_ability", "core.character_skill", "ordem.character_supplement_trail", "ordem.character_determination", "ordem.character_progression_runtime", "ordem.character_supplement_rule", "ordem.character_supplement", "core.character_resource", "core.character_attribute", "core.character_progression", "core.character_origin", "core.character_class", "ordem.character_detail", "core.character_sheet"} {
+		for _, table := range []string{"core.character_attack", "core.character_item", "ordem.character_ritual_retention", "core.character_ability", "core.character_skill", "ordem.character_supplement_trail", "ordem.character_determination", "ordem.character_progression_runtime", "ordem.character_supplement_rule", "ordem.character_supplement", "core.character_resource", "core.character_attribute", "core.character_progression", "core.character_origin", "core.character_class", "ordem.character_detail", "core.character_sheet"} {
 			if err := tx.Exec("DELETE FROM "+table+" WHERE character_id = ?", id).Error; err != nil {
 				return err
 			}

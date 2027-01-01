@@ -13,7 +13,8 @@ import (
 )
 
 type supplementAccess struct {
-	ID         string
+	IDs        []string
+	Sources    map[string]map[string]bool
 	Categories map[string]bool
 	Rules      map[string]bool
 }
@@ -24,105 +25,164 @@ func (r *Repository) ExpandRuleIDs(ctx context.Context, supplementID string, rul
 	}
 	var rules []supplements.Rule
 	if err := r.DB.WithContext(ctx).Table("ordem.supplement_rule").
-		Select("id, parent_id, slug, is_optional").Where("supplement_id=? AND is_optional=true", supplementID).
+		Select("id, parent_id, slug, is_optional").Where("supplement_id=? AND is_optional=true AND reference_only=false", supplementID).
 		Order("source_page_start, slug").Scan(&rules).Error; err != nil {
 		return nil, fmt.Errorf("load supplement rule families: %w", err)
 	}
 	return supplements.ExpandRuleIDs(rules, ruleIDs)
 }
 
-func (r *Repository) SupplementAccess(ctx context.Context, systemID string, campaignID, standaloneID *string, ruleIDs []string) (supplementAccess, error) {
-	out := supplementAccess{Categories: map[string]bool{}, Rules: map[string]bool{}}
+// Allows checks the permissions of the requested source, never the union of
+// categories selected for unrelated books.
+func (a supplementAccess) Allows(id, category string) bool {
+	categories, ok := a.Sources[id]
+	return ok && (category == "" || categories[category])
+}
+
+func (r *Repository) SupplementAccess(ctx context.Context, systemID string, campaignID, standaloneID *string, ruleIDs []string, standaloneSources ...[]string) (supplementAccess, error) {
+	out := supplementAccess{IDs: []string{}, Sources: map[string]map[string]bool{}, Categories: map[string]bool{}, Rules: map[string]bool{}}
+	ids := []string{}
+	if len(standaloneSources) > 0 && standaloneSources[0] != nil {
+		ids = standaloneSources[0]
+	} else if standaloneID != nil {
+		ids = append(ids, *standaloneID)
+	}
 	if campaignID != nil {
-		if standaloneID != nil || len(ruleIDs) > 0 {
+		if len(ids) > 0 || len(ruleIDs) > 0 {
 			return out, apperr.ErrInvalid
 		}
-		if err := r.DB.WithContext(ctx).Table("ordem.campaign_supplement AS cs").Select("cs.supplement_id").Joins("JOIN core.campaign AS c ON c.id=cs.campaign_id").Where("cs.campaign_id=? AND (c.owner_user_id=? OR EXISTS(SELECT FROM core.campaign_invite_access a WHERE a.campaign_id=c.id AND a.user_id=?) OR EXISTS(SELECT FROM core.character_sheet sh JOIN core.rpg_character ch ON ch.id=sh.character_id WHERE ch.campaign_id=c.id AND sh.owner_user_id=?)) AND c.rpg_system_id=?", *campaignID, r.UserID, r.UserID, r.UserID, systemID).Scan(&out.ID).Error; err != nil {
+		if err := r.DB.WithContext(ctx).Table("ordem.campaign_supplement AS cs").Select("cs.supplement_id").Joins("JOIN core.campaign AS c ON c.id=cs.campaign_id").Where("cs.campaign_id=? AND (c.owner_user_id=? OR EXISTS(SELECT FROM core.campaign_invite_access a WHERE a.campaign_id=c.id AND a.user_id=?) OR EXISTS(SELECT FROM core.character_sheet sh JOIN core.rpg_character ch ON ch.id=sh.character_id WHERE ch.campaign_id=c.id AND sh.owner_user_id=?)) AND c.rpg_system_id=?", *campaignID, r.UserID, r.UserID, r.UserID, systemID).Order("cs.supplement_id").Scan(&out.IDs).Error; err != nil {
 			return out, err
 		}
-		if out.ID == "" {
+		for _, id := range out.IDs {
+			out.Sources[id] = map[string]bool{}
+		}
+		if len(out.IDs) == 0 {
 			return out, nil
 		}
-		var categories []string
-		if err := r.DB.WithContext(ctx).Table("ordem.campaign_supplement_category").Select("category").Where("campaign_id=?", *campaignID).Scan(&categories).Error; err != nil {
+		var categories []struct{ SupplementID, Category string }
+		if err := r.DB.WithContext(ctx).Table("ordem.campaign_supplement_category").Select("supplement_id, category").Where("campaign_id=? AND supplement_id IN ?", *campaignID, out.IDs).Scan(&categories).Error; err != nil {
 			return out, err
 		}
-		for _, category := range categories {
-			out.Categories[category] = true
+		for _, row := range categories {
+			out.Sources[row.SupplementID][row.Category] = true
+			out.Categories[row.Category] = true
 		}
 		var rules []string
-		if err := r.DB.WithContext(ctx).Table("ordem.campaign_supplement_rule AS cr").Select("sr.slug").Joins("JOIN ordem.supplement_rule AS sr ON sr.id=cr.rule_id").Where("cr.campaign_id=?", *campaignID).Scan(&rules).Error; err != nil {
+		if err := r.DB.WithContext(ctx).Table("ordem.campaign_supplement_rule AS cr").Select("sr.slug").Joins("JOIN ordem.supplement_rule AS sr ON sr.id=cr.rule_id AND sr.supplement_id=cr.supplement_id").Where("cr.campaign_id=? AND cr.supplement_id IN ?", *campaignID, out.IDs).Scan(&rules).Error; err != nil {
 			return out, err
 		}
-		for _, rule := range rules {
-			out.Rules[rule] = true
+		for _, slug := range rules {
+			out.Rules[slug] = true
 		}
 		return out, nil
 	}
-	if standaloneID == nil {
+	if len(ids) == 0 {
 		if len(ruleIDs) > 0 {
 			return out, apperr.ErrInvalid
 		}
 		return out, nil
 	}
-	if err := r.DB.WithContext(ctx).Table("core.rpg_supplement").Select("id").Where("id=? AND rpg_system_id=?", *standaloneID, systemID).Scan(&out.ID).Error; err != nil {
+	if err := r.DB.WithContext(ctx).Table("core.rpg_supplement").Select("id").Where("id IN ? AND rpg_system_id=?", ids, systemID).Order("id").Scan(&out.IDs).Error; err != nil {
 		return out, err
 	}
-	if out.ID == "" {
+	if len(out.IDs) != len(ids) {
 		return out, apperr.ErrInvalid
 	}
-	for _, category := range []string{"survivor", "trails", "powers", "rituals", "items", "modifications", "threats"} {
-		out.Categories[category] = true
+	for _, id := range out.IDs {
+		categories := map[string]bool{}
+		available, err := supplements.SourceCategories(ctx, r.DB, id)
+		if err != nil {
+			return out, err
+		}
+		for _, category := range available {
+			categories[category] = true
+			out.Categories[category] = true
+		}
+		out.Sources[id] = categories
 	}
-	if len(ruleIDs) > 0 {
-		var rows []struct {
-			ID       string
-			ParentID *string
-			Slug     string
+	if len(ruleIDs) == 0 {
+		return out, nil
+	}
+	var rules []supplements.Rule
+	if err := r.DB.WithContext(ctx).Table("ordem.supplement_rule").Select("id,parent_id,slug,is_optional").Where("supplement_id IN ? AND id IN ? AND is_optional=true AND reference_only=false", out.IDs, ruleIDs).Scan(&rules).Error; err != nil {
+		return out, err
+	}
+	if len(rules) != len(ruleIDs) {
+		return out, apperr.ErrInvalid
+	}
+	chosen := map[string]bool{}
+	for _, rule := range rules {
+		chosen[rule.ID] = true
+		out.Rules[rule.Slug] = true
+	}
+	for _, rule := range rules {
+		if rule.ParentID == nil || chosen[*rule.ParentID] {
+			continue
+		}
+		var parent struct {
 			Optional bool `gorm:"column:is_optional"`
 		}
-		if err := r.DB.WithContext(ctx).Table("ordem.supplement_rule").Select("id, parent_id, slug, is_optional").Where("supplement_id=? AND id IN ? AND is_optional=true", out.ID, ruleIDs).Scan(&rows).Error; err != nil {
+		if err := r.DB.WithContext(ctx).Table("ordem.supplement_rule").Select("is_optional").Where("id=?", *rule.ParentID).Take(&parent).Error; err != nil {
 			return out, err
 		}
-		if len(rows) != len(ruleIDs) {
+		if parent.Optional {
 			return out, apperr.ErrInvalid
 		}
-		chosen := map[string]bool{}
-		for _, row := range rows {
-			if chosen[row.ID] {
-				return out, apperr.ErrInvalid
-			}
-			chosen[row.ID] = true
-			out.Rules[row.Slug] = true
-		}
-		for _, row := range rows {
-			if row.ParentID == nil || chosen[*row.ParentID] {
-				continue
-			}
-			var parent struct {
-				Optional bool `gorm:"column:is_optional"`
-			}
-			if err := r.DB.WithContext(ctx).Table("ordem.supplement_rule").Select("is_optional").Where("id=? AND supplement_id=?", *row.ParentID, out.ID).Take(&parent).Error; err != nil {
-				return out, err
-			}
-			if parent.Optional {
-				return out, apperr.ErrInvalid
-			}
-		}
-		if out.Rules["evolucao-por-patentes"] && !out.Rules["jogando-sem-sanidade"] {
+	}
+	if out.Rules["evolucao-por-patentes"] && !out.Rules["jogando-sem-sanidade"] {
+		return out, apperr.ErrInvalid
+	}
+	var deps []struct{ TargetRuleID string }
+	if err := r.DB.WithContext(ctx).Table("ordem.supplement_rule_relation").Select("target_rule_id").Where("supplement_id IN ? AND relation_kind='requires' AND source_rule_id IN ?", out.IDs, ruleIDs).Scan(&deps).Error; err != nil {
+		return out, err
+	}
+	for _, dep := range deps {
+		if !chosen[dep.TargetRuleID] {
 			return out, apperr.ErrInvalid
-		}
-		var dependencies []struct{ SourceRuleID, TargetRuleID string }
-		if err := r.DB.WithContext(ctx).Table("ordem.supplement_rule_relation").Select("source_rule_id, target_rule_id").Where("supplement_id=? AND relation_kind='requires' AND source_rule_id IN ?", out.ID, ruleIDs).Scan(&dependencies).Error; err != nil {
-			return out, err
-		}
-		for _, dep := range dependencies {
-			if !chosen[dep.TargetRuleID] {
-				return out, apperr.ErrInvalid
-			}
 		}
 	}
 	return out, nil
+}
+
+func (r *Repository) ExpandSelectedRules(ctx context.Context, ids, ruleIDs []string) ([]string, error) {
+	if len(ruleIDs) == 0 {
+		return []string{}, nil
+	}
+	if len(ids) == 0 {
+		return nil, apperr.ErrInvalid
+	}
+	var rows []struct{ ID, SupplementID string }
+	if err := r.DB.WithContext(ctx).Table("ordem.supplement_rule").Select("id,supplement_id").Where("id IN ? AND supplement_id IN ? AND is_optional=true AND reference_only=false", ruleIDs, ids).Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	if len(rows) != len(ruleIDs) {
+		return nil, apperr.ErrInvalid
+	}
+	bySource := map[string][]string{}
+	for _, row := range rows {
+		bySource[row.SupplementID] = append(bySource[row.SupplementID], row.ID)
+	}
+	out := []string{}
+	for _, id := range ids {
+		expanded, err := r.ExpandRuleIDs(ctx, id, bySource[id])
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, expanded...)
+	}
+	return out, nil
+}
+
+func (r *Repository) SurvivorSource(ctx context.Context, classID string, access supplementAccess) (string, error) {
+	var id string
+	if err := r.DB.WithContext(ctx).Table("ordem.supplement_survivor_class").Select("supplement_id").Where("id=?", classID).Scan(&id).Error; err != nil {
+		return "", err
+	}
+	if !access.Allows(id, "survivor") {
+		return "", apperr.ErrCampaignRestriction
+	}
+	return id, nil
 }
 
 func (r *Repository) OriginSupplement(ctx context.Context, originID string) (string, error) {
@@ -155,11 +215,11 @@ func (r *Repository) SupplementDefinitionAllowed(ctx context.Context, character 
 	if row.SupplementID == nil {
 		return nil
 	}
-	access, err := r.SupplementAccess(ctx, character.SystemID, character.RuleCampaignID(), character.SupplementID, character.SupplementRuleIDs)
+	access, err := r.SupplementAccess(ctx, character.SystemID, character.RuleCampaignID(), character.SupplementID, character.SupplementRuleIDs, character.SupplementIDs)
 	if err != nil {
 		return err
 	}
-	if access.ID != *row.SupplementID || (category != "" && !access.Categories[category]) {
+	if !access.Allows(*row.SupplementID, category) {
 		return apperr.ErrCampaignRestriction
 	}
 	var unresolved int64
@@ -199,12 +259,20 @@ func (r *Repository) ExistingSupplementContentAllowed(ctx context.Context, chara
 			return err
 		}
 		for _, id := range ids {
-			if id != access.ID || !access.Categories[check.category] {
+			if !access.Allows(id, check.category) {
 				return apperr.ErrInUse
 			}
 		}
 	}
-	return nil
+	return r.existingPowerChoiceSourcesAllowed(ctx, characterID, access)
+}
+
+func (r *Repository) existingPowerChoiceSourcesAllowed(ctx context.Context, characterID string, access supplementAccess) error {
+	dependencies, err := supplements.CharacterPowerChoiceDependencies(ctx, r.DB, characterID)
+	if err != nil {
+		return err
+	}
+	return supplements.ValidatePowerChoiceDependencies(dependencies, access.Allows)
 }
 
 func (r *Repository) SurvivorTrailValid(ctx context.Context, trailID, classID, supplementID string) (bool, error) {
@@ -234,4 +302,21 @@ func (r *Repository) Trail(ctx context.Context, trailID, classID, systemID strin
 		return "", nil
 	}
 	return *row.SupplementID, nil
+}
+
+func (a supplementAccess) IDsFor(category string) []string {
+	result := []string{}
+	for _, id := range a.IDs {
+		if a.Allows(id, category) {
+			result = append(result, id)
+		}
+	}
+	return result
+}
+func (a supplementAccess) PowerSources() []supplements.PowerSource {
+	result := []supplements.PowerSource{}
+	for _, id := range a.IDs {
+		result = append(result, supplements.PowerSource{ID: id, Powers: a.Allows(id, "powers"), Trails: a.Allows(id, "trails")})
+	}
+	return result
 }

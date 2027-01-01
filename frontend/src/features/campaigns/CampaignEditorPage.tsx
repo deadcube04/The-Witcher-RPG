@@ -152,6 +152,7 @@ function CampaignCreation({
 					classes: draft.classes,
 					origins: draft.origins,
 					supplement: draft.supplement,
+					supplements: draft.supplements,
 				},
 			});
 			const created = await mutation.mutateAsync(input);

@@ -1,0 +1,10 @@
+-- +goose Up
+UPDATE ordem.supplement_operation_template SET page_start=19,rule_summary='Treinado em Ocultismo ou +1 dado se já treinado. Maledictóloga Ocultista: 1 PE para +1d10 ao identificar amaldiçoado/ritual, identificação completa sofre apenas -1 dado; 1 PE ao conjurar aumenta DT em +2. Ferida pelo Medo: início de cena, 1d4; resultado 1 suspende a aliada até fim da cena; mestre pode solicitar também após feito extremo.'
+WHERE title='Agatha Volkomenn' AND supplement_id=(SELECT id FROM core.rpg_supplement WHERE slug='arquivos-secretos-01');
+UPDATE ordem.supplement_operation_template SET rule_summary='Em termos de RPG, +1 dado em testes relativos aos explosivos ficcionais; uma vez por cena, 2 PE concede um item ficcional de categoria I. Consulte a ficha p.31.'
+WHERE title='Arnold Strolley' AND supplement_id=(SELECT id FROM core.rpg_supplement WHERE slug='arquivos-secretos-09');
+UPDATE ordem.supplement_operation_template t SET page_start=r.source_page_start,rule_summary=r.rule_text FROM ordem.supplement_rule r WHERE t.supplement_id=r.supplement_id AND ((t.title='Perseguição — Carcaças Vermelhas' AND r.slug='as11-ref-contador-de-perseguicao') OR (t.title='Dado de caçada' AND r.slug='as11-ref-dado-de-cacada'));
+UPDATE ordem.supplement_operation_template SET rule_summary=replace(rule_summary,'controle compartilhado de fichas pendente.','vínculo registrado no painel do mestre; efeitos compartilhados são resolvidos manualmente.') WHERE kind='transmission';
+UPDATE ordem.supplement_rule SET rule_text=replace(rule_text,'controle compartilhado de fichas pendente.','vínculo registrado no painel do mestre; efeitos compartilhados são resolvidos manualmente.') WHERE slug IN ('as05-ref-conexao-comunicativa','as05-ref-sincronia-conectiva','as05-ref-transmissao-de-pericia','as05-ref-transmissao-de-poder','as05-ref-transmissao-de-ritual');
+-- +goose Down
+UPDATE ordem.supplement_operation_template SET page_start=4,rule_summary='Aliada; confira o bônus, condições de vínculo e custo na fonte, p. 4–19.' WHERE title='Agatha Volkomenn' AND supplement_id=(SELECT id FROM core.rpg_supplement WHERE slug='arquivos-secretos-01');

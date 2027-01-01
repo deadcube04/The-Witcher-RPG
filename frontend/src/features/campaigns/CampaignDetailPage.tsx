@@ -1,3 +1,4 @@
+import { CampaignOperations } from "@/features/campaigns/CampaignOperations";
 import { NexusEncyclopediaIcon } from "@/components/primitives/NexusFieldIcon";
 import { CampaignInviteCode } from "@/features/campaigns/CampaignInviteCode";
 import { CampaignNPCs } from "@/features/campaigns/CampaignNPCs";
@@ -23,6 +24,7 @@ import {
 	campaignSecondaryAction,
 	campaignSectionLabel,
 } from "@/features/campaigns/campaign-visuals";
+import { CampaignMasterLibrary } from "@/features/campaigns/CampaignMasterLibrary";
 import { CampaignRulesEditor } from "@/features/campaigns/CampaignRulesEditor";
 
 export function CampaignDetailPage() {
@@ -176,6 +178,8 @@ export function CampaignDetailPage() {
 				>
 					<CampaignInviteCode key={item.id} code={item.inviteCode} />
 					<CampaignRulesEditor campaign={item} />
+					{can("master") && <CampaignMasterLibrary campaignId={item.id} />}
+					{can("master") && <CampaignOperations campaignId={item.id} />}
 					<section className="border-y border-(--edge) py-3">
 						<h2
 							className={`border-b border-(--edge) pb-2 ${campaignSectionLabel}`}

@@ -57,6 +57,18 @@ func validRitual(in domain.RitualInput) bool {
 	default:
 		return false
 	}
+	seen := map[string]bool{in.Element: true}
+	for _, element := range in.AdditionalElements {
+		switch element {
+		case "blood", "death", "knowledge", "energy", "fear":
+		default:
+			return false
+		}
+		if seen[element] {
+			return false
+		}
+		seen[element] = true
+	}
 	if len(in.Tiers) != 3 {
 		return false
 	}

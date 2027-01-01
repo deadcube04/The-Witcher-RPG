@@ -40,6 +40,9 @@ func (r *Repository) source(ctx context.Context, s *Scene, e *Event) error {
 					a.Name = item.Definition.Name
 					d := item.Definition
 					e.ReferenceText = d.SkillName + " · " + d.DamageExpression + " " + d.DamageType
+					for _, component := range d.AdditionalDamage {
+						e.ReferenceText += " + " + component.Expression + " " + component.DamageType
+					}
 					if item.Test != nil {
 						e.ReferenceText += fmt.Sprintf(" · %dd20 %+d", item.Test.DiceCount, item.Test.Bonus)
 					}

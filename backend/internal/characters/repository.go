@@ -32,16 +32,16 @@ func (r *Repository) SystemSlug(ctx context.Context, id string) (string, error) 
 	return systems.NewService(systems.NewRepository(r.DB)).Slug(ctx, id)
 }
 
-func (r *Repository) AttackCatalog(ctx context.Context, systemID, query, source string) ([]content.AttackDefinition, error) {
-	return content.NewRepository(r.DB, r.UserID).AttackCatalog(ctx, systemID, query, source)
+func (r *Repository) AttackCatalog(ctx context.Context, systemID, query, source string, sources ...[]string) ([]content.AttackDefinition, error) {
+	return content.NewRepository(r.DB, r.UserID).AttackCatalog(ctx, systemID, query, source, sources...)
 }
 
-func (r *Repository) InventoryCatalog(ctx context.Context, systemID, query, kind string) ([]content.InventoryDefinition, error) {
-	return content.NewRepository(r.DB, r.UserID).InventoryCatalog(ctx, systemID, query, kind)
+func (r *Repository) InventoryCatalog(ctx context.Context, systemID, query, kind string, sources ...[]string) ([]content.InventoryDefinition, error) {
+	return content.NewRepository(r.DB, r.UserID).InventoryCatalog(ctx, systemID, query, kind, sources...)
 }
 
-func (r *Repository) RitualCatalog(ctx context.Context, systemID, query, element string) ([]content.RitualDefinition, error) {
-	return content.NewRepository(r.DB, r.UserID).RitualCatalog(ctx, systemID, query, element)
+func (r *Repository) RitualCatalog(ctx context.Context, systemID, query, element string, sources ...[]string) ([]content.RitualDefinition, error) {
+	return content.NewRepository(r.DB, r.UserID).RitualCatalog(ctx, systemID, query, element, sources...)
 }
 
 func (r *Repository) homebrewItem(ctx context.Context, id string) (content.InventoryDefinition, error) {

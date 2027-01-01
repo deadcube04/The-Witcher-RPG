@@ -157,7 +157,7 @@ func (r *Repository) definitions(ctx context.Context, s *Scene) ([]Definition, e
 	err := r.db.WithContext(ctx).Raw(`SELECT d.id,d.name,coalesce(r.description,left(d.description,240)) description,coalesce(r.nature,'negative') nature FROM core.condition_definition d LEFT JOIN ordem.condition_reminder r ON r.definition_id=d.id WHERE d.rpg_system_id=? ORDER BY d.name`, s.SystemID).Scan(&out).Error
 	return out, err
 }
-func (r *Repository) threats(ctx context.Context, ids []string, system string) (map[string]*int, error) {
+func (r *Repository) threats(ctx context.Context, ids []string, system, campaignID string) (map[string]*int, error) {
 	out := map[string]*int{}
 	if len(ids) == 0 {
 		return out, nil
@@ -166,7 +166,7 @@ func (r *Repository) threats(ctx context.Context, ids []string, system string) (
 		ID        string
 		HitPoints *int
 	}
-	err := r.db.WithContext(ctx).Raw("SELECT c.id,t.hit_points FROM core.rpg_character c JOIN ordem.threat t ON t.character_id=c.id WHERE c.id IN ? AND c.character_type='THREAT' AND c.rpg_system_id=?", ids, system).Scan(&rows).Error
+	err := r.db.WithContext(ctx).Raw("SELECT c.id,t.hit_points FROM core.rpg_character c JOIN ordem.threat t ON t.character_id=c.id WHERE c.id IN ? AND c.character_type='THREAT' AND c.rpg_system_id=? AND (c.supplement_id IS NULL OR EXISTS(SELECT 1 FROM ordem.campaign_supplement_category sc WHERE sc.campaign_id=? AND sc.supplement_id=c.supplement_id AND sc.category='threats'))", ids, system, campaignID).Scan(&rows).Error
 	for _, row := range rows {
 		out[row.ID] = row.HitPoints
 	}

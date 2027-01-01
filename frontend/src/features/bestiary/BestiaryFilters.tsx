@@ -33,10 +33,12 @@ function selectedName(
 
 export function BestiaryFilters({ filters, options, onChange }: Props) {
 	const elementName = selectedName(options.elements, filters.elementId);
+	const sourceName = selectedName(options.sources ?? [], filters.sourceId);
 	const typeName = selectedName(options.types, filters.beingTypeId);
 	const sizeName = selectedName(options.sizes, filters.sizeId);
 	const labels = [
 		elementName && `Elemento: ${elementName}`,
+		sourceName && `Fonte: ${sourceName}`,
 		typeName && `Tipo: ${typeName}`,
 		sizeName && `Porte: ${sizeName}`,
 		filters.vdMin && `VD a partir de ${filters.vdMin}`,
@@ -60,7 +62,13 @@ export function BestiaryFilters({ filters, options, onChange }: Props) {
 						onChange={(q) => onChange({ q })}
 					/>
 				</div>
-				<div className="grid min-w-0 grid-cols-2 gap-3 @min-[40rem]:grid-cols-3 @min-[75rem]:grid-cols-[1fr_1fr_0.9fr_1.1fr_0.8fr_0.8fr]">
+				<div className="grid min-w-0 grid-cols-2 gap-3 @min-[40rem]:grid-cols-3 @min-[75rem]:grid-cols-4">
+					<RpgSelect
+						label="Fonte"
+						value={filters.sourceId ?? ""}
+						onChange={(sourceId) => onChange({ sourceId })}
+						options={selectOptions(options.sources ?? [])}
+					/>
 					<RpgSelect
 						label="Elemento"
 						value={filters.elementId ?? ""}

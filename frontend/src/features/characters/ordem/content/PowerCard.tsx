@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import { queries } from "@/shared/api/queries";
 import { RpgButton } from "@/components/primitives/RpgControls";
 import { powerTypeLabels } from "@/features/characters/ordem/content/power-options";
 import type { SupplementPower } from "@/shared/contracts/supplement-power";
@@ -42,6 +44,10 @@ export function PowerCard({
 	pending: boolean;
 	onChoose: () => void;
 }) {
+	const sources = useQuery(queries.supplements);
+	const source = sources.data?.find(
+		(entry) => entry.id === power.supplementId,
+	)?.name;
 	const locked =
 		power.requiredProgression !== null &&
 		currentProgression < power.requiredProgression;
@@ -55,6 +61,7 @@ export function PowerCard({
 					<p className="font-mono text-[11px] font-semibold uppercase tracking-wide text-(--accent)">
 						{powerTypeLabels[power.abilityType] ?? power.abilityType} · p.{" "}
 						{power.sourcePage}
+						{source ? ` · ${source}` : ""}
 					</p>
 					<h4 className="mt-0.5 wrap-anywhere font-serif text-[1.55rem] font-semibold leading-tight">
 						{power.name}

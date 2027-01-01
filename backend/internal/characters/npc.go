@@ -88,7 +88,7 @@ func (r *Repository) convertNPC(ctx context.Context, campaign string, sheet char
 		if err := db.Exec("INSERT INTO ordem.character_supplement(character_id,supplement_id) SELECT ?,supplement_id FROM ordem.campaign_supplement WHERE campaign_id=?", sheet.ID, campaign).Error; err != nil {
 			return domain.Character{}, err
 		}
-		if err := db.Exec("INSERT INTO ordem.character_supplement_rule(character_id,rule_id) SELECT ?,rule_id FROM ordem.campaign_supplement_rule WHERE campaign_id=?", sheet.ID, campaign).Error; err != nil {
+		if err := db.Exec("INSERT INTO ordem.character_supplement_rule(character_id,supplement_id,rule_id) SELECT ?,supplement_id,rule_id FROM ordem.campaign_supplement_rule WHERE campaign_id=?", sheet.ID, campaign).Error; err != nil {
 			return domain.Character{}, err
 		}
 	}

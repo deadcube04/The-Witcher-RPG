@@ -25,6 +25,7 @@ export function BestiaryCard({
 	const search = {
 		q: filters.q ?? "",
 		elementId: filters.elementId ?? "",
+		sourceId: filters.sourceId ?? "",
 		beingTypeId: filters.beingTypeId ?? "",
 		sizeId: filters.sizeId ?? "",
 		vdMin: filters.vdMin ?? "",
@@ -89,6 +90,9 @@ export function BestiaryCard({
 					)}
 					<div className="mt-auto flex items-center justify-between gap-3 pt-1">
 						<p className="text-xs text-(--muted)">
+							{threat.sourceName && (
+								<span className="block">{threat.sourceName}</span>
+							)}
 							{threat.beingType ?? "Tipo não identificado"}
 							{threat.size ? ` · ${threat.size}` : ""}
 						</p>

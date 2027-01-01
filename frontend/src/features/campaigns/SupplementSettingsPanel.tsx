@@ -24,8 +24,8 @@ const categoryLabels: Record<SupplementSettings["categories"][number], string> =
 type Props = {
 	supplements: Supplement[];
 	systemId: string;
-	value: SupplementSettings | null;
-	onChange: (value: SupplementSettings | null) => void;
+	value: SupplementSettings[];
+	onChange: (value: SupplementSettings[]) => void;
 };
 
 export function SupplementSettingsPanel({
@@ -60,8 +60,12 @@ export function SupplementSettingsPanel({
 					</p>
 				) : (
 					available.map((supplement) => {
-						const active = value?.id === supplement.id;
-						const selected = active ? value : null;
+						const selected = value.find((entry) => entry.id === supplement.id);
+						const active = Boolean(selected);
+						const change = (next: SupplementSettings) =>
+							onChange(
+								value.map((entry) => (entry.id === next.id ? next : entry)),
+							);
 						const optionalRules = selectableSupplementRules(supplement.rules);
 						const toggleCategory = (
 							category: SupplementSettings["categories"][number],
@@ -77,11 +81,11 @@ export function SupplementSettingsPanel({
 									: Array.from(new Set([...categories, "trails" as const]));
 							if (category === "trails" && enabled)
 								categories = categories.filter((entry) => entry !== "survivor");
-							onChange({ ...selected, categories });
+							change({ ...selected, categories });
 						};
 						const toggleRule = (id: string) => {
 							if (!selected) return;
-							onChange({
+							change({
 								...selected,
 								ruleIds: toggleSupplementRule(
 									supplement.rules,
@@ -105,14 +109,17 @@ export function SupplementSettingsPanel({
 										onChange={() =>
 											onChange(
 												active
-													? null
-													: {
-															id: supplement.id,
-															categories: [
-																...supplement.categories,
-															] as SupplementSettings["categories"],
-															ruleIds: [],
-														},
+													? value.filter((entry) => entry.id !== supplement.id)
+													: [
+															...value,
+															{
+																id: supplement.id,
+																categories: [
+																	...supplement.categories,
+																] as SupplementSettings["categories"],
+																ruleIds: [],
+															},
+														],
 											)
 										}
 									/>
@@ -131,14 +138,18 @@ export function SupplementSettingsPanel({
 													Object.keys(
 														categoryLabels,
 													) as SupplementSettings["categories"]
-												).map((category) => (
-													<RpgCheckbox
-														key={category}
-														label={categoryLabels[category]}
-														checked={selected.categories.includes(category)}
-														onChange={() => toggleCategory(category)}
-													/>
-												))}
+												)
+													.filter((category) =>
+														supplement.categories.includes(category),
+													)
+													.map((category) => (
+														<RpgCheckbox
+															key={category}
+															label={categoryLabels[category]}
+															checked={selected.categories.includes(category)}
+															onChange={() => toggleCategory(category)}
+														/>
+													))}
 											</div>
 										</div>
 										<div className="space-y-3">
@@ -149,6 +160,12 @@ export function SupplementSettingsPanel({
 												automaticamente.
 											</p>
 											<div className="max-h-[32rem] space-y-2 overflow-y-auto pr-2">
+												{optionalRules.length === 0 && (
+													<p className="text-sm text-(--muted)">
+														Nenhuma regra opcional disponível para ativação. As
+														referências ficam na aba Suplemento da ficha.
+													</p>
+												)}
 												{optionalRules.map((rule) => (
 													<div
 														key={rule.id}

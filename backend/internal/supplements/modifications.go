@@ -39,6 +39,13 @@ type equipmentItem struct {
 }
 
 func (s *Service) Modifications(ctx context.Context, characterID, entryID, supplementID string, enabled bool) ([]Modification, error) {
+	sources := []string{}
+	if enabled && supplementID != "" {
+		sources = append(sources, supplementID)
+	}
+	return s.ModificationsForSources(ctx, characterID, entryID, sources)
+}
+func (s *Service) ModificationsForSources(ctx context.Context, characterID, entryID string, sources []string) ([]Modification, error) {
 	var item equipmentItem
 	err := s.db.WithContext(ctx).Table("core.character_item ci").Select(`t.slug AS type_slug,w.weapon_kind,d.name,w.automatic,
  coalesce(a.damage_expression,w.damage,'') AS damage, coalesce(a.range_text,w.range_text,'') AS range_text,
@@ -55,23 +62,20 @@ func (s *Service) Modifications(ctx context.Context, characterID, entryID, suppl
 	if err != nil {
 		return nil, fmt.Errorf("load equipment: %w", err)
 	}
-	if !enabled {
-		supplementID = ""
-	}
 	var rows []Modification
 	err = s.db.WithContext(ctx).Raw(`SELECT m.id,m.slug,m.name,m.effect_summary,m.category_increase,m.supplement_page_start AS source_page,
  m.applies_to AS target,false AS curse,'' AS element,x.id IS NOT NULL AS selected
  FROM ordem.item_modification m LEFT JOIN ordem.character_item_effect x ON x.id=m.id AND x.inventory_entry_id=?
- WHERE m.supplement_id IS NULL OR m.supplement_id=NULLIF(?,'')::uuid OR x.id IS NOT NULL
+ WHERE m.supplement_id IS NULL OR m.supplement_id IN ? OR x.id IS NOT NULL
  UNION ALL
  SELECT c.id,c.slug,c.name,c.effect_summary,1,0,c.applies_to,true,coalesce(e.name,''),x.id IS NOT NULL
  FROM ordem.curse_definition c LEFT JOIN ordem.element e ON e.id=c.element_id
  LEFT JOIN ordem.character_item_effect x ON x.id=c.id AND x.inventory_entry_id=?
- ORDER BY curse,name`, entryID, supplementID, entryID).Scan(&rows).Error
+ ORDER BY curse,name`, entryID, sources, entryID).Scan(&rows).Error
 	if err != nil {
 		return nil, fmt.Errorf("load modifications: %w", err)
 	}
-	hidden, err := s.HiddenTargets(ctx, supplementID, []string{"modification"})
+	hidden, err := s.HiddenTargetsForSources(ctx, sources, []string{"modification"})
 	if err != nil {
 		return nil, err
 	}
@@ -162,6 +166,13 @@ func (item equipmentItem) accepts(r Modification, active equipment.Effects) bool
 	return false
 }
 func (s *Service) SetModification(ctx context.Context, characterID, entryID, supplementID string, enabled bool, modificationID string, selected bool) error {
+	sources := []string{}
+	if enabled && supplementID != "" {
+		sources = append(sources, supplementID)
+	}
+	return s.SetModificationForSources(ctx, characterID, entryID, sources, modificationID, selected)
+}
+func (s *Service) SetModificationForSources(ctx context.Context, characterID, entryID string, sources []string, modificationID string, selected bool) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var locked struct{ ID string }
 		err := tx.Table("core.character_item").Select("id").Clauses(clause.Locking{Strength: "UPDATE"}).Where("id=? AND character_id=?", entryID, characterID).Take(&locked).Error
@@ -171,7 +182,7 @@ func (s *Service) SetModification(ctx context.Context, characterID, entryID, sup
 		if err != nil {
 			return fmt.Errorf("lock equipment: %w", err)
 		}
-		opts, err := NewService(tx, s.userID).Modifications(ctx, characterID, entryID, supplementID, enabled)
+		opts, err := NewService(tx, s.userID).ModificationsForSources(ctx, characterID, entryID, sources)
 		if err != nil {
 			return err
 		}

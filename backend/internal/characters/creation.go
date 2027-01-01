@@ -1,6 +1,7 @@
 package characters
 
 import (
+	"RPG-manager/backend/internal/apperr"
 	"RPG-manager/backend/internal/dbscope"
 	"RPG-manager/backend/internal/domain"
 	"RPG-manager/backend/internal/supplements"
@@ -52,6 +53,9 @@ func (s *Character) CreateComplete(ctx context.Context, in CreationInput) (domai
 				return err
 			}
 		}
+		if err := validateOriginSkillPair(ctx, tx, saved.ID, in.Input.SystemData.OriginID); err != nil {
+			return err
+		}
 		for _, item := range in.Items {
 			if _, err := NewInventoryEntries(scope).Add(ctx, saved.ID, item.ID, item.Quantity); err != nil {
 				return err
@@ -62,12 +66,12 @@ func (s *Character) CreateComplete(ctx context.Context, in CreationInput) (domai
 				return err
 			}
 		}
-		access, err := repo.SupplementAccess(ctx, saved.SystemID, saved.CampaignID, saved.SupplementID, saved.SupplementRuleIDs)
+		access, err := repo.SupplementAccess(ctx, saved.SystemID, saved.CampaignID, saved.SupplementID, saved.SupplementRuleIDs, saved.SupplementIDs)
 		if err != nil {
 			return err
 		}
 		for _, id := range in.Powers {
-			if err := supplements.NewService(tx, s.repo.UserID).SetPower(ctx, access.ID, saved.ID, saved.SystemData, access.Categories["powers"], access.Categories["trails"], id, true); err != nil {
+			if err := supplements.NewService(tx, s.repo.UserID).SetPowerForSources(ctx, access.PowerSources(), saved.ID, saved.SystemData, id, true); err != nil {
 				return err
 			}
 		}
@@ -77,4 +81,32 @@ func (s *Character) CreateComplete(ctx context.Context, in CreationInput) (domai
 		return domain.Character{}, fmt.Errorf("complete character creation: %w", err)
 	}
 	return saved, nil
+}
+
+// Only the paired grant in AS09 is constrained here; the ordinary free-form
+// origin and skill workflow is preserved for all other origins.
+func validateOriginSkillPair(ctx context.Context, db *gorm.DB, characterID string, originID *string) error {
+	if originID == nil {
+		return nil
+	}
+	var slug string
+	if err := db.WithContext(ctx).Table("core.origin_definition").Select("slug").Where("id=?", *originID).Scan(&slug).Error; err != nil {
+		return err
+	}
+	if slug != "as09-treinado-pela-hell-hunters" {
+		return nil
+	}
+	var n int64
+	err := db.WithContext(ctx).Raw(`SELECT count(*) FROM (
+ SELECT g.grant_group FROM ordem.origin_skill_grant g
+ JOIN core.character_skill cs ON cs.skill_id=g.skill_id AND cs.character_id=?
+ JOIN core.skill_training_level tl ON tl.id=cs.training_level_id
+ WHERE g.origin_id=? AND tl.bonus>=5 GROUP BY g.grant_group HAVING count(*)=2) pairs`, characterID, *originID).Scan(&n).Error
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return apperr.ErrInvalid
+	}
+	return nil
 }

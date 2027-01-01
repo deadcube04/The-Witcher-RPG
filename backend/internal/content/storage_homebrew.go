@@ -202,6 +202,15 @@ func writeRitualDetails(tx *gorm.DB, id string, in domain.RitualInput) error {
 		VALUES (?,?,?,?,?,?,?,?,?,?)`, id, elementID, in.Circle, in.Tiers["normal"].PECost, in.Execution, in.RangeText, in.TargetText, in.AreaText, in.DurationText, in.ResistanceText).Error; err != nil {
 		return err
 	}
+	for _, element := range in.AdditionalElements {
+		result := tx.Exec("INSERT INTO ordem.ritual_additional_element(ability_id,element_id) SELECT ?,id FROM ordem.element WHERE slug=?", id, elementToPortuguese(element))
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected != 1 {
+			return apperr.ErrNotFound
+		}
+	}
 	for _, tier := range []string{"normal", "discente", "verdadeiro"} {
 		v := in.Tiers[tier]
 		rolls := v.Rolls

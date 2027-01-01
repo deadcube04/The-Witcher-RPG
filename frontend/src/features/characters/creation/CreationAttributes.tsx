@@ -136,6 +136,41 @@ export function CreationAttributes(props: Props) {
 	const { data, onChange, skills, skip, open } = props;
 	const remaining = remainingAttributePoints(data.attributes);
 	const hasZero = Object.values(data.attributes).includes(0);
+	const paired = props.options.origins.some(
+		(origin) =>
+			origin.id === data.originId &&
+			origin.slug === "as09-treinado-pela-hell-hunters",
+	);
+	const choosePair = (slugs: string[]) => {
+		const trained = props.options.trainingLevels.find(
+			(level) => level.bonus === 5,
+		);
+		if (!trained) return;
+		const updates = [...skills];
+		for (const slug of slugs) {
+			const skill = props.options.skills.find((item) => item.slug === slug);
+			if (!skill?.baseAttributeId) continue;
+			const existing = updates.findIndex((entry) => entry.id === skill.id);
+			if (existing >= 0) {
+				const bonus =
+					props.options.trainingLevels.find(
+						(level) => level.id === updates[existing].trainingLevelId,
+					)?.bonus ?? 0;
+				if (bonus < 5)
+					updates[existing] = {
+						...updates[existing],
+						trainingLevelId: trained.id,
+					};
+			} else
+				updates.push({
+					id: skill.id,
+					attributeId: skill.baseAttributeId,
+					trainingLevelId: trained.id,
+					otherBonus: 0,
+				});
+		}
+		props.onSkills(updates);
+	};
 	return (
 		<div className="@container space-y-5">
 			<div className="flex items-center justify-between gap-3 border-b border-(--edge) pb-3">
@@ -175,6 +210,33 @@ export function CreationAttributes(props: Props) {
 					<summary className="min-h-14 cursor-pointer py-3 font-serif text-2xl">
 						Perícias ({skills.length})
 					</summary>
+					{paired && (
+						<div className="my-3 space-y-2 border border-(--edge) bg-(--surface) p-3">
+							<p className="font-semibold">
+								Treinado pela Hell Hunters · escolha um par completo
+							</p>
+							<p className="text-sm text-(--muted)">
+								A origem concede um destes pares. As outras perícias treinadas
+								por classe continuam disponíveis.
+							</p>
+							<div className="flex flex-wrap gap-2">
+								<button
+									type="button"
+									className="border border-(--accent) px-3 py-2"
+									onClick={() => choosePair(["luta", "fortitude"])}
+								>
+									Luta + Fortitude
+								</button>
+								<button
+									type="button"
+									className="border border-(--accent) px-3 py-2"
+									onClick={() => choosePair(["pontaria", "reflexos"])}
+								>
+									Pontaria + Reflexos
+								</button>
+							</div>
+						</div>
+					)}
 					<Skills {...props} />
 				</details>
 			</div>

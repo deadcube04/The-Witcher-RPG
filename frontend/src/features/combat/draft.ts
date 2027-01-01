@@ -4,6 +4,7 @@ import type {
 	Scene,
 	Unit,
 } from "@/shared/contracts/combat";
+import type { OrdemAttackDefinition } from "@/shared/contracts/ordem-attack";
 export type Part = Action["parts"][number];
 export type Target = Action["targets"][number];
 export type Defense = Target["defenses"][number];
@@ -45,6 +46,20 @@ export function damagePart(formula = "", type = "Dano"): Part {
 		dice: null,
 		total: 0,
 		bonus: match?.[1] ? Number(match[1].replace(/\s/g, "")) : 0,
+	};
+}
+export function attackDamageDraft(
+	definition: Pick<OrdemAttackDefinition, "damageExpression" | "damageType" | "additionalDamage">,
+): { parts: Part[]; summary: string } {
+	const components = [
+		{ expression: definition.damageExpression, damageType: definition.damageType },
+		...(definition.additionalDamage ?? []),
+	];
+	return {
+		parts: components.map((component) => damagePart(component.expression, component.damageType)),
+		summary: components
+			.map((component) => [component.expression || "Não informado", component.damageType].filter(Boolean).join(" "))
+			.join(" + "),
 	};
 }
 export function makeAction(

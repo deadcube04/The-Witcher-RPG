@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	"RPG-manager/backend/internal/characters"
 	"RPG-manager/backend/internal/domain"
 
 	"github.com/gin-gonic/gin"
@@ -75,7 +76,23 @@ func (a *API) patchCharacter(c *gin.Context) {
 		writeError(c, 400, "INVALID_REQUEST")
 		return
 	}
-	in := domain.CharacterInput{Name: current.Name, SystemID: current.SystemID, CampaignID: current.CampaignID, SupplementID: current.SupplementID, SupplementRuleIDs: current.SupplementRuleIDs, ImageURL: current.ImageURL, Description: current.Description, Appearance: current.Appearance, Personality: current.Personality, Background: current.Background, Objective: current.Objective, SystemData: current.SystemData}
+	if raw, ok := fields["retention"]; ok {
+		var cmd characters.RetentionInput
+		var expected int64
+		if len(fields) != 2 || json.Unmarshal(raw, &cmd) != nil || json.Unmarshal(fields["expectedRevision"], &expected) != nil || expected < 1 ||
+			(cmd.Action == "retain" && !validID(cmd.RitualEntryID)) || (cmd.Action != "retain" && cmd.Action != "release-all" && !validID(cmd.RetentionID)) {
+			writeError(c, 400, "INVALID_REQUEST")
+			return
+		}
+		value, err := a.characters.ChangeRetention(c.Request.Context(), id, expected, cmd)
+		if err != nil {
+			a.failure(c, err, "CHARACTER_NOT_FOUND")
+			return
+		}
+		c.JSON(200, value)
+		return
+	}
+	in := domain.CharacterInput{Name: current.Name, SystemID: current.SystemID, CampaignID: current.CampaignID, SupplementID: current.SupplementID, SupplementIDs: current.SupplementIDs, SupplementRuleIDs: current.SupplementRuleIDs, ImageURL: current.ImageURL, Description: current.Description, Appearance: current.Appearance, Personality: current.Personality, Background: current.Background, Objective: current.Objective, SystemData: current.SystemData}
 	for key, raw := range fields {
 		var target any
 		switch key {
@@ -91,6 +108,8 @@ func (a *API) patchCharacter(c *gin.Context) {
 			target = &in.CampaignID
 		case "supplementId":
 			target = &in.SupplementID
+		case "supplementIds":
+			target = &in.SupplementIDs
 		case "supplementRuleIds":
 			target = &in.SupplementRuleIDs
 		case "description":
@@ -114,6 +133,11 @@ func (a *API) patchCharacter(c *gin.Context) {
 		if err := decoder.Decode(target); err != nil {
 			writeError(c, 400, "INVALID_REQUEST")
 			return
+		}
+	}
+	if _, plural := fields["supplementIds"]; !plural {
+		if _, legacy := fields["supplementId"]; legacy {
+			in.SupplementIDs = nil
 		}
 	}
 	// Preserve the original reference when a client normalizes the old MinIO port.
@@ -140,7 +164,7 @@ func validCharacterInputIDs(in domain.CharacterInput) bool {
 	if in.SystemData.ProgressionMode != "survivor" && !validID(in.SystemData.ClassID) {
 		return false
 	}
-	for _, id := range in.SupplementRuleIDs {
+	for _, id := range append(append([]string{}, in.SupplementIDs...), in.SupplementRuleIDs...) {
 		if !validID(id) {
 			return false
 		}

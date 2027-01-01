@@ -2,22 +2,41 @@ package httpserver
 
 import (
 	"RPG-manager/backend/internal/domain"
+	"RPG-manager/backend/internal/supplements"
 
 	"github.com/gin-gonic/gin"
 )
 
-func (a *API) powerAccess(c *gin.Context) (string, domain.OrdemData, bool, bool, error) {
+func (a *API) powerAccess(c *gin.Context) ([]supplements.PowerSource, domain.OrdemData, error) {
+	ctx := c.Request.Context()
 	id := c.Param("id")
-	character, err := a.characters.Get(c.Request.Context(), id)
+	character, err := a.characters.Get(ctx, id)
 	if err != nil {
-		return "", domain.OrdemData{}, false, false, err
+		return nil, domain.OrdemData{}, err
 	}
-	supplementID, powers, err := a.characters.CatalogVisibility(c.Request.Context(), id, "powers")
+	powers, err := a.characters.CatalogVisibility(ctx, id, "powers")
 	if err != nil {
-		return "", domain.OrdemData{}, false, false, err
+		return nil, domain.OrdemData{}, err
 	}
-	_, trails, err := a.characters.CatalogVisibility(c.Request.Context(), id, "trails")
-	return supplementID, character.SystemData, powers, trails, err
+	trails, err := a.characters.CatalogVisibility(ctx, id, "trails")
+	if err != nil {
+		return nil, domain.OrdemData{}, err
+	}
+	sources := map[string]supplements.PowerSource{}
+	for _, sid := range powers {
+		sources[sid] = supplements.PowerSource{ID: sid, Powers: true}
+	}
+	for _, sid := range trails {
+		entry := sources[sid]
+		entry.ID = sid
+		entry.Trails = true
+		sources[sid] = entry
+	}
+	out := []supplements.PowerSource{}
+	for _, source := range sources {
+		out = append(out, source)
+	}
+	return out, character.SystemData, nil
 }
 
 func (a *API) listPowers(c *gin.Context) {
@@ -25,12 +44,12 @@ func (a *API) listPowers(c *gin.Context) {
 		writeError(c, 400, "INVALID_REQUEST")
 		return
 	}
-	sid, data, powers, trails, err := a.powerAccess(c)
+	sources, data, err := a.powerAccess(c)
 	if err != nil {
 		a.failure(c, err, "CHARACTER_NOT_FOUND")
 		return
 	}
-	items, err := a.supplements.Powers(c.Request.Context(), sid, c.Param("id"), data, powers, trails)
+	items, err := a.supplements.PowersForSources(c.Request.Context(), sources, c.Param("id"), data)
 	if err != nil {
 		a.failure(c, err, "CONTENT_NOT_FOUND")
 		return
@@ -44,18 +63,29 @@ func (a *API) setPower(c *gin.Context) {
 		return
 	}
 	var input struct {
-		Selected *bool `json:"selected" binding:"required"`
+		Selected            *bool   `json:"selected"`
+		TargetID            *string `json:"targetId"`
+		Rank                *int    `json:"rank"`
+		ConfirmDependencies bool    `json:"confirmDependencies"`
 	}
-	if c.ShouldBindJSON(&input) != nil || input.Selected == nil {
+	if c.ShouldBindJSON(&input) != nil || (input.Selected == nil && (input.TargetID == nil || input.Rank == nil)) || (input.TargetID != nil && (!validID(*input.TargetID) || input.Rank == nil || input.Selected != nil)) || (input.Rank != nil && input.TargetID == nil) {
 		writeError(c, 400, "INVALID_REQUEST")
 		return
 	}
-	sid, data, powers, trails, err := a.powerAccess(c)
+	sources, data, err := a.powerAccess(c)
 	if err != nil {
 		a.failure(c, err, "CHARACTER_NOT_FOUND")
 		return
 	}
-	if err := a.supplements.SetPower(c.Request.Context(), sid, c.Param("id"), data, powers, trails, c.Param("powerId"), *input.Selected); err != nil {
+	if input.TargetID != nil {
+		if err := a.supplements.SetPowerChoiceForSources(c.Request.Context(), sources, c.Param("id"), data, c.Param("powerId"), *input.TargetID, *input.Rank, input.ConfirmDependencies); err != nil {
+			a.failure(c, err, "CONTENT_NOT_FOUND")
+			return
+		}
+		c.Status(204)
+		return
+	}
+	if err := a.supplements.SetPowerForSources(c.Request.Context(), sources, c.Param("id"), data, c.Param("powerId"), *input.Selected); err != nil {
 		a.failure(c, err, "CONTENT_NOT_FOUND")
 		return
 	}

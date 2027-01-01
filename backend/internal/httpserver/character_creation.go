@@ -21,6 +21,7 @@ func (a *API) characterCreationContext(c *gin.Context) {
 		SystemID          string           `json:"systemId"`
 		CampaignID        *string          `json:"campaignId"`
 		SupplementID      *string          `json:"supplementId"`
+		SupplementIDs     []string         `json:"supplementIds"`
 		SupplementRuleIDs []string         `json:"supplementRuleIds"`
 		SystemData        domain.OrdemData `json:"systemData"`
 		ImageURL          string           `json:"imageUrl"`
@@ -34,7 +35,7 @@ func (a *API) characterCreationContext(c *gin.Context) {
 		writeError(c, 400, "INVALID_REQUEST")
 		return
 	}
-	in := domain.CharacterInput{SystemID: partial.SystemID, CampaignID: partial.CampaignID, SupplementID: partial.SupplementID, SupplementRuleIDs: partial.SupplementRuleIDs, SystemData: partial.SystemData}
+	in := domain.CharacterInput{SystemID: partial.SystemID, CampaignID: partial.CampaignID, SupplementID: partial.SupplementID, SupplementIDs: partial.SupplementIDs, SupplementRuleIDs: partial.SupplementRuleIDs, SystemData: partial.SystemData}
 	if !a.creationAllowed(c, in) {
 		return
 	}

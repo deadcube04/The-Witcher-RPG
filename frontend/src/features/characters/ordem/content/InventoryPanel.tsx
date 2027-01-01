@@ -76,6 +76,7 @@ export function InventoryPanel({ characterId }: { characterId: string }) {
 	const [deleteDefinition, setDeleteDefinition] =
 		useState<OrdemInventoryDefinition | null>(null);
 	const inventory = useQuery(queries.inventory(characterId));
+	const supplements = useQuery(queries.supplements);
 	const catalog = useQuery({
 		...queries.inventoryCatalog(catalogQuery, characterId),
 		enabled: catalogOpen,
@@ -357,7 +358,7 @@ export function InventoryPanel({ characterId }: { characterId: string }) {
 					add.mutate(definition.id, { onSuccess: () => setCatalogOpen(false) })
 				}
 				renderMeta={(definition) =>
-					`${inventoryKindLabel(definition.kind)} · ${definition.exactSpaces ?? definition.spaces ?? "—"} espaço(s)${definition.supplementId ? ` · Sobrevivendo ao Horror, p. ${definition.sourcePage ?? "—"}` : ""}`
+					`${inventoryKindLabel(definition.kind)} · ${definition.exactSpaces ?? definition.spaces ?? "—"} espaço(s)${definition.supplementId ? ` · ${supplements.data?.find((entry) => entry.id === definition.supplementId)?.name ?? "Suplemento"}, p. ${definition.sourcePage ?? "—"}` : ""}`
 				}
 				renderActions={(definition) => (
 					<>

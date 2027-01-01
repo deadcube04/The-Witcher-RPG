@@ -1,3 +1,7 @@
+import {
+	activeSupplementIds,
+	combinedSupplement,
+} from "@/shared/lib/active-supplements";
 import { useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
@@ -66,6 +70,7 @@ function useCreationContext(
 		systemId,
 		campaignId,
 		supplementId,
+		supplementIds,
 		supplementRuleIds,
 		systemData,
 	}: CharacterInput,
@@ -78,6 +83,7 @@ function useCreationContext(
 		systemId,
 		campaignId,
 		supplementId,
+		supplementIds,
 		supplementRuleIds,
 	]);
 	const profile =
@@ -96,7 +102,14 @@ function useCreationContext(
 		queryKey: ["character-creation", scope, profile, systemData],
 		queryFn: ({ signal }) =>
 			creationApi.context(
-				{ systemId, campaignId, supplementId, supplementRuleIds, systemData },
+				{
+					systemId,
+					campaignId,
+					supplementId,
+					supplementIds,
+					supplementRuleIds,
+					systemData,
+				},
 				signal,
 			),
 		enabled,
@@ -136,10 +149,9 @@ export function useCreation({
 	const { input, phase } = draft;
 	const campaign = campaigns.find((c) => c.id === input.campaignId);
 	const supplements = useQuery(queries.supplements);
-	const supplement = supplements.data?.find(
-		(s) =>
-			s.id ===
-			(campaign ? campaign.settings.supplement?.id : input.supplementId),
+	const supplement = combinedSupplement(
+		supplements.data,
+		activeSupplementIds(campaign, input.supplementId, input.supplementIds),
 	);
 	const [untouched, setUntouched] = useState(
 		recovery.draft ? undefined : draft,
@@ -148,6 +160,34 @@ export function useCreation({
 	const persistence = useDraftPersistence(draft, started && ready && !savedId);
 	const context = useCreationContext(input, ready, campaign?.settings);
 	const issues = pendingChoices(input);
+	if (context.data && input.systemData.kind === "ordem-paranormal") {
+		const options = context.data.options;
+		const originId = input.systemData.originId;
+		const origin = options.origins.find((item) => item.id === originId);
+		if (origin?.slug === "as09-treinado-pela-hell-hunters") {
+			const trained = (slug: string) => {
+				const skill = options.skills.find((item) => item.slug === slug);
+				const selected = draft.selections.skills.find(
+					(item) => item.id === skill?.id,
+				);
+				return (
+					(options.trainingLevels.find(
+						(level) => level.id === selected?.trainingLevelId,
+					)?.bonus ?? 0) >= 5
+				);
+			};
+			if (
+				!(trained("luta") && trained("fortitude")) &&
+				!(trained("pontaria") && trained("reflexos"))
+			) {
+				issues.push({
+					phase: "attributes",
+					decision: "skills",
+					label: "Escolher o par de perícias da Hell Hunters",
+				});
+			}
+		}
+	}
 	const [last, setLast] = useState<{
 		context: typeof context.data;
 		rules: typeof supplements.data;

@@ -23,6 +23,16 @@ func (a *API) listBestiary(c *gin.Context) {
 	if !ok {
 		return
 	}
+	if filter.CampaignID != "" {
+		if !principal(c).Can("master") {
+			writeError(c, http.StatusForbidden, "FORBIDDEN")
+			return
+		}
+		if _, err := a.campaigns.Get(c.Request.Context(), filter.CampaignID); err != nil {
+			a.failure(c, err, "CAMPAIGN_NOT_FOUND")
+			return
+		}
+	}
 	value, err := a.bestiary.List(c.Request.Context(), filter)
 	if err != nil {
 		a.failure(c, err, "CONTENT_NOT_FOUND")
@@ -41,6 +51,16 @@ func (a *API) getBestiaryEntry(c *gin.Context) {
 	if !ok {
 		return
 	}
+	if filter.CampaignID != "" {
+		if !principal(c).Can("master") {
+			writeError(c, http.StatusForbidden, "FORBIDDEN")
+			return
+		}
+		if _, err := a.campaigns.Get(c.Request.Context(), filter.CampaignID); err != nil {
+			a.failure(c, err, "CAMPAIGN_NOT_FOUND")
+			return
+		}
+	}
 	value, err := a.bestiary.Get(c.Request.Context(), id, filter)
 	if err != nil {
 		a.failure(c, err, "CONTENT_NOT_FOUND")
@@ -57,6 +77,12 @@ func parseBestiaryFilters(c *gin.Context, pagination bool) (bestiary.Filters, bo
 	}
 	filter := bestiary.Filters{Query: query, Sort: c.DefaultQuery("sort", "name"), Page: 1, PageSize: bestiary.PageSize}
 	if filter.Sort != "name" && filter.Sort != "vd-asc" && filter.Sort != "vd-desc" && filter.Sort != "relevance" {
+		writeError(c, http.StatusBadRequest, "INVALID_REQUEST")
+		return bestiary.Filters{}, false
+	}
+	filter.SourceID = c.Query("sourceId")
+	filter.CampaignID = c.Query("campaignId")
+	if (filter.SourceID != "" && filter.SourceID != "base" && !validID(filter.SourceID)) || (filter.CampaignID != "" && !validID(filter.CampaignID)) {
 		writeError(c, http.StatusBadRequest, "INVALID_REQUEST")
 		return bestiary.Filters{}, false
 	}

@@ -54,6 +54,7 @@ function BestiaryDetailContent() {
 	const listSearch = {
 		q: filters.q ?? "",
 		elementId: filters.elementId ?? "",
+		sourceId: filters.sourceId ?? "",
 		beingTypeId: filters.beingTypeId ?? "",
 		sizeId: filters.sizeId ?? "",
 		vdMin: filters.vdMin ?? "",

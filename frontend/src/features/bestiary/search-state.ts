@@ -4,6 +4,7 @@ export type BestiarySearchState = BestiaryFilters;
 
 export function filtersFromSearch(value: {
 	q?: unknown;
+	sourceId?: unknown;
 	elementId?: unknown;
 	beingTypeId?: unknown;
 	sizeId?: unknown;
@@ -19,6 +20,7 @@ export function filtersFromSearch(value: {
 			: "name";
 	return {
 		q: typeof value.q === "string" ? value.q : "",
+		sourceId: typeof value.sourceId === "string" ? value.sourceId : "",
 		elementId: typeof value.elementId === "string" ? value.elementId : "",
 		beingTypeId: typeof value.beingTypeId === "string" ? value.beingTypeId : "",
 		sizeId: typeof value.sizeId === "string" ? value.sizeId : "",

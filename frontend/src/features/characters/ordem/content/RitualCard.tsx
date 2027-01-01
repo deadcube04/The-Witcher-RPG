@@ -59,13 +59,21 @@ function RitualIdentity({
 }) {
 	const definition = ritual.definition;
 	const element = elementDetails[definition.element];
-	const Icon = element.icon;
+	const elements = definition.elements ?? [definition.element];
 	return (
 		<>
-			<Icon
-				aria-hidden="true"
-				className={`size-8 shrink-0 ${element.classes}`}
-			/>
+			<div className="flex shrink-0 flex-wrap gap-1">
+				{elements.map((key) => {
+					const Icon = elementDetails[key].icon;
+					return (
+						<Icon
+							key={key}
+							aria-hidden="true"
+							className={`size-7 shrink-0 ${elementDetails[key].classes}`}
+						/>
+					);
+				})}
+			</div>
 			<div className="min-w-0 flex-1">
 				{detail ? (
 					<h4
@@ -82,7 +90,8 @@ function RitualIdentity({
 				<span
 					className={`block text-sm leading-5 ${detail ? element.classes : "text-(--muted)"}`}
 				>
-					{element.label} · {definition.circle}º círculo
+					{elements.map((key) => elementDetails[key].label).join(" + ")} ·{" "}
+					{definition.circle}º círculo
 				</span>
 			</div>
 			<span className="shrink-0 border border-(--edge) bg-(--surface-raised) px-2 py-1 text-xs font-medium text-(--ink)">
@@ -269,13 +278,17 @@ export function RitualCard({
 								{version.version} · p. {version.sourcePage}
 							</h4>
 							<p className="text-xs leading-5 text-(--muted)">
-								{version.additionalPeCost === null
-									? "Custo adicional não informado"
-									: `+${version.additionalPeCost} PE`}
+								{version.version === "normal" && definition.peCost != null
+									? `${definition.peCost} PE`
+									: version.additionalPeCost === null
+										? "Custo adicional não informado"
+										: `+${version.additionalPeCost} PE`}
 								{version.requiredCircle !== null
 									? ` · exige ${version.requiredCircle}º círculo`
 									: ""}
-								{version.affinityRequired ? " · requer afinidade" : ""}
+								{version.affinityRequired
+									? ` · requer afinidade${(definition.elements?.length ?? 0) > 1 ? " com todos os elementos" : ""}`
+									: ""}
 							</p>
 							<p className="whitespace-pre-wrap wrap-anywhere text-sm leading-6">
 								{version.effectText}

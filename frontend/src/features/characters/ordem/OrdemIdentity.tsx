@@ -1,3 +1,9 @@
+import {
+	activeSupplementIds,
+	campaignRuleIds,
+	combinedSupplement,
+} from "@/shared/lib/active-supplements";
+import { enabledSupplements } from "@/shared/contracts/campaign";
 import { RpgErrorState, RpgSkeleton } from "@/components/feedback/RemoteState";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -22,6 +28,8 @@ export function OrdemIdentity({
 	disabled,
 	campaign,
 	supplementId,
+	supplementIds,
+	onSupplementsChange,
 	onSupplementChange,
 	supplementRuleIds = [],
 	section = "all",
@@ -34,6 +42,8 @@ export function OrdemIdentity({
 	disabled?: boolean;
 	campaign?: Campaign;
 	supplementId?: string | null;
+	supplementIds?: string[];
+	onSupplementsChange?: (ids: string[], ruleIds: string[]) => void;
 	onSupplementChange?: (value: string | null) => void;
 	supplementRuleIds?: string[];
 	onSupplementRulesChange?: (value: string[]) => void;
@@ -48,14 +58,18 @@ export function OrdemIdentity({
 				retry={() => void options.refetch()}
 			/>
 		);
-	const activeId = campaign ? campaign.settings.supplement?.id : supplementId;
-	const supplement = supplements.data?.find((entry) => entry.id === activeId);
+	const activeIds = activeSupplementIds(campaign, supplementId, supplementIds);
+	const supplement = combinedSupplement(supplements.data, activeIds);
+	const allows = (id: string, category: string) =>
+		!campaign ||
+		enabledSupplements(campaign.settings).some(
+			(entry) =>
+				entry.id === id && entry.categories.some((value) => value === category),
+		);
 	const selectedRuleIds = supplement
 		? expandSupplementRuleIds(
 				supplement.rules,
-				campaign
-					? (campaign.settings.supplement?.ruleIds ?? [])
-					: supplementRuleIds,
+				campaign ? campaignRuleIds(campaign) : supplementRuleIds,
 			)
 		: [];
 	const ruleEnabled = (slug: string) =>
@@ -104,7 +118,11 @@ export function OrdemIdentity({
 			? [{ value: "patent", label: "Evolução por patentes" }]
 			: []),
 		...(supplement &&
-		(!campaign || campaign.settings.supplement?.categories.includes("survivor"))
+		supplement.survivor &&
+		(!campaign ||
+			enabledSupplements(campaign.settings).some((entry) =>
+				entry.categories.includes("survivor"),
+			))
 			? [{ value: "survivor", label: "Sobrevivente" }]
 			: []),
 	].filter(
@@ -121,7 +139,7 @@ export function OrdemIdentity({
 	);
 	const origins = (options.data?.origins ?? []).filter(
 		(entry) =>
-			(!entry.supplementId || entry.supplementId === activeId) &&
+			(!entry.supplementId || activeIds.includes(entry.supplementId)) &&
 			(!campaign ||
 				campaign.settings.origins.mode === "all" ||
 				campaign.settings.origins.allowedIds.includes(entry.id)),
@@ -130,9 +148,8 @@ export function OrdemIdentity({
 		if (entry.classId !== value.classId) return false;
 		if (!entry.supplementId) return true;
 		return (
-			entry.supplementId === activeId &&
-			(!campaign ||
-				Boolean(campaign.settings.supplement?.categories.includes("trails")))
+			activeIds.includes(entry.supplementId) &&
+			allows(entry.supplementId, "trails")
 		);
 	});
 	const survivor = value.progressionMode === "survivor";
@@ -155,19 +172,30 @@ export function OrdemIdentity({
 				<>
 					{!campaign && supplements.data && supplements.data.length > 0 && (
 						<div className="rounded-2xl bg-(--panel) p-4">
-							<RpgSelect
-								label="Suplemento desta ficha"
-								value={supplementId ?? ""}
-								onChange={(id) => onSupplementChange?.(id || null)}
-								options={[
-									{ value: "", label: "Sem suplemento" },
-									...supplements.data.map((entry) => ({
-										value: entry.id,
-										label: entry.name,
-									})),
-								]}
-								disabled={disabled}
-							/>
+							<div className="space-y-3">
+								<h4 className="font-serif text-xl">Suplementos desta ficha</h4>
+								{supplements.data.map((entry) => (
+									<RpgCheckbox
+										key={entry.id}
+										label={entry.name}
+										checked={activeIds.includes(entry.id)}
+										disabled={disabled}
+										onChange={() => {
+											const next = activeIds.includes(entry.id)
+												? activeIds.filter((id) => id !== entry.id)
+												: [...activeIds, entry.id];
+											const validRules = (supplements.data ?? [])
+												.filter((item) => next.includes(item.id))
+												.flatMap((item) => item.rules.map((rule) => rule.id));
+											const rules = supplementRuleIds.filter((id) =>
+												validRules.includes(id),
+											);
+											if (onSupplementsChange) onSupplementsChange(next, rules);
+											else onSupplementChange?.(next[0] ?? null);
+										}}
+									/>
+								))}
+							</div>
 						</div>
 					)}
 					{!campaign && supplement && (
@@ -202,7 +230,7 @@ export function OrdemIdentity({
 					{supplement && (
 						<div className="rounded-2xl border border-(--accent)/30 bg-(--panel) p-4">
 							<p className="font-mono text-[10px] uppercase tracking-[0.16em] text-(--accent)">
-								Sobrevivendo ao Horror
+								{supplement.name}
 							</p>
 							<p className="mt-1 text-sm text-(--muted)">
 								{campaign

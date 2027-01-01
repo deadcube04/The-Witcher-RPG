@@ -9,6 +9,30 @@ import (
 	"RPG-manager/backend/internal/apperr"
 )
 
+type DamageComponent struct {
+	Expression string `json:"expression"`
+	DamageType string `json:"damageType"`
+}
+
+func (s *Repository) additionalWeaponDamage(ctx context.Context, ids []string) (map[string][]DamageComponent, error) {
+	out := make(map[string][]DamageComponent)
+	if len(ids) == 0 {
+		return out, nil
+	}
+	var rows []struct {
+		ItemID     string
+		Expression string
+		DamageType string
+	}
+	if err := s.DB.WithContext(ctx).Table("ordem.weapon_additional_damage").Select("item_id, expression, damage_type").Where("item_id IN ?", ids).Order("item_id,position").Scan(&rows).Error; err != nil {
+		return nil, fmt.Errorf("additional weapon damage: %w", err)
+	}
+	for _, row := range rows {
+		out[row.ItemID] = append(out[row.ItemID], DamageComponent{Expression: row.Expression, DamageType: row.DamageType})
+	}
+	return out, nil
+}
+
 type InventoryDefinition struct {
 	ID                 string            `json:"id"`
 	SystemID           string            `json:"systemId"`
@@ -27,6 +51,7 @@ type InventoryDefinition struct {
 	ItemGroup          *string           `json:"itemGroup"`
 	SpecialRule        *string           `json:"specialRule"`
 	DamageExpression   *string           `json:"damageExpression,omitempty"`
+	AdditionalDamage   []DamageComponent `json:"additionalDamage,omitempty"`
 	CriticalThreshold  *int              `json:"criticalThreshold,omitempty"`
 	CriticalMultiplier *int              `json:"criticalMultiplier,omitempty"`
 	RangeText          *string           `json:"rangeText,omitempty"`
@@ -43,6 +68,9 @@ func (d InventoryDefinition) MarshalJSON() ([]byte, error) {
 		value["criticalMultiplier"] = d.CriticalMultiplier
 		value["rangeText"] = d.RangeText
 		value["damageType"] = d.DamageType
+		if len(d.AdditionalDamage) > 0 {
+			value["additionalDamage"] = d.AdditionalDamage
+		}
 	}
 	return json.Marshal(value)
 }
@@ -131,7 +159,7 @@ func mapInventory(r inventoryRow) InventoryDefinition {
 	}
 	return out
 }
-func (s *Repository) InventoryCatalog(ctx context.Context, systemID, query, kind string) ([]InventoryDefinition, error) {
+func (s *Repository) InventoryCatalog(ctx context.Context, systemID, query, kind string, sources ...[]string) ([]InventoryDefinition, error) {
 	var rows []inventoryRow
 	db := s.DB.WithContext(ctx).Table("core.item_definition AS i").Select(`i.id, i.rpg_system_id AS system_id, i.owner_user_id, i.name, i.description, t.slug AS type_slug,
 		r.inventory_category AS category, r.spaces, w.damage, w.critical, w.range_text, w.damage_type, i.created_at, i.updated_at,
@@ -141,12 +169,26 @@ func (s *Repository) InventoryCatalog(ctx context.Context, systemID, query, kind
 	if query != "" {
 		db = db.Where("i.name ILIKE ?", "%"+query+"%")
 	}
-	if err := db.Order("i.name").Limit(300).Scan(&rows).Error; err != nil {
+	if len(sources) > 0 {
+		db = db.Where("(i.supplement_id IS NULL OR i.supplement_id IN ?)", sources[0])
+	}
+	if err := db.Order("i.name").Scan(&rows).Error; err != nil {
 		return nil, fmt.Errorf("inventory catalog: %w", err)
+	}
+	ids := make([]string, 0, len(rows))
+	for _, r := range rows {
+		if r.Damage != nil {
+			ids = append(ids, r.ID)
+		}
+	}
+	extra, err := s.additionalWeaponDamage(ctx, ids)
+	if err != nil {
+		return nil, err
 	}
 	out := make([]InventoryDefinition, 0, len(rows))
 	for _, r := range rows {
 		v := mapInventory(r)
+		v.AdditionalDamage = extra[r.ID]
 		if kind == "" || v.Kind == kind {
 			out = append(out, v)
 		}
@@ -171,6 +213,8 @@ type RitualDefinition struct {
 	Name           string            `json:"name"`
 	Description    string            `json:"description"`
 	Element        string            `json:"element"`
+	Elements       []string          `json:"elements"`
+	PECost         *int              `json:"peCost"`
 	Circle         int               `json:"circle"`
 	Execution      string            `json:"execution"`
 	RangeText      string            `json:"rangeText"`
@@ -200,6 +244,7 @@ type ritualRow struct {
 	Name           string
 	Description    *string
 	Element        string
+	PECost         *int
 	Circle         int
 	Execution      *string
 	RangeText      *string
@@ -213,19 +258,23 @@ type ritualRow struct {
 	SourcePage     *int
 }
 
-func (s *Repository) RitualCatalog(ctx context.Context, systemID, query, element string) ([]RitualDefinition, error) {
+func (s *Repository) RitualCatalog(ctx context.Context, systemID, query, element string, sources ...[]string) ([]RitualDefinition, error) {
 	var rows []ritualRow
 	db := s.DB.WithContext(ctx).Table("core.ability_definition AS a").Select(`a.id, a.rpg_system_id AS system_id, a.owner_user_id, a.name, a.description, e.slug AS element,
-		r.circle, r.execution, r.range_text, r.target_text, r.area_text, r.duration_text, r.resistance_text, a.created_at, a.updated_at, a.supplement_id, a.supplement_page_start AS source_page`).
+		r.circle, r.pe_cost, r.execution, r.range_text, r.target_text, r.area_text, r.duration_text, r.resistance_text, a.created_at, a.updated_at, a.supplement_id, a.supplement_page_start AS source_page`).
 		Joins("JOIN ordem.ritual AS r ON r.ability_id=a.id").Joins("JOIN ordem.element AS e ON e.id=r.element_id").
 		Where("a.rpg_system_id=? AND (a.owner_user_id IS NULL OR a.owner_user_id=?)", systemID, s.UserID)
 	if query != "" {
 		db = db.Where("a.name ILIKE ?", "%"+query+"%")
 	}
 	if element != "" {
-		db = db.Where("e.slug=?", elementToPortuguese(element))
+		slug := elementToPortuguese(element)
+		db = db.Where("(e.slug=? OR EXISTS (SELECT 1 FROM ordem.ritual_additional_element re JOIN ordem.element ee ON ee.id=re.element_id WHERE re.ability_id=a.id AND ee.slug=?))", slug, slug)
 	}
-	if err := db.Order("a.name").Limit(300).Scan(&rows).Error; err != nil {
+	if len(sources) > 0 {
+		db = db.Where("(a.supplement_id IS NULL OR a.supplement_id IN ?)", sources[0])
+	}
+	if err := db.Order("a.name").Scan(&rows).Error; err != nil {
 		return nil, fmt.Errorf("ritual catalog: %w", err)
 	}
 	ids := make([]string, 0, len(rows))
@@ -257,10 +306,27 @@ func (s *Repository) RitualCatalog(ctx context.Context, systemID, query, element
 			tiersByID[row.AbilityID][row.Tier] = RitualTier{PECost: row.PECost, Effect: row.Effect, Rolls: rolls}
 		}
 	}
+	allIDs := make([]string, 0, len(rows))
+	for _, row := range rows {
+		allIDs = append(allIDs, row.ID)
+	}
+	additional := make(map[string][]string)
+	if len(allIDs) > 0 {
+		var elements []struct {
+			AbilityID string
+			Element   string
+		}
+		if err := s.DB.WithContext(ctx).Table("ordem.ritual_additional_element AS re").Select("re.ability_id, e.slug AS element").Joins("JOIN ordem.element e ON e.id=re.element_id").Where("re.ability_id IN ?", allIDs).Order("e.slug").Scan(&elements).Error; err != nil {
+			return nil, fmt.Errorf("ritual additional elements: %w", err)
+		}
+		for _, element := range elements {
+			additional[element.AbilityID] = append(additional[element.AbilityID], elementToEnglish(element.Element))
+		}
+	}
 	out := make([]RitualDefinition, 0, len(rows))
 	for _, r := range rows {
 		source := contentSource(r.OwnerUserID)
-		value := RitualDefinition{ID: r.ID, SystemID: r.SystemID, Source: source, Name: r.Name, Description: deref(r.Description), Element: elementToEnglish(r.Element), Circle: r.Circle, Execution: deref(r.Execution), RangeText: deref(r.RangeText), TargetText: deref(r.TargetText), AreaText: deref(r.AreaText), DurationText: deref(r.DurationText), ResistanceText: deref(r.ResistanceText), SupplementID: r.SupplementID, SourcePage: r.SourcePage, Versions: []RitualVersion{}, CreatedAt: utcTimePtr(r.CreatedAt), UpdatedAt: utcTimePtr(r.UpdatedAt)}
+		value := RitualDefinition{ID: r.ID, SystemID: r.SystemID, Source: source, Name: r.Name, Description: deref(r.Description), Element: elementToEnglish(r.Element), Elements: append([]string{elementToEnglish(r.Element)}, additional[r.ID]...), PECost: r.PECost, Circle: r.Circle, Execution: deref(r.Execution), RangeText: deref(r.RangeText), TargetText: deref(r.TargetText), AreaText: deref(r.AreaText), DurationText: deref(r.DurationText), ResistanceText: deref(r.ResistanceText), SupplementID: r.SupplementID, SourcePage: r.SourcePage, Versions: []RitualVersion{}, CreatedAt: utcTimePtr(r.CreatedAt), UpdatedAt: utcTimePtr(r.UpdatedAt)}
 		if r.SupplementID != nil {
 			if err := s.DB.WithContext(ctx).Table("ordem.supplement_ritual_version").Select("version, source_page, additional_pe_cost, required_circle, affinity_required, effect_text").Where("ability_id=?", r.ID).Order("source_page, version").Scan(&value.Versions).Error; err != nil {
 				return nil, err
@@ -316,6 +382,7 @@ type AttackDefinition struct {
 	SkillName              string            `json:"skillName"`
 	TestExpression         *string           `json:"testExpression"`
 	DamageExpression       string            `json:"damageExpression"`
+	AdditionalDamage       []DamageComponent `json:"additionalDamage,omitempty"`
 	DamageType             string            `json:"damageType"`
 	CriticalThreshold      *int              `json:"criticalThreshold"`
 	CriticalMultiplier     *int              `json:"criticalMultiplier"`
@@ -347,7 +414,7 @@ type attackRow struct {
 	UpdatedAt              *time.Time
 }
 
-func (s *Repository) AttackCatalog(ctx context.Context, systemID, query, source string) ([]AttackDefinition, error) {
+func (s *Repository) AttackCatalog(ctx context.Context, systemID, query, source string, sources ...[]string) ([]AttackDefinition, error) {
 	var rows []attackRow
 	db := s.DB.WithContext(ctx).Table("ordem.attack_definition AS a").Select(`a.id, a.rpg_system_id AS system_id, a.owner_user_id, a.name, a.description, a.skill_id, sk.name AS skill_name,
 		a.test_expression, a.damage_expression, a.damage_type, a.critical_threshold, a.critical_multiplier, a.range_text, a.special,
@@ -364,13 +431,30 @@ func (s *Repository) AttackCatalog(ctx context.Context, systemID, query, source 
 	} else if source == "independent" {
 		db = db.Where("a.source_item_id IS NULL")
 	}
-	if err := db.Order("a.name").Limit(300).Scan(&rows).Error; err != nil {
+	if len(sources) > 0 {
+		db = db.Where("(si.supplement_id IS NULL OR si.supplement_id IN ?)", sources[0])
+	}
+	if err := db.Order("a.name").Scan(&rows).Error; err != nil {
 		return nil, fmt.Errorf("attack catalog: %w", err)
+	}
+	ids := make([]string, 0, len(rows))
+	for _, r := range rows {
+		if r.SourceItemDefinitionID != nil {
+			ids = append(ids, *r.SourceItemDefinitionID)
+		}
+	}
+	extra, err := s.additionalWeaponDamage(ctx, ids)
+	if err != nil {
+		return nil, err
 	}
 	out := make([]AttackDefinition, 0, len(rows))
 	for _, r := range rows {
 		src := contentSource(r.OwnerUserID)
-		out = append(out, AttackDefinition{ID: r.ID, SystemID: r.SystemID, Source: src, Name: r.Name, Description: r.Description, SkillID: r.SkillID, SkillName: deref(r.SkillName), TestExpression: r.TestExpression, DamageExpression: r.DamageExpression, DamageType: r.DamageType, CriticalThreshold: r.CriticalThreshold, CriticalMultiplier: r.CriticalMultiplier, RangeText: r.RangeText, Special: r.Special, SourceItemDefinitionID: r.SourceItemDefinitionID, SupplementID: r.SupplementID, CreatedAt: utcTimePtr(r.CreatedAt), UpdatedAt: utcTimePtr(r.UpdatedAt)})
+		var additional []DamageComponent
+		if r.SourceItemDefinitionID != nil {
+			additional = extra[*r.SourceItemDefinitionID]
+		}
+		out = append(out, AttackDefinition{ID: r.ID, SystemID: r.SystemID, Source: src, Name: r.Name, Description: r.Description, SkillID: r.SkillID, SkillName: deref(r.SkillName), TestExpression: r.TestExpression, DamageExpression: r.DamageExpression, AdditionalDamage: additional, DamageType: r.DamageType, CriticalThreshold: r.CriticalThreshold, CriticalMultiplier: r.CriticalMultiplier, RangeText: r.RangeText, Special: r.Special, SourceItemDefinitionID: r.SourceItemDefinitionID, SupplementID: r.SupplementID, CreatedAt: utcTimePtr(r.CreatedAt), UpdatedAt: utcTimePtr(r.UpdatedAt)})
 	}
 	return out, nil
 }

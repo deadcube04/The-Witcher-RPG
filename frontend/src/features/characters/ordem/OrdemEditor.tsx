@@ -1,3 +1,8 @@
+import {
+	activeSupplementIds,
+	campaignRuleIds,
+	combinedSupplement,
+} from "@/shared/lib/active-supplements";
 import type { SheetEditorProps } from "@/features/characters/registry";
 import { OrdemAttributes } from "@/features/characters/ordem/OrdemAttributes";
 import { OrdemIdentity } from "@/features/characters/ordem/OrdemIdentity";
@@ -12,26 +17,29 @@ export function OrdemEditor({
 	disabled,
 	campaign,
 	supplementId,
+	supplementIds,
+	onSupplementsChange,
 	onSupplementChange,
 	supplementRuleIds,
 	onSupplementRulesChange,
 }: SheetEditorProps) {
 	const supplements = useQuery(queries.supplements);
 	if (value.kind !== "ordem-paranormal") return null;
-	const activeID = campaign ? campaign.settings.supplement?.id : supplementId;
+	const active = combinedSupplement(
+		supplements.data,
+		activeSupplementIds(campaign, supplementId, supplementIds),
+	);
 	const selectedRuleIDs = campaign
-		? (campaign.settings.supplement?.ruleIds ?? [])
+		? campaignRuleIds(campaign)
 		: (supplementRuleIds ?? []);
 	const determinationEnabled =
 		value.progressionMode === "patent" ||
 		Boolean(
-			supplements.data
-				?.find((item) => item.id === activeID)
-				?.rules.some(
-					(rule) =>
-						rule.slug === "jogando-sem-sanidade" &&
-						selectedRuleIDs.includes(rule.id),
-				),
+			active?.rules.some(
+				(rule) =>
+					rule.slug === "jogando-sem-sanidade" &&
+					selectedRuleIDs.includes(rule.id),
+			),
 		);
 	return (
 		<div className="space-y-8">
@@ -42,6 +50,8 @@ export function OrdemEditor({
 				disabled={disabled}
 				campaign={campaign}
 				supplementId={supplementId}
+				supplementIds={supplementIds}
+				onSupplementsChange={onSupplementsChange}
 				onSupplementChange={onSupplementChange}
 				supplementRuleIds={supplementRuleIds}
 				onSupplementRulesChange={onSupplementRulesChange}

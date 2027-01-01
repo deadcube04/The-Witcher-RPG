@@ -1,3 +1,9 @@
+import {
+	activeSupplementIds,
+	campaignRuleIds,
+	combinedSupplement,
+} from "@/shared/lib/active-supplements";
+import { enabledSupplements } from "@/shared/contracts/campaign";
 import type { Supplement } from "@/shared/contracts/supplement";
 import { expandSupplementRuleIds } from "@/shared/lib/supplement-rules";
 import type { CharacterInput } from "@/shared/contracts/character-sheet";
@@ -16,22 +22,24 @@ export function normalizeInput(
 	supplements?: Supplement[],
 ): CharacterInput {
 	if (input.systemData.kind !== "ordem-paranormal") return input;
-	const active = campaign
-		? campaign.settings.supplement?.id
-		: input.supplementId;
-	const supplement = supplements?.find((s) => s.id === active);
+	const active = activeSupplementIds(
+		campaign,
+		input.supplementId,
+		input.supplementIds,
+	);
+	const supplement = combinedSupplement(supplements, active);
 	const d = applyCampaignProgression(
 		input.systemData,
 		campaignProgression(campaign, supplement),
 	);
 	const rules = expandSupplementRuleIds(
 		supplement?.rules ?? [],
-		campaign?.settings.supplement?.ruleIds ?? input.supplementRuleIds,
+		campaign ? campaignRuleIds(campaign) : input.supplementRuleIds,
 	);
 	const enabled = (slug: string) =>
 		supplement?.rules.some((r) => r.slug === slug && rules.includes(r.id));
 	const reset =
-		!active ||
+		!active.length ||
 		(supplements !== undefined &&
 			((d.progressionMode === "patent" &&
 				(!enabled("evolucao-por-patentes") ||
@@ -41,8 +49,8 @@ export function normalizeInput(
 				(d.progressionMode === "survivor" &&
 					(!supplement?.survivor ||
 						(campaign &&
-							!campaign.settings.supplement?.categories.includes(
-								"survivor",
+							!enabledSupplements(campaign.settings).some((entry) =>
+								entry.categories.includes("survivor"),
 							))))));
 	const classId =
 		campaign &&
@@ -58,7 +66,9 @@ export function normalizeInput(
 			: d.originId;
 	return {
 		...input,
-		...(campaign ? { supplementId: null, supplementRuleIds: [] } : {}),
+		...(campaign
+			? { supplementId: null, supplementIds: [], supplementRuleIds: [] }
+			: {}),
 		systemData: {
 			...d,
 			classId,
@@ -87,7 +97,7 @@ export function normalizeInput(
 				: {}),
 			resources: {
 				...d.resources,
-				...(!active ? { determination: null } : {}),
+				...(!active.length ? { determination: null } : {}),
 			},
 		},
 	};

@@ -101,7 +101,7 @@ func (r *Repository) CreateCampaign(ctx context.Context, in domain.CampaignInput
 				return err
 			}
 		}
-		if err := r.writeSupplement(tx, id, settings.Supplement); err != nil {
+		if err := r.writeSupplements(tx, id, settings.EnabledSupplements()); err != nil {
 			return err
 		}
 		return nil
@@ -124,7 +124,7 @@ func (r *Repository) ExpandRuleIDs(ctx context.Context, supplementID string, rul
 	}
 	var rules []supplements.Rule
 	if err := r.DB.WithContext(ctx).Table("ordem.supplement_rule").
-		Select("id, parent_id, slug, is_optional").Where("supplement_id=? AND is_optional=true", supplementID).
+		Select("id, parent_id, slug, is_optional").Where("supplement_id=? AND is_optional=true AND reference_only=false", supplementID).
 		Order("source_page_start, slug").Scan(&rules).Error; err != nil {
 		return nil, fmt.Errorf("load supplement rule families: %w", err)
 	}
@@ -140,7 +140,7 @@ func (r *Repository) ValidateRules(ctx context.Context, supplementID string, rul
 		ParentID *string
 		Slug     string
 	}
-	if err := r.DB.WithContext(ctx).Table("ordem.supplement_rule").Select("id, parent_id, slug").Where("supplement_id=? AND id IN ? AND is_optional=true", supplementID, ruleIDs).Scan(&rows).Error; err != nil {
+	if err := r.DB.WithContext(ctx).Table("ordem.supplement_rule").Select("id, parent_id, slug").Where("supplement_id=? AND id IN ? AND is_optional=true AND reference_only=false", supplementID, ruleIDs).Scan(&rows).Error; err != nil {
 		return err
 	}
 	if len(rows) != len(ruleIDs) {
@@ -188,21 +188,20 @@ func (r *Repository) ValidateRules(ctx context.Context, supplementID string, rul
 	return nil
 }
 
-func (r *Repository) writeSupplement(tx *gorm.DB, campaignID string, setting *domain.SupplementSettings) error {
-	if setting == nil {
-		return nil
-	}
-	if err := tx.Exec("INSERT INTO ordem.campaign_supplement(campaign_id,supplement_id) VALUES (?,?)", campaignID, setting.ID).Error; err != nil {
-		return err
-	}
-	for _, category := range setting.Categories {
-		if err := tx.Exec("INSERT INTO ordem.campaign_supplement_category(campaign_id,category) VALUES (?,?)", campaignID, category).Error; err != nil {
+func (r *Repository) writeSupplements(tx *gorm.DB, campaignID string, settings []domain.SupplementSettings) error {
+	for _, setting := range settings {
+		if err := tx.Exec("INSERT INTO ordem.campaign_supplement(campaign_id,supplement_id) VALUES (?,?)", campaignID, setting.ID).Error; err != nil {
 			return err
 		}
-	}
-	for _, ruleID := range setting.RuleIDs {
-		if err := tx.Exec("INSERT INTO ordem.campaign_supplement_rule(campaign_id,rule_id) VALUES (?,?)", campaignID, ruleID).Error; err != nil {
-			return err
+		for _, category := range setting.Categories {
+			if err := tx.Exec("INSERT INTO ordem.campaign_supplement_category(campaign_id,supplement_id,category) VALUES (?,?,?)", campaignID, setting.ID, category).Error; err != nil {
+				return err
+			}
+		}
+		for _, ruleID := range setting.RuleIDs {
+			if err := tx.Exec("INSERT INTO ordem.campaign_supplement_rule(campaign_id,supplement_id,rule_id) VALUES (?,?,?)", campaignID, setting.ID, ruleID).Error; err != nil {
+				return err
+			}
 		}
 	}
 	return nil
@@ -210,6 +209,22 @@ func (r *Repository) writeSupplement(tx *gorm.DB, campaignID string, setting *do
 
 func (r *Repository) UpdateSettings(ctx context.Context, campaign domain.Campaign, settings domain.CampaignSettings) (domain.Campaign, error) {
 	err := r.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// Repeatable-power writes take a shared lock on this campaign before
+		// checking sources. Serialize settings changes with those writes.
+		var lockedID string
+		if err := tx.Raw("SELECT id FROM core.campaign WHERE id=? AND owner_user_id=? FOR UPDATE", campaign.ID, r.UserID).Row().Scan(&lockedID); err != nil {
+			return err
+		}
+		dependencies, err := supplements.CampaignPowerChoiceDependencies(ctx, tx, campaign.ID)
+		if err != nil {
+			return err
+		}
+		if err := supplements.ValidatePowerChoiceDependencies(dependencies, func(id, category string) bool {
+			next := settings.SupplementByID(id)
+			return next != nil && (category == "" || contains(next.Categories, category))
+		}); err != nil {
+			return err
+		}
 		var classIDs, originIDs []string
 		if err := tx.Table("core.rpg_character AS c").Select("cc.class_id").Joins("JOIN core.character_class AS cc ON cc.character_id=c.id").Where("c.character_type='PLAYER' AND c.campaign_id=?", campaign.ID).Scan(&classIDs).Error; err != nil {
 			return err
@@ -228,9 +243,10 @@ func (r *Repository) UpdateSettings(ctx context.Context, campaign domain.Campaig
 			}
 		}
 		var references int64
-		if campaign.Settings.Supplement != nil {
-			sid := campaign.Settings.Supplement.ID
-			active := settings.Supplement != nil && settings.Supplement.ID == sid
+		for _, previous := range campaign.Settings.EnabledSupplements() {
+			sid := previous.ID
+			next := settings.SupplementByID(sid)
+			active := next != nil
 			checks := []struct{ query, category string }{
 				{"SELECT count(*) FROM core.rpg_character c JOIN core.character_origin co ON co.character_id=c.id JOIN core.origin_definition d ON d.id=co.origin_id WHERE c.character_type='PLAYER' AND c.campaign_id=? AND d.supplement_id=?", ""},
 				{"SELECT count(*) FROM core.rpg_character c JOIN core.character_item ci ON ci.character_id=c.id JOIN core.item_definition d ON d.id=ci.item_id WHERE c.character_type='PLAYER' AND c.campaign_id=? AND d.supplement_id=?", "items"},
@@ -241,17 +257,24 @@ func (r *Repository) UpdateSettings(ctx context.Context, campaign domain.Campaig
 				{"SELECT count(*) FROM core.rpg_character c JOIN core.character_ability ca ON ca.character_id=c.id JOIN core.ability_definition d ON d.id=ca.ability_id WHERE c.character_type='PLAYER' AND c.campaign_id=? AND d.supplement_id=? AND d.ability_type='TRAIL_ABILITY'", "trails"},
 				{"SELECT count(*) FROM core.rpg_character c JOIN core.character_ability ca ON ca.character_id=c.id JOIN core.ability_definition d ON d.id=ca.ability_id WHERE c.character_type='PLAYER' AND c.campaign_id=? AND d.supplement_id=? AND d.ability_type NOT IN ('TRAIL_ABILITY','RITUAL')", "powers"},
 				{"SELECT count(*) FROM core.rpg_character c JOIN core.character_ability ca ON ca.character_id=c.id JOIN ordem.supplement_ability_classification sc ON sc.ability_id=ca.ability_id WHERE c.character_type='PLAYER' AND c.campaign_id=? AND sc.supplement_id=?", "powers"},
-				{"SELECT count(*) FROM core.rpg_character c JOIN ordem.character_progression_runtime p ON p.character_id=c.id WHERE c.character_type='PLAYER' AND c.campaign_id=? AND p.mode='survivor' AND ?::uuid IS NOT NULL", "survivor"},
+				{"SELECT count(*) FROM core.rpg_character c JOIN ordem.character_progression_runtime p ON p.character_id=c.id JOIN ordem.supplement_survivor_class sc ON sc.id=p.survivor_class_id WHERE c.character_type='PLAYER' AND c.campaign_id=? AND p.mode='survivor' AND sc.supplement_id=?", "survivor"},
 			}
 			for _, check := range checks {
 				if err := tx.Raw(check.query, campaign.ID, sid).Scan(&references).Error; err != nil {
 					return err
 				}
-				if references > 0 && (!active || (check.category != "" && !contains(settings.Supplement.Categories, check.category))) {
+				if references > 0 && (!active || (check.category != "" && !contains(next.Categories, check.category))) {
 					return apperr.ErrInUse
 				}
 			}
 			for mode, slug := range map[string]string{"level-nex": "nex-experiencia-p100-separando-nivel-e-nex", "patent": "evolucao-por-patentes"} {
+				var provided int64
+				if err := tx.Table("ordem.supplement_rule").Where("supplement_id=? AND slug=?", sid, slug).Count(&provided).Error; err != nil {
+					return err
+				}
+				if provided == 0 {
+					continue
+				}
 				if err := tx.Raw("SELECT count(*) FROM core.rpg_character c JOIN ordem.character_progression_runtime p ON p.character_id=c.id WHERE c.character_type='PLAYER' AND c.campaign_id=? AND p.mode=?", campaign.ID, mode).Scan(&references).Error; err != nil {
 					return err
 				}
@@ -262,7 +285,7 @@ func (r *Repository) UpdateSettings(ctx context.Context, campaign domain.Campaig
 					return apperr.ErrInUse
 				}
 				var selected int64
-				if err := tx.Table("ordem.supplement_rule").Where("supplement_id=? AND slug=? AND id IN ?", sid, slug, settings.Supplement.RuleIDs).Count(&selected).Error; err != nil {
+				if err := tx.Table("ordem.supplement_rule").Where("supplement_id=? AND slug=? AND id IN ?", sid, slug, next.RuleIDs).Count(&selected).Error; err != nil {
 					return err
 				}
 				if selected == 0 {
@@ -272,12 +295,16 @@ func (r *Repository) UpdateSettings(ctx context.Context, campaign domain.Campaig
 			if err := tx.Raw("SELECT count(*) FROM core.rpg_character c JOIN ordem.character_determination d ON d.character_id=c.id WHERE c.character_type='PLAYER' AND c.campaign_id=?", campaign.ID).Scan(&references).Error; err != nil {
 				return err
 			}
-			if references > 0 {
+			var providesDetermination int64
+			if err := tx.Table("ordem.supplement_rule").Where("supplement_id=? AND slug='jogando-sem-sanidade'", sid).Count(&providesDetermination).Error; err != nil {
+				return err
+			}
+			if references > 0 && providesDetermination > 0 {
 				if !active {
 					return apperr.ErrInUse
 				}
 				var selected int64
-				if err := tx.Table("ordem.supplement_rule").Where("supplement_id=? AND slug='jogando-sem-sanidade' AND id IN ?", sid, settings.Supplement.RuleIDs).Count(&selected).Error; err != nil {
+				if err := tx.Table("ordem.supplement_rule").Where("supplement_id=? AND slug='jogando-sem-sanidade' AND id IN ?", sid, next.RuleIDs).Count(&selected).Error; err != nil {
 					return err
 				}
 				if selected == 0 {
@@ -307,7 +334,7 @@ func (r *Repository) UpdateSettings(ctx context.Context, campaign domain.Campaig
 		if err := tx.Exec("DELETE FROM ordem.campaign_supplement WHERE campaign_id=?", campaign.ID).Error; err != nil {
 			return err
 		}
-		return r.writeSupplement(tx, campaign.ID, settings.Supplement)
+		return r.writeSupplements(tx, campaign.ID, settings.EnabledSupplements())
 	})
 	if err != nil {
 		return domain.Campaign{}, fmt.Errorf("update campaign settings: %w", err)
@@ -356,25 +383,42 @@ func (r *Repository) loadSelections(ctx context.Context, campaigns []domain.Camp
 		campaigns[index[row.CampaignID]].Settings.Origins.AllowedIDs = append(campaigns[index[row.CampaignID]].Settings.Origins.AllowedIDs, row.OriginID)
 	}
 	var supplements []struct{ CampaignID, SupplementID string }
-	if err := r.DB.WithContext(ctx).Table("ordem.campaign_supplement").Select("campaign_id, supplement_id").Where("campaign_id IN ?", ids).Scan(&supplements).Error; err != nil {
+	if err := r.DB.WithContext(ctx).Table("ordem.campaign_supplement").Select("campaign_id, supplement_id").Where("campaign_id IN ?", ids).Order("supplement_id").Scan(&supplements).Error; err != nil {
 		return fmt.Errorf("read campaign supplements: %w", err)
 	}
 	for _, row := range supplements {
-		campaigns[index[row.CampaignID]].Settings.Supplement = &domain.SupplementSettings{ID: row.SupplementID, Categories: []string{}, RuleIDs: []string{}}
+		settings := &campaigns[index[row.CampaignID]].Settings
+		settings.Supplements = append(settings.Supplements, domain.SupplementSettings{ID: row.SupplementID, Categories: []string{}, RuleIDs: []string{}})
 	}
-	var categories []struct{ CampaignID, Category string }
-	if err := r.DB.WithContext(ctx).Table("ordem.campaign_supplement_category").Select("campaign_id, category").Where("campaign_id IN ?", ids).Scan(&categories).Error; err != nil {
+	var categories []struct{ CampaignID, SupplementID, Category string }
+	if err := r.DB.WithContext(ctx).Table("ordem.campaign_supplement_category").Select("campaign_id, supplement_id, category").Where("campaign_id IN ?", ids).Scan(&categories).Error; err != nil {
 		return fmt.Errorf("read campaign supplement categories: %w", err)
 	}
 	for _, row := range categories {
-		campaigns[index[row.CampaignID]].Settings.Supplement.Categories = append(campaigns[index[row.CampaignID]].Settings.Supplement.Categories, row.Category)
+		settings := &campaigns[index[row.CampaignID]].Settings
+		for i := range settings.Supplements {
+			if settings.Supplements[i].ID == row.SupplementID {
+				settings.Supplements[i].Categories = append(settings.Supplements[i].Categories, row.Category)
+			}
+		}
 	}
-	var rules []struct{ CampaignID, RuleID string }
-	if err := r.DB.WithContext(ctx).Table("ordem.campaign_supplement_rule").Select("campaign_id, rule_id").Where("campaign_id IN ?", ids).Scan(&rules).Error; err != nil {
+	var rules []struct{ CampaignID, SupplementID, RuleID string }
+	if err := r.DB.WithContext(ctx).Table("ordem.campaign_supplement_rule").Select("campaign_id, supplement_id, rule_id").Where("campaign_id IN ?", ids).Scan(&rules).Error; err != nil {
 		return fmt.Errorf("read campaign supplement rules: %w", err)
 	}
 	for _, row := range rules {
-		campaigns[index[row.CampaignID]].Settings.Supplement.RuleIDs = append(campaigns[index[row.CampaignID]].Settings.Supplement.RuleIDs, row.RuleID)
+		settings := &campaigns[index[row.CampaignID]].Settings
+		for i := range settings.Supplements {
+			if settings.Supplements[i].ID == row.SupplementID {
+				settings.Supplements[i].RuleIDs = append(settings.Supplements[i].RuleIDs, row.RuleID)
+			}
+		}
+	}
+	for i := range campaigns {
+		settings := &campaigns[i].Settings
+		if len(settings.Supplements) > 0 {
+			settings.Supplement = &settings.Supplements[0]
+		}
 	}
 	return nil
 }
@@ -398,10 +442,10 @@ func (r *Repository) DeleteCampaign(ctx context.Context, id string) error {
 		if count == 0 {
 			return apperr.ErrNotFound
 		}
-		if err := tx.Exec("INSERT INTO ordem.character_supplement(character_id,supplement_id) SELECT sh.character_id,cs.supplement_id FROM core.character_sheet sh JOIN core.rpg_character c ON c.id=sh.character_id JOIN ordem.campaign_supplement cs ON cs.campaign_id=c.campaign_id WHERE c.character_type='PLAYER' AND c.campaign_id=? ON CONFLICT (character_id) DO NOTHING", id).Error; err != nil {
+		if err := tx.Exec("INSERT INTO ordem.character_supplement(character_id,supplement_id) SELECT sh.character_id,cs.supplement_id FROM core.character_sheet sh JOIN core.rpg_character c ON c.id=sh.character_id JOIN ordem.campaign_supplement cs ON cs.campaign_id=c.campaign_id WHERE c.character_type='PLAYER' AND c.campaign_id=? ON CONFLICT (character_id,supplement_id) DO NOTHING", id).Error; err != nil {
 			return err
 		}
-		if err := tx.Exec("INSERT INTO ordem.character_supplement_rule(character_id,rule_id) SELECT sh.character_id,cr.rule_id FROM core.character_sheet sh JOIN core.rpg_character c ON c.id=sh.character_id JOIN ordem.campaign_supplement_rule cr ON cr.campaign_id=c.campaign_id WHERE c.character_type='PLAYER' AND c.campaign_id=? ON CONFLICT DO NOTHING", id).Error; err != nil {
+		if err := tx.Exec("INSERT INTO ordem.character_supplement_rule(character_id,supplement_id,rule_id) SELECT sh.character_id,cr.supplement_id,cr.rule_id FROM core.character_sheet sh JOIN core.rpg_character c ON c.id=sh.character_id JOIN ordem.campaign_supplement_rule cr ON cr.campaign_id=c.campaign_id WHERE c.character_type='PLAYER' AND c.campaign_id=? ON CONFLICT DO NOTHING", id).Error; err != nil {
 			return err
 		}
 		if err := tx.Table("core.rpg_character").Where("campaign_id = ? AND character_type='NPC'", id).Update("character_type", "PLAYER").Error; err != nil {
